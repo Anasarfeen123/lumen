@@ -126,7 +126,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Vision:** the Screen chip, `/screen`, `/window`, circle to search (<kbd>Super</kbd>+<kbd>Z</kbd>) and images in files need a model that reads images.
 - **Files and PDFs:** `/pdf`, `/file`, `/rename` (you apply, with undo), `/quiz`.
 - **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs whisper.cpp), spoken replies, "Hey Halo".
-- **Off until you turn them on** (Settings → Halo): jobs, hands, memory, follow-up listening, and every proactive card below.
+- **Off until you turn them on** (Settings → Halo): jobs, hands, memory, follow-up listening, Halo's ring beside the clock, and every proactive card below.
 - **Doing things:** jobs planned step by step with Lumen's tools (`/agent`), **hands** (clicking and typing for you; each click and keystroke asks first), routines, watches and saved workflows.
 - **Memory** you control (Settings → Halo lists and forgets it), plus calendar and email context, college and WhatsApp context.
 - **Proactive cards:** the watchful doctor, morning brief, "while you were away", evening wrap-up and break nudges.

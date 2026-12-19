@@ -19,7 +19,12 @@ PanelWindow {
     readonly property bool showing: Sidebar.open && isFocused
     readonly property int panelWidth: Math.min(Theme.panels.controlsWidth, (screen?.width ?? Theme.panels.controlsWidth) - Theme.edgeGap * 2)
 
-    visible: panel.retained
+    // Always mapped, so an open doesn't rebuild the window's surface first
+    // (suspected cause of an occasional 100–150 ms hitch at the start of the
+    // slide; 2026-12-19 measurements improved, but didn't settle it). Closed,
+    // it is transparent (opacity 0 skips drawing), click-through (empty mask)
+    // and takes no keys.
+    visible: true
     anchors { top: true; bottom: true; right: true }
     margins.top: Theme.edgeGap + Theme.barHeight
     implicitWidth: panelWidth + Theme.edgeGap + Theme.space.s8

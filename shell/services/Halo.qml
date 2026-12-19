@@ -32,7 +32,7 @@ Singleton {
     id: root
 
     // ── who it is ──
-    readonly property bool present: Persist.data.haloPresence ?? true
+    readonly property bool present: Persist.data.haloPresence ?? false
     readonly property string name: (Persist.data.haloName ?? "").trim() || "Halo"
     readonly property string character: Persist.data.haloCharacter ?? "friendly"
     readonly property string chattiness: Persist.data.haloChattiness ?? "helpful"

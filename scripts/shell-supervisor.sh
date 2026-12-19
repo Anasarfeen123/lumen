@@ -22,6 +22,14 @@ alive() { hyprctl -j version >/dev/null 2>&1; }
 # systemd-coredump still keeps the crash.
 export QS_DISABLE_CRASH_HANDLER=1
 
+# The shell is the notification server. Any moment it isn't running (a
+# restart, a crash), D-Bus starts mako for the next notification, and mako
+# keeps the name: notifications then show as mako's boxes on the right and
+# never reach Lumen. A runtime mask (gone at logout or reboot; lumen-session
+# lifts it) stops that for this session only, so other desktops keep mako.
+systemctl --user mask --runtime mako.service >/dev/null 2>&1
+systemctl --user stop mako.service >/dev/null 2>&1
+
 while :; do
     qs -p "$dir"
     status=$?

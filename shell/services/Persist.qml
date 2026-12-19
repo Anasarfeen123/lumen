@@ -124,7 +124,7 @@ Singleton {
             // ── Screen time (services/ScreenTime.qml) ──
             property bool screenTime: true        // record which apps you use, on this machine only
             // ── Halo, in person (services/Halo.qml · Settings → Halo) ──
-            property bool haloPresence: true      // the ring beside the island's clock, and Halo's cards
+            property bool haloPresence: false     // Halo's ring: beside the island's clock and in its panel (off: plain icons)
             property bool haloFace: false         // the look: false = the abstract core, true = eyes on the ring
             property string haloName: "Halo"
             property string haloCall: ""          // what Halo calls you ("" = your first name)

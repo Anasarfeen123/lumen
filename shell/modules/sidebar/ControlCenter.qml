@@ -45,7 +45,7 @@ Item {
     Connections {
         target: Sidebar
         function onOpenChanged() {
-            if (Sidebar.open) { Vpn.refresh(); Warp.refresh(); }
+            if (Sidebar.open) { Vpn.refresh(); Warp.refresh(); faceCheck.running = true; }
             root.rescan();
         }
     }
@@ -79,7 +79,6 @@ Item {
     // local file made Qt look for a file of that name and show nothing)
     readonly property string faceUrl: "file://" + Quickshell.env("HOME") + "/.face"
     // only when there is one (no picture: your initial, without a warning in the log)
-    onVisibleChanged: if (visible) faceCheck.running = true
     Process {
         id: faceCheck
         running: true

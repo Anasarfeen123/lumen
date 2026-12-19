@@ -88,9 +88,9 @@ Page {
         title: Halo.name + ", in person"
         SetRow {
             icon: "radio_button_unchecked"
-            title: "Show " + Halo.name + " beside the clock"
-            description: "A small ring in the island that breathes, blinks, listens and thinks. Click it to open " + Halo.name + ", right-click to talk. Its cards (the doctor, wrap-ups, reminders) appear in the island either way."
-            LSwitch { checked: Persist.data.haloPresence ?? true; onToggled: Persist.data.haloPresence = !checked }
+            title: "Show " + Halo.name + "'s ring"
+            description: "A small ring that breathes, blinks, listens and thinks: beside the island's clock (click to open " + Halo.name + ", right-click to talk) and in " + Halo.name + "'s panel. Off, " + Halo.name + " uses plain icons; its cards still appear in the island."
+            LSwitch { checked: Persist.data.haloPresence ?? false; onToggled: Persist.data.haloPresence = !checked }
         }
         SetRow {
             icon: "blur_circular"

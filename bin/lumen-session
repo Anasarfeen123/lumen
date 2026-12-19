@@ -97,6 +97,8 @@ fi
 # portals don't linger bound to a display that is gone.
 start-hyprland -- -c "$LUMEN_ROOT/hypr/hyprland.lua" || status=$?
 systemctl --user stop lumen-session.target 2>/dev/null || true
+# The shell supervisor kept mako from taking the notification name; give it back
+systemctl --user unmask --runtime mako.service 2>/dev/null || true
 # Hand D-Bus activation back without Lumen's app theming (lumen-startup set it),
 # so a Plasma login afterwards doesn't inherit Lumen colours
 systemctl --user unset-environment KDE_COLOR_SCHEME_PATH 2>/dev/null || true

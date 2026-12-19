@@ -791,7 +791,7 @@ The assistant is a panel under the island, not a window: it belongs to the deskt
 
 ### 29.1 Halo, in person
 
-Halo has a body: the same **ring**, small, beside the island's clock, with two quiet eyes. Its mood
+Halo can have a body (Settings → Halo → "Show Halo's ring", off by default): the same **ring**, small, beside the island's clock and in its panel, with two quiet eyes. Off, Halo uses plain icons. Its mood
 is only ever shown through motion, never words: it breathes at rest, blinks, glances about; its eyes
 widen and the ring swells with your voice while listening; a point of light circles it while
 thinking; ripples go out while it speaks; `^ ^` and one bright spin when something worked; amber

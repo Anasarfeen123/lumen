@@ -196,7 +196,7 @@ PanelWindow {
             Column {
                 anchors.centerIn: parent
                 spacing: Theme.space.s2
-                HaloOrb { anchors.horizontalCenter: parent.horizontalCenter; size: 44; mood: "listening"; level: 0.4; face: Persist.data.haloFace ?? true }
+                HaloOrb { visible: Halo.present; anchors.horizontalCenter: parent.horizontalCenter; size: 44; mood: "listening"; level: 0.4; face: Persist.data.haloFace ?? true }
                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "bodyStrong"; text: "Drop to ask " + Halo.name + " about it" }
                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; color: Theme.textMuted; text: "PDFs, documents, code, pictures — up to 5" }
             }
@@ -222,7 +222,7 @@ PanelWindow {
                 Row {
                     spacing: Theme.space.s2
                     anchors.verticalCenter: parent.verticalCenter
-                    HaloOrb { id: headOrb; anchors.verticalCenter: parent.verticalCenter; size: 24; mood: Halo.mood; level: Voice.level; mouth: Voice.mouth; face: Persist.data.haloFace ?? true
+                    HaloOrb { id: headOrb; visible: Halo.present; anchors.verticalCenter: parent.verticalCenter; size: 24; mood: Halo.mood; level: Voice.level; mouth: Voice.mouth; face: Persist.data.haloFace ?? true
                               lookX: panel.lookAt(headOrb).x; lookY: panel.lookAt(headOrb).y }
                     LText { role: "heading"; text: Halo.name; anchors.verticalCenter: parent.verticalCenter }
                     // Model: click to switch
@@ -300,6 +300,7 @@ PanelWindow {
                     spacing: Theme.space.s4
                     HaloOrb {
                         id: bigOrb
+                        visible: Halo.present
                         anchors.verticalCenter: parent.verticalCenter
                         size: 52; mood: Halo.mood; level: Voice.level; mouth: Voice.mouth; face: Persist.data.haloFace ?? true
                         accessory: HaloExtras.accessory
@@ -307,7 +308,7 @@ PanelWindow {
                         lookX: panel.lookAt(bigOrb).x; lookY: panel.lookAt(bigOrb).y
                     }
                     Column {
-                        width: parent.width - bigOrb.width - Theme.space.s4
+                        width: parent.width - (bigOrb.visible ? bigOrb.width + Theme.space.s4 : 0)
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
                         LText {
@@ -727,7 +728,7 @@ PanelWindow {
                                     Row {
                                         spacing: 8
                                         anchors.verticalCenter: parent.verticalCenter
-                                        HaloOrb { size: 22; face: Persist.data.haloFace ?? true; anchors.verticalCenter: parent.verticalCenter
+                                        HaloOrb { visible: Halo.present; size: 22; face: Persist.data.haloFace ?? true; anchors.verticalCenter: parent.verticalCenter
                                                   mood: agentCard.live ? (Agent.thinking ? "thinking" : agentCard.r.state === "waiting" ? "concerned" : "speaking") : agentCard.r.state === "done" ? "happy" : "rest" }
                                         LText { role: "bodyStrong"; anchors.verticalCenter: parent.verticalCenter
                                                 text: agentCard.r.state === "waiting" ? "Needs your OK"

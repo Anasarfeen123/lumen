@@ -15,7 +15,7 @@ Rectangle {
     border.color: Theme.border
     clip: true
 
-    Timer { interval: 1000; repeat: true; running: root.visible && Media.playing; onTriggered: Media.active?.positionChanged() }
+    Timer { interval: 1000; repeat: true; running: root.visible && Sidebar.open && Media.playing; onTriggered: Media.active?.positionChanged() }
 
     // Album-colour wash from the left
     Rectangle {
