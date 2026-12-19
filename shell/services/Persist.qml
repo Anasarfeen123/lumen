@@ -58,7 +58,9 @@ Singleton {
             property var sidebarOrder: ["quick", "sound", "tools", "computer"]   // the Controls sidebar's sections, top to bottom
             property var sidebarHidden: []            // …and the ones turned off
             property string pointerShakeSens: "normal"  // gentle | normal | firm (how hard a shake must be)
-            property bool aiLimitReminders: true       // Claude / Codex limit resets (services/AiLimits.qml)
+            property bool aiUsageTools: false          // opt-in: AI usage page, its scans and reset reminders (services/AiUsage.qml, AiLimits.qml)
+            property bool aiLimitReminders: true       // Claude / Codex limit resets (services/AiLimits.qml), once aiUsageTools is on
+            property bool folderPortals: false         // opt-in: folder shortcuts beside the workspaces in the Ribbon
             property var aiLimitsSaid: []              // …which reminders were already given
             property var studySaid: []                 // study reminders already given (services/Study.qml)
             property bool pointerShake: true           // shake the pointer to find it (services/PointerGestures.qml)
@@ -132,28 +134,28 @@ Singleton {
             property string haloChattiness: "helpful"   // "silent" | "helpful" | "companion"
             property string haloVoice: "off"      // spoken replies: "off" | "on" | "headphones"
             property real haloVoiceRate: 1.0
-            property bool haloDoctor: true        // the watchful doctor: hogs, drain, heat, disk, crashes
+            property bool haloDoctor: false       // experimental, opt-in: the watchful doctor: hogs, drain, heat, disk, crashes
             property var haloDoctorIgnore: []     // apps it never mentions
             property var haloDoctorRest: ({})     // what the doctor said, and until when it stays quiet about it
-            property bool haloAway: true          // "while you were away", on your return
-            property bool haloMorning: true       // a short brief at the first unlock of the day
-            property string haloWrapUp: "21:30"   // the evening wrap-up ("" = off)
+            property bool haloAway: false         // experimental, opt-in: "while you were away", on your return
+            property bool haloMorning: false      // experimental, opt-in: a short brief at the first unlock of the day
+            property string haloWrapUp: ""        // experimental, opt-in: the evening wrap-up time ("" = off)
             property string haloLastMorning: ""   // the day the morning brief last ran (yyyy-MM-dd)
             property string haloLastWrap: ""      // … and the evening wrap-up
             property var haloReminders: []
             property var alarms: []               // services/Alarms.qml: [{ id, time "HH:mm", days [0–6], label, on }]
             property var haloMemory: []           // [{ text, at }] — what you asked Halo to remember (Settings → Halo lists it)
-            property bool haloUseMemory: true
+            property bool haloUseMemory: false    // experimental, opt-in
             property var haloRoutines: []         // services/Routines.qml
             property var haloWorkflows: ({})      // name → [{ tool, args, say }] (services/Agent.qml)
-            property bool haloAgent: true
-            property bool haloConversation: true  // after an answer, listen for a follow-up
+            property bool haloAgent: false        // experimental, opt-in
+            property bool haloConversation: false // experimental, opt-in: after an answer, listen for a follow-up
             property bool haloWake: false         // listen for "hey halo" (off by default; Settings → Halo → Voice)
             property bool haloWakeBattery: false  // … also on battery
-            property bool haloBreaks: true        // a nudge after about an hour at the screen
+            property bool haloBreaks: false       // experimental, opt-in: a nudge after about an hour at the screen
             property string haloBirthday: ""      // "MM-DD" — "my birthday is 12 March"
             property string haloLastBirthday: ""         // Halo carries out multi-step requests with Lumen's tools (services/Agent.qml)
-            property bool haloHands: true         // Halo may point, click, scroll, press keys and type (clicks/keys/typing ask first)        // [{ at: ms, text }] — "remind me at 9 to …"
+            property bool haloHands: false        // experimental, opt-in: Halo may point, click, scroll, press keys and type (clicks/keys/typing ask first)        // [{ at: ms, text }] — "remind me at 9 to …"
         }
     }
 }

@@ -9,6 +9,7 @@
 import QtQuick
 import Quickshell
 import qs.theme
+import qs.services
 
 PopupWindow {
     id: pop
@@ -17,6 +18,9 @@ PopupWindow {
     property int margin: 28
     property bool shown: false
     property int motionOrigin: Item.Top
+    property Item initialFocus: null
+    property Item returnFocus: null
+    property bool restoreOnClose: false
     default property alias content: inner.data
 
     implicitWidth: contentWidth + margin * 2
@@ -24,13 +28,41 @@ PopupWindow {
     color: "transparent"
     visible: false
     grabFocus: true
-    mask: Region { item: panel }
+    mask: Region { item: pop.shown ? panel : null }
 
-    function open() { visible = true; shown = true; }
-    function close() { if (visible && shown) shown = false; }
+    function open() {
+        SurfaceState.claim(pop);
+        restoreOnClose = false;
+        visible = true; shown = true;
+        Qt.callLater(() => { if (pop.visible && pop.shown) (pop.initialFocus || inner).forceActiveFocus(Qt.PopupFocusReason); });
+    }
+    function close(restoreFocus = false) {
+        if (!visible || !shown) return;
+        restoreOnClose = restoreFocus;
+        shown = false;
+        SurfaceState.release(pop);
+    }
     // Native xdg dismissal ends the grab immediately. Explicit close waits
     // for the actual final animation frame, including reduced-motion fades.
-    onVisibleChanged: if (!visible) { shown = false; panel.resetClosed(); }
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (pop.shown && SurfaceState.active !== pop) pop.close(); }
+    }
+    Component.onDestruction: SurfaceState.release(pop)
+    Connections {
+        target: pop
+        function onVisibleChanged() {
+            if (pop.visible) return;
+            pop.shown = false; panel.resetClosed();
+            SurfaceState.release(pop);
+            const restore = pop.restoreOnClose;
+            pop.restoreOnClose = false;
+            if (restore) Qt.callLater(() => {
+                if (!pop.visible && !pop.shown && !SurfaceState.active && pop.returnFocus && pop.returnFocus.visible && pop.returnFocus.enabled)
+                    pop.returnFocus.forceActiveFocus(Qt.PopupFocusReason);
+            });
+        }
+    }
 
     MotionSurface {
         id: panel
@@ -42,11 +74,15 @@ PopupWindow {
         height: pop.contentHeight
         level: "panel"
         radius: Theme.radius.md
-        focus: pop.visible
-        Keys.onEscapePressed: pop.close()
 
         // Menus hold text: a denser backing than panels, still frosted
         Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.withAlpha(Theme.bg, 0.45) }
-        Item { id: inner; anchors.fill: parent }
+        FocusScope {
+            id: inner
+            anchors.fill: parent
+            focus: pop.shown
+            enabled: pop.shown
+            Keys.onEscapePressed: pop.close(true)
+        }
     }
 }

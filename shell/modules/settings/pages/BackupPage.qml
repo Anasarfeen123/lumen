@@ -39,13 +39,17 @@ Page {
     readonly property string cloudScript: Theme.lumenRoot + "/scripts/cloud-backup.sh"
     property var cloud: ({ installed: false, remotes: [], cloud: {} })
     property string cloudMsg: ""
-    property int cloudPct: -1
+    // Backups run detached (cloud-backup.sh start): closing Settings or
+    // opening another page used to kill them half-way. Progress comes from status.
+    readonly property bool cloudRunning: (cloud.running ?? false) || cloudRun.running
+    readonly property int cloudPct: cloudRunning ? (cloud.progress?.p ?? -1) : -1
+    readonly property var cloudRemote: (cloud.remotes ?? []).find(r => r.name + ":" === (cloud.cloud?.remote ?? "")) ?? null
     Process { id: cloudProc; command: [page.cloudScript, "status"]; stdout: StdioCollector { onStreamFinished: { try { page.cloud = JSON.parse(text); } catch (e) {} } } }
     Process {
         id: cloudRun
-        command: [page.cloudScript, "run"]
-        stdout: SplitParser { onRead: line => { let d; try { d = JSON.parse(line); } catch (e) { return; } if (d.e) page.cloudMsg = d.e; else { page.cloudPct = d.p; page.cloudMsg = d.st === "done" ? "Backed up" : "Copying " + d.st; } } }
-        onExited: { page.cloudPct = -1; page.refresh(); }
+        command: [page.cloudScript, "start"]
+        stdout: SplitParser { onRead: line => { let d; try { d = JSON.parse(line); } catch (e) { return; } if (d.e) page.cloudMsg = d.e; } }
+        onExited: page.refresh()
     }
     Timer { interval: 4000; repeat: true; running: page.visible && !page.cloud.installed; onTriggered: cloudProc.running = true }
     Component.onCompleted: refresh()
@@ -88,20 +92,21 @@ Page {
     }
 
     // Back up now, with progress
-    property int pct: -1
-    property bool running: runProc.running
+    // The backup runs detached (backup.sh start), so it outlives this page;
+    // its progress and outcome come from backup.sh status.
+    readonly property bool running: (st.running ?? false) || runProc.running
+    readonly property int pct: running ? (st.progress?.p ?? -1) : -1
     Process {
         id: runProc
-        command: [page.backup, "run"]
-        stdout: SplitParser {
-            onRead: line => {
-                let d; try { d = JSON.parse(line); } catch (e) { return; }
-                if (d.e) page.note = d.e;
-                if (d.p !== undefined) page.pct = d.p;
-                if (d.snapshot) page.note = "Backed up: " + page.snapLabel(d.snapshot);
-            }
-        }
-        onExited: { page.pct = -1; page.refresh(); }
+        command: [page.backup, "start"]
+        stdout: SplitParser { onRead: line => { let d; try { d = JSON.parse(line); } catch (e) { return; } if (d.e) page.note = d.e; } }
+        onExited: page.refresh()
+    }
+    // While either backup runs, follow it
+    Timer {
+        interval: 1500; repeat: true
+        running: page.visible && (page.running || page.cloudRunning)
+        onTriggered: { statusProc.running = true; cloudProc.running = true; }
     }
 
     // Two-step confirmations
@@ -134,7 +139,9 @@ Page {
             icon: page.st.last?.ok === false ? "error" : "history"
             title: page.running ? "Backing up…" + (page.pct >= 0 ? " " + page.pct + "%" : "")
                  : "Last backup: " + page.ago(page.st.last?.time)
-            description: page.running ? "You can keep working; the island shows progress."
+            description: page.running ? "You can keep working, and close Settings; the island shows progress."
+                       : page.st.interrupted ? "The last backup was interrupted before it finished. Back up again to complete it."
+                       : page.st.progress?.e ? page.st.progress.e
                        : page.st.last?.ok === false ? "The last attempt failed — details in ~/.local/state/lumen/backup.err"
                        : page.st.last?.snapshot ? page.gb(page.st.last.size) + " of files · snapshot " + page.snapLabel(page.st.last.snapshot)
                        : "Only changed files are copied after the first time."
@@ -196,8 +203,17 @@ Page {
             icon: "backup"
             title: page.cloudPct >= 0 ? "Backing up · " + page.cloudPct + "%" : "Back up to the cloud now"
             description: page.cloudMsg !== "" ? page.cloudMsg
+                : page.cloudRunning ? (page.cloud.progress?.st ? "Copying " + page.cloud.progress.st + " · " : "") + "you can close Settings; the island shows progress."
+                : page.cloud.interrupted ? "The last cloud backup was interrupted before it finished. Back up again to complete it."
+                : page.cloud.progress?.e ? page.cloud.progress.e
                 : page.cloud.cloud?.last ? "Last: " + page.ago(page.cloud.cloud.last.time) + (page.cloud.cloud.last.ok ? "" : " · had problems") : "Never backed up yet"
-            Button { primary: true; enabled: !cloudRun.running; text: cloudRun.running ? "Backing up…" : "Back up now"; onActivated: { page.cloudMsg = ""; cloudRun.running = true; } }
+            Button { primary: true; enabled: !page.cloudRunning; text: page.cloudRunning ? "Backing up…" : "Back up now"; onActivated: { page.cloudMsg = ""; cloudRun.running = true; } }
+        }
+        SetRow {
+            visible: page.cloudRemote?.sharedClientId === true
+            icon: "warning"
+            title: "This Google Drive connection is being retired"
+            description: "It uses rclone's shared Google client ID, which Google is retiring during 2026; backups to it can stop at any time. Create your own client ID (rclone.org/drive/#making-your-own-client-id), then run Set up again."
         }
         SetRow {
             visible: page.cloud.installed && (page.cloud.cloud?.remote ?? "") !== ""

@@ -2,17 +2,32 @@
 // holds the state (`checked` is bound, never set internally).
 import QtQuick
 import qs.theme
+import "ControlLabel.js" as ControlLabel
 
 Item {
     id: root
     property bool checked: false
+    property string accessibleLabel: ""
     signal toggled()
+    function activate() { if (enabled && visible) toggled(); }
+
+    Accessible.role: Accessible.Switch
+    Accessible.name: accessibleLabel || ControlLabel.fromRow(root, "title", "Switch")
+    Accessible.description: ControlLabel.fromRow(root, "description", "")
+    Accessible.checkable: true
+    Accessible.checked: checked
+    Accessible.focusable: enabled
+    Accessible.focused: activeFocus
+    Accessible.onPressAction: activate()
+    Accessible.onToggleAction: activate()
 
     implicitWidth: 42
     implicitHeight: 24
     activeFocusOnTab: true
-    Keys.onSpacePressed: toggled()
-    Keys.onReturnPressed: toggled()
+    Keys.onSpacePressed: activate()
+    Keys.onReturnPressed: activate()
+    Keys.onEnterPressed: activate()
+    opacity: enabled ? 1 : 0.4
 
     Rectangle {
         anchors.fill: parent
@@ -27,9 +42,14 @@ Item {
             y: 3
             x: root.checked ? parent.width - width - 3 : 3
             color: root.checked ? Theme.onAccent : Theme.textSecondary
-            Behavior on x { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+            Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         }
     }
-    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled() }
+    Rectangle {
+        anchors.fill: parent; anchors.margins: -3; radius: height / 2
+        color: "transparent"; border.width: 2; border.color: Theme.accent
+        visible: root.activeFocus
+    }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(Qt.MouseFocusReason); root.activate(); } }
 }

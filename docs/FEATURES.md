@@ -2,6 +2,12 @@
 
 Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md](SHORTCUTS.md) has the full list.
 
+**How to read the labels.** Most of this list has been built and used, but little of it has been checked end to end on a clean install; [FEATURE-AUDIT.md](FEATURE-AUDIT.md) has the evidence for each area.
+
+- **Needs setup:** depends on an account, a phone, hardware or a service you add first. Without it the feature stays off or says what's missing.
+- **Experimental:** works in the developer's setup but hasn't passed its own checks yet. Expect rough edges; don't rely on it.
+- Unlabelled features are part of the core desktop.
+
 ## The Ribbon (the bar and the island)
 
 - **One bar that adapts.** On an empty workspace it's three floating glass pills: workspaces, the island, and status. When windows are open the island stretches into one floating bar, the **Ribbon**, which carries more:
@@ -71,20 +77,20 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 - **The app:** notes newest first with pins on top, search inside every note, write in Markdown (Enter continues lists, <kbd>Ctrl</kbd>+<kbd>B</kbd>/<kbd>I</kbd>/<kbd>K</kbd>/<kbd>L</kbd> for bold, italic, link, checkbox) or read it formatted (<kbd>Ctrl</kbd>+<kbd>E</kbd>). Saves as you type; deleted notes wait in Recently deleted.
 - **On your phone:** Settings → Notes sets up Syncthing — scan a code with Syncthing-Fork, accept the phone, and notes sync both ways, device to device, no cloud. A note changed on the phone updates in place; if you were editing it too, you choose which to keep.
 
-## AmazeCC (your VIT timetable, attendance, marks and exams)
+## AmazeCC (your VIT timetable, attendance, marks and exams) · *needs setup*
 
 - Through an AmazeCC API (your own on this computer by default); the VTOP login stays in the system keyring. Settings → AmazeCC: sign in, pick the semester, reminders and alerts.
 - **The day:** the class you're in or the next one in the island (hover) and the Ribbon; today's classes in the planner, with holidays and "Monday Day Order" Saturdays from the academic calendar.
 - **Reminders:** before each class (with the room), the evening before an exam and an hour before it — on your phone too, through Lumen Link.
 - **Alerts:** a new mark, attendance slipping under (or near) the minimum with how many you can miss or need to attend, an exam scheduled or a seat allotted. Exams and holidays also appear in the Agenda.
 
-## Lumen Link (your phone, via KDE Connect)
+## Lumen Link (your phone, via KDE Connect) · *needs setup*
 
 - **Connects where Wi-Fi won't:** Settings → Lumen Link notices networks that keep devices apart (hostels, campuses, cafés) and offers ways around it: connect by the phone's address, a USB cable with USB tethering, Bluetooth, or the phone's hotspot.
 - The island announces your phone with its battery, warns when it's low, and tells you when a file arrives (Open / Show).
 - The sidebar card shows the battery and how it's linked, with Ring, send a file, send the clipboard and send a screenshot. Phone notifications arrive in the notification centre.
 
-## WhatsApp (through your WhatsApp Web session)
+## WhatsApp (through your WhatsApp Web session) · *needs setup, experimental*
 
 Lumen is the interaction layer around WhatsApp; WhatsApp Web (Whatsie, or a web-app window) stays the account and does the sending.
 
@@ -99,28 +105,31 @@ Lumen is the interaction layer around WhatsApp; WhatsApp Web (Whatsie, or a web-
 ## Backup & recovery
 
 - **File backups:** pick a drive or folder in Settings → Backup & recovery; snapshots only copy what changed (hard links), progress shows in the island, and restores go to `~/Restored` so they never overwrite anything. Optional daily backups; plugging in your backup drive offers "Back up now" when one is due.
-- **Cloud backups:** to Google Drive, OneDrive, Dropbox, S3 or Nextcloud through rclone (from Fedora's repositories; you sign in in your browser). Only what changed is copied, nothing in the cloud is ever deleted, replaced files keep their previous version, and an encrypted (crypt) remote encrypts before anything leaves.
+- **Cloud backups** (*needs setup*): to Google Drive, OneDrive, Dropbox, S3 or Nextcloud through rclone (from Fedora's repositories; you sign in in your browser). Only what changed is copied, nothing in the cloud is ever deleted, replaced files keep their previous version, and an encrypted (crypt) remote encrypts before anything leaves.
 - **Lumen Recovery:** `lumen recovery` (works from a TTY) or the same page: back up and restore Lumen's settings (backed up daily at login), safe mode for the next login (no shell, a terminal with the recovery menu), a minimal Hyprland session, reset the generated theme, go back to an earlier version on a new git branch, logs and a health check. Nothing is deleted: old copies go to the trash.
 
-## Lumen Halo (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>)
+## Lumen Halo (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>) · *optional, needs setup*
 
-The assistant built into the desktop. A ring of light turns around the panel while it works.
+The assistant built into the desktop. It's off until you choose where answers come from, and conversations are kept in memory only, never saved.
 
-- **Where answers come from:** a local model through **Ollama** (nothing leaves your computer) or **Claude** with your own API key. It's off until you choose, and conversations are never saved.
-- **Automatic model choice (local):** your smallest text model answers (it fits in video memory, so it's fast); a model that reads images takes over only when you attach your screen. The model loads in the background as soon as you open Halo. Answers show their speed in tokens per second.
-- **Skills:** type `/` for the list.
-  - `/explain`, `/summarize`, `/eli5`, `/define`
-  - `/fix` (grammar), `/rewrite formal`, `/translate spanish`, `/reply` (draft a reply to the selected message)
-  - `/cmd find big files in Downloads` (one shell command, explained)
-  - `/diagnose` (reads a system snapshot: failed services, recent errors, network, disk, memory, busy processes, battery, then tells you what's wrong and how to fix it)
-  - `/screen`, `/window` (help with the app you're in)
-  - `/commit`, `/review` (a commit message or a code review from your project's diff)
-  - `/clip` (ask about what you copied)
-- **Context you choose:** Selection (whatever you highlighted), Clipboard, Screen, Window, System, and Project (the folder of the terminal or editor you're in). Each is a chip. Nothing is read until its chip is on, and nothing is sent until you press Enter.
-- **What you can do with an answer:** Copy; **Insert** it into the app you came from; **Save to notes** (the planner's notes); **Retry**. Code blocks can be copied, and shell commands can be **run in a terminal** after you confirm; commands that delete or change things say so first.
-- **Works in the background:** close Halo mid-answer and the island shows it thinking, then tells you when the answer is ready.
+**The supported setup is text chat with a local model through [Ollama](https://ollama.com)**: nothing leaves your computer, and it's the path the automated checks cover ([tests/test_halo_baseline.py](../tests/test_halo_baseline.py)): streamed answers, the thinking / writing states, clear errors (Ollama not running, no models, a missing model, an answer cut off), Stop ending the model's work at once, and context sent only when its chip is on. Install Ollama, pull a model (Settings → Halo → Models can download one), then pick **This computer**.
+
+- **Automatic model choice (local):** your smallest text model answers (it fits in video memory, so it's fast). The model loads in the background when you open Halo. Answers show their speed in tokens per second.
+- **Skills:** type `/` for the list: `/explain`, `/summarize`, `/eli5`, `/define`, `/fix`, `/rewrite formal`, `/translate spanish`, `/reply`, `/cmd …` (one shell command, explained), `/diagnose` (reads a system snapshot), `/commit` and `/review` (from your project's diff), `/clip`. They are prompt templates over the same chat; how good the answer is depends on your model.
+- **Context you choose:** Selection, Clipboard, Window, System and Project are chips. Nothing is read until its chip is on, and nothing is sent until you press Enter.
+- **With an answer:** Copy, **Insert** into the app you came from, **Save to notes**, **Retry**. Shell commands in an answer run in a terminal only after you confirm, and ones that delete or change things are flagged first.
 - **Keyboard:** <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>↑</kbd> recalls earlier questions, <kbd>Ctrl</kbd>+<kbd>L</kbd> starts over, <kbd>Ctrl</kbd>+<kbd>R</kbd> retries, Esc closes.
-- **Settings → Halo:** installed models (use or remove), recommended downloads with progress in the island, or any model by name.
+
+**Experimental** (each needs its own checks before it can be relied on):
+
+- **Other providers**, with your own key: Claude (Anthropic), OpenAI, Gemini, OpenRouter, Groq and Mistral; **your own server** (any OpenAI-compatible endpoint: LM Studio, llama.cpp, vLLM, LocalAI, Jan); and **Smart**, which picks a model per question from the free tiers you've added keys for and this computer. With a cloud provider, what you ask and any context you attach leave your computer; free tiers may use it for training.
+- **Vision:** the Screen chip, `/screen`, `/window`, circle to search (<kbd>Super</kbd>+<kbd>Z</kbd>) and images in files need a model that reads images.
+- **Files and PDFs:** `/pdf`, `/file`, `/rename` (you apply, with undo), `/quiz`.
+- **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs whisper.cpp), spoken replies, "Hey Halo".
+- **Off until you turn them on** (Settings → Halo): jobs, hands, memory, follow-up listening, and every proactive card below.
+- **Doing things:** jobs planned step by step with Lumen's tools (`/agent`), **hands** (clicking and typing for you; each click and keystroke asks first), routines, watches and saved workflows.
+- **Memory** you control (Settings → Halo lists and forgets it), plus calendar and email context, college and WhatsApp context.
+- **Proactive cards:** the watchful doctor, morning brief, "while you were away", evening wrap-up and break nudges.
 
 ## Capture
 
@@ -158,7 +167,7 @@ The assistant built into the desktop. A ring of light turns around the panel whi
   - a big clock with now playing, battery, calendar and notification counts (never their content);
   - macOS-style transitions;
   - a glowing avatar (Settings → Lock screen → picture).
-- **Face ID** (Gaze): lock screen only. Your password always works, and on battery the camera starts only when you press <kbd>F2</kbd>.
+- **Face ID** (Gaze, *needs a supported camera*): lock screen only. Your password always works, and on battery the camera starts only when you press <kbd>F2</kbd>.
 - **Admin prompts:** Lumen is the polkit agent, and draws a clear card saying what's asking.
 - **Settings → Security:** firewall, SSH, Secure Boot, disk encryption, SELinux and recent logins at a glance (read-only).
 

@@ -81,6 +81,7 @@ HoverTarget {
     }
 
     LumenPopup {
+        returnFocus: root
         motionOrigin: Item.TopRight
         id: drawer
         anchor.window: root.window

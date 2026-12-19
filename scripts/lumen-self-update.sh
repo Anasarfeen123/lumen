@@ -17,12 +17,15 @@
 # The repository is $LUMEN_ROOT (default ~/.config/lumen). Network: only
 # `git fetch` from the repository's own origin. Never reset --hard, never force.
 set -u
+umask 077
 ROOT=${LUMEN_ROOT:-$HOME/.config/lumen}
 RUN=${XDG_RUNTIME_DIR:-/tmp}
 STATE=$RUN/lumen-self-update.json
 LOG=$RUN/lumen-update.log
 PREFS=${XDG_STATE_HOME:-$HOME/.local/state}/lumen/self-update.json
 ROLLBACK=${XDG_STATE_HOME:-$HOME/.local/state}/lumen/update-rollback     # "<sha> <time>" before the last update
+stage=""
+trap '[ -z "$stage" ] || rm -rf -- "$stage"' EXIT
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
 g() { git -C "$ROOT" "$@"; }
@@ -72,36 +75,92 @@ fetch() {
 
 prefs() { [ -s "$PREFS" ] && jq -e type "$PREFS" >/dev/null 2>&1 && cat "$PREFS" || echo '{"daily":true,"announced":""}'; }
 
+lock() {
+    command -v flock >/dev/null 2>&1 || fail error "Install util-linux (flock) before updating Lumen."
+    exec 9>"$RUN/lumen-self-update.lock"
+    # Do not overwrite the active operation's progress when another caller arrives.
+    flock -n 9 || { jq -cn '{state:"busy", error:"Another Lumen update operation is running. Try again when it finishes."}'; exit 1; }
+}
+
+prepare() {
+    stage=$(mktemp -d "$RUN/lumen-update.XXXXXX") || fail failed "Couldn't create the update's validation folder."
+    mkdir -p "$stage/candidate"
+    publish "$(report validating)" >/dev/null
+    log "validate $1 in an isolated folder"
+    g archive --format=tar --output="$stage/candidate.tar" "$1" >> "$LOG" 2>&1 \
+        && tar -xf "$stage/candidate.tar" -C "$stage/candidate" >> "$LOG" 2>&1 \
+        && python3 "$ROOT/scripts/validate-update.py" "$stage/candidate" >> "$LOG" 2>&1 \
+        || fail failed "The candidate update failed validation. Your installed files were not changed. See $LOG." "$(report failed)"
+    # Keep generated files too: a build can fail after replacing some of them.
+    if [ -e "$ROOT/generated" ] || [ -L "$ROOT/generated" ]; then
+        cp -a "$ROOT/generated" "$stage/generated" || fail failed "Couldn't back up the generated theme. Your installed files were not changed."
+    fi
+    [ ! -f "$ROLLBACK" ] || cp "$ROLLBACK" "$stage/previous-rollback"
+}
+
+restore_generated() {
+    rm -rf -- "$ROOT/generated" || return 1
+    if [ -e "$stage/generated" ] || [ -L "$stage/generated" ]; then
+        cp -a "$stage/generated" "$ROOT/generated" || return 1
+    fi
+}
+
+restore_marker() {
+    if [ -f "$stage/previous-rollback" ]; then cp "$stage/previous-rollback" "$ROLLBACK"; else rm -f "$ROLLBACK"; fi
+}
+
+rebuild() {
+    log "rebuild theme"
+    if python3 "$ROOT/theme/build.py" >> "$LOG" 2>&1; then return; fi
+    log "theme rebuild failed; recovering $before"
+    # reset --keep refuses to discard edits made while the update was running.
+    if [ "$(g rev-parse HEAD)" = "$target" ] && g reset --keep --quiet "$before" >> "$LOG" 2>&1 && restore_generated; then
+        restore_marker
+        fail failed "The theme rebuild failed. Lumen restored the previous version and generated theme. See $LOG." \
+            "$(report failed | jq -c '.recovered = true')"
+    fi
+    fail failed "The theme rebuild failed and automatic recovery could not finish. Your recovery point is saved; use lumen update rollback after saving any local edits. See $LOG." \
+        "$(report failed | jq -c '.recoveryNeeded = true')"
+}
+
 apply() {
     fetch
     r=$(report checked)
     [ "$(printf '%s' "$r" | jq -r .dirty)" = true ] && fail dirty "You have changes that aren't committed. Commit or stash them first — or use Stash & update." "$r"
     [ "$(printf '%s' "$r" | jq -r .diverged)" = true ] && fail diverged "Your copy and GitHub have both moved on. Lumen won't merge or overwrite — update it by hand with git." "$r"
     [ "$(printf '%s' "$r" | jq -r .behind)" = 0 ] && { publish "$(report current)"; exit 0; }
-    before=$(g rev-parse --short HEAD)
+    before=$(g rev-parse HEAD)
+    target=$(g rev-parse "origin/$branch")
+    prepare "$target"
+    [ "$(g rev-parse HEAD)" = "$before" ] && [ -z "$(dirty_files)" ] \
+        || fail dirty "Your checkout changed during validation. Save your changes and try again." "$(report dirty)"
     # remember where this update started, for `rollback` (survives a reboot)
     mkdir -p "$(dirname "$ROLLBACK")"
-    printf '%s %s\n' "$(g rev-parse HEAD)" "$(date +%s)" > "$ROLLBACK"
+    printf '%s %s\n' "$before" "$(date +%s)" > "$ROLLBACK.tmp" && mv "$ROLLBACK.tmp" "$ROLLBACK" \
+        || fail failed "Couldn't save the recovery point. Your installed files were not changed."
     publish "$(printf '%s' "$r" | jq -c '.state = "updating"')"
-    log "pull --ff-only ($before → origin/$branch)"
-    g pull --ff-only --quiet origin "$branch" >> "$LOG" 2>&1 || fail failed "The update couldn't be applied (see $LOG). Nothing was changed." "$r"
-    log "rebuild theme"
-    python3 "$ROOT/theme/build.py" >> "$LOG" 2>&1 || log "theme rebuild failed (Lumen still works; lumen rebuild retries)"
+    log "merge --ff-only ($before → $target)"
+    # Apply exactly the revision we validated, without a second network fetch.
+    if ! g merge --ff-only --quiet "$target" >> "$LOG" 2>&1; then
+        restore_marker
+        fail failed "The update couldn't be applied. See $LOG." "$(report failed)"
+    fi
+    rebuild
     after=$(g rev-parse --short HEAD)
     log "updated $before → $after"
-    publish "$(report updated | jq -c --arg b "$before" '.from = $b')"
+    publish "$(report updated | jq -c --arg b "$(g rev-parse --short "$before")" '.from = $b')"
 }
 
 case ${1:-} in
 check)
-    repo
+    repo; lock
     publish "$(report checking)" >/dev/null
     fetch
     publish "$(report checked)" ;;
 apply)
-    repo; apply ;;
+    repo; lock; apply ;;
 stash-apply)
-    repo
+    repo; lock
     if [ -n "$(dirty_files)" ]; then
         msg="lumen-update $(date '+%F %H:%M')"
         log "stash push -u -m \"$msg\""
@@ -109,15 +168,21 @@ stash-apply)
     fi
     apply ;;
 rollback)
-    repo
+    repo; lock
     [ -s "$ROLLBACK" ] || fail none "No update to roll back."
     to=$(cut -d' ' -f1 "$ROLLBACK")
     [ -z "$(dirty_files)" ] || fail dirty "You have changes that aren't committed. Commit or stash them first."
     g merge-base --is-ancestor "$to" HEAD || fail diverged "That point isn't behind where you are now — roll back by hand with git."
+    before=$(g rev-parse HEAD)
+    target=$to
+    prepare "$target"
+    [ "$(g rev-parse HEAD)" = "$before" ] && [ -z "$(dirty_files)" ] \
+        || fail dirty "Your checkout changed during validation. Save your changes and try again." "$(report dirty)"
     now=$(g rev-parse --short HEAD)
+    publish "$(report updating)" >/dev/null
     log "rollback $now → $(g rev-parse --short "$to")"
     g reset --keep --quiet "$to" >> "$LOG" 2>&1 || fail failed "Couldn't roll back (see $LOG). Nothing was changed."
-    python3 "$ROOT/theme/build.py" >> "$LOG" 2>&1 || true
+    rebuild
     rm -f "$ROLLBACK"
     publish "$(report current | jq -c --arg b "$now" '.state = "rolledback" | .from = $b')" ;;
 set)

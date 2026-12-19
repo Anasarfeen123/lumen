@@ -15,12 +15,15 @@ Singleton {
     property string message: ""
     readonly property string home: Quickshell.env("HOME")
     readonly property string helper: Theme.lumenRoot + "/scripts/desktop-tools.py"
-    readonly property var pages: [
+    // Niche pages stay out of the list until turned on
+    readonly property var pages: allPages.filter(p => p.id !== "usage" || (Persist.data.aiUsageTools ?? false))
+    readonly property var allPages: [
         { id: "screenshots", name: "Screenshots", icon: "screenshot_monitor", hint: "Capture, annotate and extract text" },
         { id: "folders", name: "Folders", icon: "folder_open", hint: "Your folders, one glance away" },
         { id: "operations", name: "File queue", icon: "swap_horiz", hint: "Background jobs, with real progress" },
         { id: "storage", name: "Storage", icon: "hard_drive", hint: "See where your space goes" },
         { id: "colours", name: "Colours", icon: "palette", hint: "Pick, keep and copy colours" },
+        { id: "usage", name: "AI usage", icon: "hourglass_top", hint: "Limits, reset times and local usage" },
         { id: "meeting", name: "Meeting", icon: "video_call", hint: "Your call controls, together" }
     ]
     readonly property var currentPage: pages.find(p => p.id === page) ?? pages[0]

@@ -7,7 +7,13 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    id: root
     property bool open: false
+    onOpenChanged: open ? SurfaceState.claim(root) : SurfaceState.release(root)
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.open && SurfaceState.active !== root) root.open = false; }
+    }
     property string tab: "controls"          // "controls" | "notifications"
 
     function toggle(t) {

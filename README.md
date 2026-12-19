@@ -61,9 +61,9 @@ Tap <kbd>Super</kbd> to search apps and windows, do maths, run commands or start
 <td valign="top">
 
 ### Lumen Halo
-The assistant built into the desktop (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>). Select an error and ask, let it read your screen, or type `/` for skills: `/diagnose` checks your system, `/cmd` writes a command you can run, `/commit` writes a commit message from your diff. Answers come from a **local model through Ollama** (it picks a fast one automatically) or from **Claude** with your own key. Nothing is sent until you press Enter, and conversations are never saved.
+An optional assistant built into the desktop (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>). Select an error and ask, or type `/` for skills: `/diagnose` reads a system snapshot, `/cmd` writes a command you can run after confirming, `/commit` drafts a commit message from your diff. Halo is off until you pick a provider. The supported, tested setup is a **local model through Ollama**, so nothing leaves your machine. Nothing is sent until you press Enter, and conversations are never saved.
 
-Halo also lives beside the island's clock as a small **ring with a face** that breathes, listens and thinks. It **does things** ("dark mode on", "remind me at 9 to call home"), keeps a **watchful eye** on the system ("Brave · 32 tabs · 6 GB is draining the battery — close it?"), gives a **morning brief, "while you were away" and an evening wrap-up**, offers **circle to search** (<kbd>Super</kbd>+<kbd>Z</kbd>), can be **talked to** offline (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, whisper.cpp), and has **hands**: "click Download", "point at the settings", "scroll down", "type …" — pointing just happens, every click and keystroke asks first. It also **does jobs** step by step with Lumen's tools ("start a 50-minute timer and tell me my next class") and knows your **college**: next class, attendance, "can I skip Friday?", marks, FAT targets, exams, a **study plan** to your FATs, a bunk budget, quizzes from your notes. Plus memory you control, routines and watches ("tell me when the download finishes"), saved workflows, web page summaries, tidying Downloads (with undo), audio self-repair, a battery coach, plain-words update notes, break nudges, a daily journal, lecture recording, and privacy while you share your screen.
+Everything else Halo can do is **experimental**: cloud providers and Smart routing, screen and vision, voice, the agent and hands, memory, routines and the proactive cards. [What's tested and what isn't](docs/FEATURES.md#lumen-halo-supershiftspace--optional-needs-setup).
 
 </td>
 </tr>
@@ -79,11 +79,11 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 </table>
 
 ### And lately
-- **Desktop tools:** a screenshot workbench, folder portals in the bar, a temporary file shelf, a cancellable file queue, a storage explorer, named colour swatches and a meeting tray. [How to use them](docs/TOOLS.md).
+- **Desktop tools:** a screenshot workbench, folder portals in the bar (opt-in), a temporary file shelf, a cancellable file queue, a storage explorer, named colour swatches and a meeting tray. [How to use them](docs/TOOLS.md).
 - **The Ribbon:** with windows open the island stretches into one bar: your windows, now playing, weather, your next event, a call on air, battery time left, and **Peek** (hover for live previews with CPU and memory).
-- **WhatsApp**, through your own WhatsApp Web session: messages in the island and Ribbon, quick reply (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>), "Send to WhatsApp", and Halo drafts ("tell Arya I'll send the build tonight"). Lumen never sends; you press Enter.
+- **WhatsApp** (experimental, needs setup), through your own WhatsApp Web session: messages in the island and Ribbon, quick reply (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>), "Send to WhatsApp", and Halo drafts ("tell Arya I'll send the build tonight"). Lumen never sends; you press Enter.
 - **Drop Zone:** drag files to the right edge to send, compress, open with, move or ask Halo.
-- **Lumen Link:** your phone over KDE Connect even on hostel/campus Wi-Fi (Bluetooth network set up automatically, internet stays on Wi-Fi), clipboard from your phone.
+- **Lumen Link** (needs KDE Connect on your phone): your phone over KDE Connect even on hostel/campus Wi-Fi (Bluetooth network set up automatically, internet stays on Wi-Fi), clipboard from your phone.
 - **The island, deeper:** synced lyrics, a scrubbable Now timeline of the last hour, Meeting mode, battery forecast.
 - **Backups & recovery:** hard-link snapshots to a USB drive; `lumen recovery` from a TTY.
 - **Everyday:** every laptop key with feedback, money in ₹ (`$100`, `2 lakh / 12`), screen time and focus in the planner, Halo summarising PDFs and renaming files (you apply).
@@ -145,6 +145,8 @@ All 115 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
 |---|---|
 | [Install](docs/INSTALL.md) | Supported distributions, what the installer does, starting Lumen, uninstalling |
 | [Features](docs/FEATURES.md) | Everything Lumen does, area by area |
+| [Desktop checklist](docs/DESKTOP-CHECKLIST.md) | A manual end-to-end pass over the core desktop in a real session |
+| [Feature audit](docs/FEATURE-AUDIT.md) | First-pass status, test evidence, gaps, and Halo reliability review |
 | [Shortcuts](docs/SHORTCUTS.md) | Every key and gesture (generated from the config) |
 | [Configuration](docs/CONFIGURATION.md) | Settings app, the `lumen` command, local overrides, themes |
 | [Architecture](docs/ARCHITECTURE.md) | How the pieces fit: tokens, Hyprland Lua, the Quickshell shell |

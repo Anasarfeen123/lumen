@@ -165,12 +165,23 @@ Page {
 
     Group {
         visible: page.tab === "general"
+        title: "Coding assistants"
+        SetRow {
+            icon: "hourglass_top"
+            title: "AI usage and reset reminders"
+            description: "For Claude Code and Codex users: a Tools page with your usage and limit reset times, checked every two minutes, and a reminder before a limit resets. Off until you turn it on."
+            LSwitch { checked: Persist.data.aiUsageTools ?? false; onToggled: Persist.data.aiUsageTools = !checked }
+        }
+    }
+
+    Group {
+        visible: page.tab === "general"
         title: "Little things"
         SetRow {
             icon: "self_improvement"
             title: "Break nudges"
             description: "After about an hour at the screen, " + Halo.name + " suggests a short break (stretch, look away, water). Never in quiet hours or during a timer."
-            LSwitch { checked: Persist.data.haloBreaks ?? true; onToggled: Persist.data.haloBreaks = !checked }
+            LSwitch { checked: Persist.data.haloBreaks ?? false; onToggled: Persist.data.haloBreaks = !checked }
         }
         SetRow {
             icon: "cake"
@@ -182,7 +193,7 @@ Page {
 
     Group {
         visible: page.tab === "voice"
-        title: "Voice"
+        title: "Voice · experimental"
         SetRow {
             icon: Voice.canListen ? "mic" : "mic_off"
             title: Voice.canListen ? "Talk to " + Halo.name : "Talking needs whisper.cpp"
@@ -260,6 +271,13 @@ Page {
             }
         }
         SetRow {
+            icon: "forum"
+            title: "Listen for a follow-up"
+            description: !Voice.canListen ? "Needs whisper.cpp first (above)."
+                : "After a spoken answer, keep listening for a moment so you can reply without the shortcut."
+            LSwitch { enabled: Voice.canListen; checked: Persist.data.haloConversation ?? false; onToggled: Persist.data.haloConversation = !checked }
+        }
+        SetRow {
             icon: "record_voice_over"
             title: "Speak replies"
             description: (Persist.data.haloVoice ?? "off") === "headphones" ? "Out loud only while headphones are connected" + (Voice.headphones ? " (they are now)." : ".")
@@ -292,23 +310,23 @@ Page {
 
     Group {
         visible: page.tab === "abilities"
-        title: "Doing things for you"
+        title: "Doing things for you · experimental"
         SetRow {
             icon: "smart_toy"
             title: "Let " + Halo.name + " carry out jobs"
             description: "Ask for a job, not just an answer — “start a 50-minute study timer and tell me my next class”, “find my DBMS notes and summarise them”, “add a to-do for the lab record and remind me at 9”. " + Halo.name + " plans it and uses Lumen's tools one step at a time; you see every step, can stop it, and anything that clicks, types, runs a command or can't be undone waits for your OK. Type /agent to ask for it directly. Works best with a larger model (Claude, or a 7B+ local one)."
-            LSwitch { checked: Persist.data.haloAgent ?? true; onToggled: Persist.data.haloAgent = !checked }
+            LSwitch { checked: Persist.data.haloAgent ?? false; onToggled: Persist.data.haloAgent = !checked }
         }
     }
 
     Group {
         visible: page.tab === "abilities"
-        title: "Memory"
+        title: "Memory · experimental"
         SetRow {
             icon: "bookmarks"
             title: Halo.memory.length ? "Remembering " + Halo.memory.length + (Halo.memory.length === 1 ? " thing" : " things") : "Nothing remembered yet"
             description: "Say “remember that my roll number is 25BCE…” or “remember I study best at night”. It's kept on this computer, and used in answers only while this is on. “Forget …” removes one; everything is listed here."
-            LSwitch { checked: Persist.data.haloUseMemory ?? true; onToggled: Persist.data.haloUseMemory = !checked }
+            LSwitch { checked: Persist.data.haloUseMemory ?? false; onToggled: Persist.data.haloUseMemory = !checked }
         }
         Repeater {
             model: Halo.memory
@@ -402,12 +420,12 @@ Page {
 
     Group {
         visible: page.tab === "abilities"
-        title: "Hands"
+        title: "Hands · experimental"
         SetRow {
             icon: "pan_tool_alt"
             title: "Let " + Halo.name + " use the mouse and keyboard"
             description: "Ask “click Download”, “point at the settings”, “scroll down”, “press ctrl+s”, “type …”, “close this window”. It finds things by reading the screen on this computer. Pointing and scrolling just happen; every click, key and bit of typing asks first, right where it will happen (Enter allows, Esc cancels, or allow it for 2 minutes). Move the mouse and it lets go. Never on the lock screen or over a password prompt."
-            LSwitch { checked: Persist.data.haloHands ?? true; onToggled: Persist.data.haloHands = !checked }
+            LSwitch { checked: Persist.data.haloHands ?? false; onToggled: Persist.data.haloHands = !checked }
         }
         SetRow {
             icon: "accessibility_new"
@@ -431,13 +449,13 @@ Page {
             icon: "wb_sunny"
             title: "Morning brief"
             description: "At the first unlock of the day: the weather, your classes and events, an exam coming up, what came in overnight."
-            LSwitch { checked: Persist.data.haloMorning ?? true; onToggled: Persist.data.haloMorning = !checked }
+            LSwitch { checked: Persist.data.haloMorning ?? false; onToggled: Persist.data.haloMorning = !checked }
         }
         SetRow {
             icon: "inbox"
             title: "While you were away"
             description: "Back after 10 minutes or more: notifications by app, WhatsApp chats, finished downloads, what's next — with Summarise if there's a lot."
-            LSwitch { checked: Persist.data.haloAway ?? true; onToggled: Persist.data.haloAway = !checked }
+            LSwitch { checked: Persist.data.haloAway ?? false; onToggled: Persist.data.haloAway = !checked }
         }
         SetRow {
             icon: "nights_stay"
@@ -446,7 +464,7 @@ Page {
             Segmented {
                 width: 300
                 options: [{ id: "", label: "Off" }, { id: "20:00", label: "8 pm" }, { id: "21:30", label: "9:30 pm" }, { id: "23:00", label: "11 pm" }]
-                current: Persist.data.haloWrapUp ?? "21:30"
+                current: Persist.data.haloWrapUp ?? ""
                 onPicked: id => Persist.data.haloWrapUp = id
             }
         }
@@ -459,7 +477,7 @@ Page {
             icon: "stethoscope"
             title: "Keep an eye on this computer"
             description: "A light look every minute or two: an app hogging the processor or draining the battery, memory or disk running out, overheating, a service that failed, a program that crashed — each said once, with a fix you can tap. Ask any time: “how's my computer?”"
-            LSwitch { checked: Persist.data.haloDoctor ?? true; onToggled: Persist.data.haloDoctor = !checked }
+            LSwitch { checked: Persist.data.haloDoctor ?? false; onToggled: Persist.data.haloDoctor = !checked }
         }
         Repeater {
             model: Persist.data.haloDoctorIgnore ?? []
@@ -492,7 +510,7 @@ Page {
     // ── Which provider ──
     Group {
         visible: page.tab === "models"
-        title: "Smart"
+        title: "Smart · experimental"
         SetRow {
             icon: "alt_route"
             title: "A model for each question"
@@ -522,7 +540,7 @@ Page {
     }
     Group {
         visible: page.tab === "models"
-        title: "On this computer"
+        title: "On this computer · recommended, tested"
         Repeater {
             model: page.ofGroup("local")
             delegate: SetRow {
@@ -541,7 +559,7 @@ Page {
     }
     Group {
         visible: page.tab === "models"
-        title: "Cloud models"
+        title: "Cloud models · experimental"
         Repeater {
             model: page.ofGroup("cloud")
             delegate: SetRow {
@@ -560,7 +578,7 @@ Page {
     }
     Group {
         visible: page.tab === "models"
-        title: "Your own server"
+        title: "Your own server · experimental"
         Repeater {
             model: page.ofGroup("custom")
             delegate: SetRow {

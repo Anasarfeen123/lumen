@@ -97,10 +97,12 @@ def secret_clear():
 # ── API ────────────────────────────────────────────────────────────────────
 
 class ApiError(Exception):
-    pass
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
 
 
-def post(api, path, body, timeout=120):
+def post_once(api, path, body, timeout=120):
     req = urllib.request.Request(api.rstrip("/") + "/api/" + path, data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
     try:
@@ -112,11 +114,25 @@ def post(api, path, body, timeout=120):
         except ValueError:
             detail = {}
         msg = detail.get("message") or detail.get("error") or ("HTTP %d" % e.code)
-        raise ApiError("%s: %s" % (path, msg)) from None
+        raise ApiError("%s: %s" % (path, msg), status=e.code) from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         raise ApiError("Can't reach the AmazeCC API at %s (%s)" % (api, getattr(e, "reason", e))) from None
     except ValueError:
         raise ApiError("%s: the API answered with something that isn't JSON" % path) from None
+
+
+def post(api, path, body, timeout=120):
+    # A dropped socket is transient. Retry once; never loop on rejected
+    # credentials, captcha errors, missing routes or rate limits.
+    for attempt in range(2):
+        try:
+            return post_once(api, path, body, timeout)
+        except ApiError as error:
+            message = str(error).lower()
+            transient = getattr(error, "status", None) in (500, 502, 503, 504) or any(word in message for word in ("econnreset", "connection reset", "socket hang up", "http 502", "http 503", "http 504"))
+            if attempt or not transient:
+                raise
+            time.sleep(1)
 
 
 def api_up(api):

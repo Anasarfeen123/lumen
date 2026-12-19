@@ -62,6 +62,13 @@ Singleton {
             }
         }
     }
+    // A check that never ends must not leave "Checking…" up and Check now disabled
+    // until the shell restarts (updates.sh has its own limits; this is the backstop)
+    Timer {
+        interval: 12 * 60 * 1000
+        running: root.checking
+        onTriggered: { checkProc.running = false; root.checking = false; root.error = "Checking for updates took too long. Try again later."; root.publish(); }
+    }
     Timer { interval: 6 * 3600 * 1000; running: Persist.automates; repeat: true; onTriggered: root.check() }
     Timer { interval: 90 * 1000; running: Persist.automates; onTriggered: root.check() }      // shortly after login
 

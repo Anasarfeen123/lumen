@@ -1,20 +1,53 @@
 // Pill slider: the fill IS the value (no thumb). Drag, click, scroll, or
-// Left/Right when focused. Emits moved(v) — the owner decides what to do.
+// Left/Right when focused. Emits moved(v) for live changes and committed(v)
+// on release or a keyboard/accessibility action; the owner holds the value.
 import QtQuick
 import qs.theme
+import "ControlLabel.js" as ControlLabel
 
 Item {
     id: root
     property real value: 0          // 0–1
     property string icon: ""
     property bool dimmed: false     // e.g. muted: fill turns neutral
+    property string accessibleLabel: ""
+    readonly property real minimumValue: 0
+    readonly property real maximumValue: 1
+    property real stepSize: 0.05
     readonly property bool dragging: area.pressed
     signal moved(real v)
+    signal committed(real v)
+    signal canceled()
+    function setValue(v, commit = true) {
+        if (!enabled || !visible) return;
+        const next = Math.max(minimumValue, Math.min(maximumValue, v));
+        moved(next);
+        if (commit) committed(next);
+    }
+    function increase() { setValue(value + stepSize); }
+    function decrease() { setValue(value - stepSize); }
+
+    Accessible.role: Accessible.Slider
+    Accessible.name: accessibleLabel || ControlLabel.fromRow(root, "title", "Value")
+    Accessible.description: ControlLabel.fromRow(root, "description", "")
+    Accessible.focusable: enabled
+    Accessible.focused: activeFocus
+    Accessible.onIncreaseAction: increase()
+    Accessible.onDecreaseAction: decrease()
 
     implicitHeight: 32
     activeFocusOnTab: true
-    Keys.onLeftPressed: moved(Math.max(0, value - 0.05))
-    Keys.onRightPressed: moved(Math.min(1, value + 0.05))
+    Keys.onLeftPressed: decrease()
+    Keys.onRightPressed: increase()
+    Keys.onDownPressed: decrease()
+    Keys.onUpPressed: increase()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Home) setValue(minimumValue);
+        else if (event.key === Qt.Key_End) setValue(maximumValue);
+        else return;
+        event.accepted = true;
+    }
+    opacity: enabled ? 1 : 0.4
 
     Rectangle {
         id: track
@@ -31,7 +64,7 @@ Item {
             width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.value)))
             radius: height / 2
             color: root.dimmed ? Theme.surfaceHover : Theme.accent
-            Behavior on width { enabled: !root.dragging; NumberAnimation { duration: Theme.motion.micro } }
+            Behavior on width { enabled: !root.dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro } }
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         }
 
@@ -49,9 +82,16 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         preventStealing: true
-        function set(x) { root.moved(Math.max(0, Math.min(1, x / width))); }
-        onPressed: mouse => set(mouse.x)
+        function set(x) { if (width > 0) root.setValue(x / width, false); }
+        onPressed: mouse => { root.forceActiveFocus(Qt.MouseFocusReason); set(mouse.x); }
         onPositionChanged: mouse => { if (pressed) set(mouse.x); }
-        onWheel: wheel => root.moved(Math.max(0, Math.min(1, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
+        onReleased: mouse => { if (width > 0) root.committed(Math.max(0, Math.min(1, mouse.x / width))); }
+        onCanceled: root.canceled()
+        onWheel: wheel => { if (wheel.angleDelta.y > 0) root.increase(); else if (wheel.angleDelta.y < 0) root.decrease(); }
+    }
+    Rectangle {
+        anchors.fill: parent; anchors.margins: -3; radius: height / 2
+        color: "transparent"; border.width: 2; border.color: Theme.accent
+        visible: root.activeFocus
     }
 }

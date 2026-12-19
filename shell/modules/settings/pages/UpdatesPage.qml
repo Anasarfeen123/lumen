@@ -46,10 +46,10 @@ Page {
         stdout: StdioCollector { onStreamFinished: { try { page.daily = JSON.parse(text).daily !== false; } catch (e) {} } }
     }
     // Check on open if the last check is older than an hour
-    Timer { interval: 400; running: page.lsLoaded; onTriggered: if (!(Date.now() - (page.ls.checkedAt ?? 0) < 3600000) && page.ls.state !== "updating") page.lumen("check") }
+    Timer { interval: 400; running: page.lsLoaded; onTriggered: if (!(Date.now() - (page.ls.checkedAt ?? 0) < 3600000) && !page.lsBusy) page.lumen("check") }
 
     readonly property string lsState: ls.state ?? ""
-    readonly property bool lsBusy: lsState === "checking" || lsState === "updating"
+    readonly property bool lsBusy: lsState === "checking" || lsState === "validating" || lsState === "updating"
     readonly property int behind: ls.behind ?? 0
     function ago(ms) {
         const m = Math.round((Date.now() - ms) / 60000);
@@ -86,8 +86,10 @@ Page {
                         LText {
                             role: "title"
                             text: page.lsState === "checking" ? "Checking for Lumen updates…"
+                                : page.lsState === "validating" ? "Validating Lumen update…"
                                 : page.lsState === "updating" ? "Updating Lumen…"
                                 : page.lsState === "updated" ? "Lumen is updated"
+                                : page.lsState === "rolledback" ? "Previous Lumen version restored"
                                 : page.lsState === "offline" ? "Couldn't check"
                                 : page.lsState === "error" || page.lsState === "failed" ? "Lumen couldn't update"
                                 : page.behind > 0 ? page.behind + (page.behind === 1 ? " change" : " changes") + " to Lumen"
@@ -120,6 +122,8 @@ Page {
                     }
                     Button { primary: true; icon: "restart_alt"; text: "Reload Lumen now"; visible: page.lsState === "updated"
                              onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "reload"]) }
+                    Button { icon: "restore"; text: "Recover previous version"; visible: !!page.ls.recoveryNeeded; enabled: !page.lsBusy
+                             onActivated: page.lumen("rollback") }
                 }
             }
 

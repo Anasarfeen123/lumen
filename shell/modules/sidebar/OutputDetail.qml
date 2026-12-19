@@ -70,6 +70,7 @@ DetailPage {
                 LText { width: parent.width; elide: Text.ElideRight; role: "panelCaption"; color: Theme.textSecondary
                         text: (row.entry?.name || row.group?.name || "App") + "  ·  " + (row.muted ? "muted" : Math.round(row.volume * 100) + "%") }
                 LSlider {
+                    accessibleLabel: (row.entry?.name || row.group?.name || "App") + " volume"
                     width: parent.width
                     height: 22
                     value: row.volume

@@ -22,7 +22,7 @@ Singleton {
     property var turns: []              // [{ you, answer, card, state: thinking|done }]
     property bool followUp: false       // listening again after an answer
     readonly property var last: turns.length ? turns[turns.length - 1] : null
-    readonly property bool conversational: Persist.data.haloConversation ?? true
+    readonly property bool conversational: Persist.data.haloConversation ?? false
     property string typed: ""
 
     function show() {

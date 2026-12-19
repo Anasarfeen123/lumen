@@ -63,33 +63,53 @@ Singleton {
 
     // ── actions ──
     function nameOf(id) { return devices.find(d => d.id === id)?.name ?? "your phone"; }
-    function run(args) { if (!mock) Quickshell.execDetached([script].concat(args)); }
-    function ring(id) { run(["ring", id ?? phone?.id]); Island.system("phone_in_talk", "Ringing " + nameOf(id ?? phone?.id), ""); }
-    function ping(id) { run(["ping", id ?? phone?.id]); }
-    function sendClipboard(id) { run(["send-clipboard", id ?? phone?.id]); Island.system("content_paste_go", "Clipboard sent", nameOf(id ?? phone?.id)); }
+    // Every action reports how it went: it used to be fire-and-forget, so
+    // "Ringing…" and "Clipboard sent" showed even when the phone was out of
+    // reach. failTitle: what the island says if it fails ("" = stay quiet, for
+    // actions you can cancel, like picking files); ok(): runs on success.
+    function run(args, failTitle, ok) {
+        if (mock) { if (ok) ok(); return; }
+        actionComp.createObject(root, { command: [script].concat(args), failTitle: failTitle ?? "", ok: ok ?? null }).running = true;
+    }
+    Component {
+        id: actionComp
+        Process {
+            property string failTitle: ""
+            property var ok: null
+            onExited: code => {
+                if (code === 0) { if (ok) ok(); }
+                else if (failTitle) Island.system("phonelink_erase", failTitle, "Is the phone nearby, with KDE Connect open?", "error");
+                destroy();
+            }
+        }
+    }
+    function ring(id) { const n = nameOf(id ?? phone?.id); run(["ring", id ?? phone?.id], "Couldn't ring " + n, () => Island.system("phone_in_talk", "Ringing " + n, "")); }
+    function ping(id) { run(["ping", id ?? phone?.id], "Couldn't reach " + nameOf(id ?? phone?.id)); }
+    function sendClipboard(id) { const n = nameOf(id ?? phone?.id); run(["send-clipboard", id ?? phone?.id], "Clipboard not sent", () => Island.system("content_paste_go", "Clipboard sent", n)); }
     function sendFiles(paths, id) {
         const to = id ?? phone?.id;
         if (!to || !paths?.length) return;
-        run(["share", to].concat(paths));
+        run(["share", to].concat(paths), "Couldn't send to " + nameOf(to));
         Island.system("send_to_mobile", paths.length === 1 ? "Sending " + paths[0].replace(/.*\//, "") : "Sending " + paths.length + " files", "to " + nameOf(to));
     }
     function sendText(text, id) {
         const to = id ?? phone?.id;
         if (!to || !text) return;
-        run([/^https?:\/\//.test(text.trim()) ? "share" : "text", to, text.trim()]);
-        Island.system(/^https?:/.test(text.trim()) ? "link" : "sms", /^https?:/.test(text.trim()) ? "Link sent" : "Text sent", nameOf(to));
+        const link = /^https?:/.test(text.trim()), n = nameOf(to);
+        run([/^https?:\/\//.test(text.trim()) ? "share" : "text", to, text.trim()], (link ? "Link" : "Text") + " not sent to " + n,
+            () => Island.system(link ? "link" : "sms", link ? "Link sent" : "Text sent", n));
     }
     // A notification on the phone, quietly (no island echo): reminders and alerts from other services
     function notify(text, id) {
         const to = id ?? (connected ? phone?.id : null);
         if (!to || !text) return false;
-        run(["notify", to, text]);
+        run(["notify", to, text], "");    // background: no island noise when the phone is away
         return true;
     }
     function pickAndSend(id) { run(["pick-and-share", id ?? phone?.id]); }
     function screenshotToPhone(id) { run(["screenshot", id ?? phone?.id]); }
-    function pair(id) { run(["pair", id]); refreshSoon.restart(); }
-    function unpair(id) { run(["unpair", id]); refreshSoon.restart(); }
+    function pair(id) { run(["pair", id], "Couldn't pair with " + nameOf(id)); refreshSoon.restart(); }
+    function unpair(id) { run(["unpair", id], "Couldn't unpair " + nameOf(id)); refreshSoon.restart(); }
     // One click: unpair the phone, with a way back in the island
     function unlink(id) {
         const to = id ?? phone?.id;

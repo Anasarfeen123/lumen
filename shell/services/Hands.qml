@@ -21,7 +21,7 @@ import qs.theme
 Singleton {
     id: root
     readonly property string script: Theme.lumenRoot + "/scripts/halo-hands.py"
-    readonly property bool enabled: Persist.data.haloHands ?? true
+    readonly property bool enabled: Persist.data.haloHands ?? false
     readonly property bool blocked: Lock.locked || Polkit.flow !== null
 
     // what's happening

@@ -15,12 +15,26 @@ Item {
     signal toggled()
     signal more()                 // right-click: the tile's options (if it has any)
     property bool hasMore: false
+    readonly property bool checked: active && !action
+    function activate() { if (enabled && visible && !busy) toggled(); }
+
+    Accessible.role: action ? Accessible.Button : Accessible.CheckBox
+    Accessible.name: label
+    Accessible.description: busy ? "Working" : hasMore ? "Press the Menu key for more options" : ""
+    Accessible.checkable: !action
+    Accessible.checked: checked
+    Accessible.pressed: area.pressed
+    Accessible.focusable: enabled && !busy
+    Accessible.focused: activeFocus
+    Accessible.onPressAction: activate()
+    Accessible.onToggleAction: activate()
 
     implicitWidth: 76
     implicitHeight: 52 + Theme.space.s2 + 32
     activeFocusOnTab: true
-    Keys.onReturnPressed: toggled()
-    Keys.onSpacePressed: toggled()
+    Keys.onReturnPressed: activate()
+    Keys.onEnterPressed: activate()
+    Keys.onSpacePressed: activate()
     Keys.onMenuPressed: if (hasMore) more()
     // Arrow keys: the containing grid decides where focus goes (if it can)
     Keys.onPressed: event => {
@@ -85,7 +99,11 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: m => (m.button === Qt.RightButton && root.hasMore) ? root.more() : root.toggled()
+        onClicked: m => {
+            root.forceActiveFocus(Qt.MouseFocusReason);
+            if (m.button === Qt.LeftButton) root.activate();
+            else if (m.button === Qt.RightButton && root.hasMore) root.more();
+        }
         pressAndHoldInterval: 450
         onPressAndHold: if (root.hasMore) root.more()
     }

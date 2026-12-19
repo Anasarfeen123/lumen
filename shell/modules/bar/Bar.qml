@@ -176,7 +176,7 @@ PanelWindow {
     FolderPortals {
         id: folders
         barWindow: bar
-        shown: bar.ribbonOpen
+        shown: bar.ribbonOpen && (Persist.data.folderPortals ?? false)
         x: workspaces.x + workspaces.width + Theme.space.s1
         y: Theme.edgeGap
     }

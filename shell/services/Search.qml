@@ -55,7 +55,7 @@ Singleton {
         { title: "Mirror", glyph: "photo_camera_front", keys: "mirror webcam camera check myself selfie before call preview", cmd: [Theme.lumenRoot + "/scripts/mirror.sh"] },
         { title: "Turn the screen off", glyph: "desktop_access_disabled", keys: "screen off display off dpms blank monitor off keep awake music", cmd: ["sh", "-c", 'sleep 0.6; hyprctl dispatch "hl.dsp.dpms({ action = [[off]] })"'], delay: true },
         { title: "Bring back lost windows", glyph: "move_selection_left", keys: "lost windows off screen offscreen missing window gone recover rescue", cmd: [Theme.lumenRoot + "/scripts/lost-windows.sh"] },
-        { title: "AI usage & reset reminders", glyph: "hourglass_top", keys: "ccusage claude codex ai usage token reset quota limits reminder", fn: () => DesktopTools.show("usage") },
+        { title: "AI usage & reset reminders", glyph: "hourglass_top", keys: "ccusage claude codex ai usage token reset quota limits reminder", fn: () => { Persist.data.aiUsageTools = true; DesktopTools.show("usage"); } },
         { title: "AmazeCC", glyph: "school", keys: "amazecc college vtop vit app attendance timetable marks grades exams cgpa circulars library proctor", fn: () => Amazecc.launch("") },
         { title: "Laundry schedule", glyph: "local_laundry_service", keys: "laundry wash clothes hostel room collection amazecc", fn: () => Amazecc.launch("laundry") },
         { title: "Mess menu", glyph: "restaurant", keys: "mess menu breakfast lunch snacks dinner hostel food amazecc", fn: () => Amazecc.launch("mess") },

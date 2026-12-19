@@ -9,10 +9,16 @@ case ${1:-} in
 check)
     # System packages → "name<TAB>arch<TAB>version<TAB>repo" lines, per package manager
     if command -v dnf >/dev/null; then
-        out=$(dnf check-upgrade --quiet 2>/dev/null) && rc=0 || rc=$?
+        # dnf waits, without limit, for another dnf's lock (an install open in a
+        # terminal at its y/N prompt): say so instead of checking forever
+        if pgrep -x dnf >/dev/null || pgrep -x dnf5 >/dev/null || pgrep -x rpm >/dev/null; then
+            echo '{"error":"Another package install or update is running. Check again when it finishes."}'; exit 0
+        fi
+        out=$(timeout 300 dnf check-upgrade --quiet 2>/dev/null) && rc=0 || rc=$?
+        [ "$rc" = 124 ] && { echo '{"error":"Checking for updates took too long (a slow mirror, or another package manager). Try again later."}'; exit 0; }
         [ "$rc" = 0 ] || [ "$rc" = 100 ] || { echo '{"error":"dnf check failed"}'; exit 0; }
         rows=$(printf '%s\n' "$out" | awk 'NF==3 && $1 ~ /\./ { n=$1; sub(/\.[^.]*$/, "", n); a=$1; sub(/^.*\./, "", a); printf "%s\t%s\t%s\t%s\n", n, a, $2, $3 }')
-        sec=$(dnf advisory list --updates --json 2>/dev/null || echo '[]')
+        sec=$(timeout 120 dnf advisory list --updates --json 2>/dev/null || echo '[]')
     elif command -v pacman >/dev/null; then
         # checkupdates (pacman-contrib) uses a private copy of the database: no root, no partial upgrade
         command -v checkupdates >/dev/null || { echo '{"error":"Install pacman-contrib for update checks"}'; exit 0; }
@@ -34,7 +40,7 @@ check)
             # a security advisory names this package: "<name>-<version>" exactly, not "<name>-extras-…"
             | . + {security: ([ $secnevras[] | startswith($p.name + "-") and (ltrimstr($p.name + "-") | test("^[0-9]")) ] | any)} ]' > "${XDG_RUNTIME_DIR:-/tmp}/lumen-dnf.json"
     fp='[]'
-    command -v flatpak >/dev/null && fp=$(flatpak remote-ls --updates --columns=application,name,version 2>/dev/null |
+    command -v flatpak >/dev/null && fp=$(timeout 120 flatpak remote-ls --updates --columns=application,name,version 2>/dev/null |
          jq -R -s '[ split("\n")[] | select(length > 0) | split("\t") | {id: .[0], name: (.[1] // .[0]), version: (.[2] // "")} ]' || echo '[]')
     jq -c --argjson fp "$fp" '{dnf: ., flatpak: $fp, reboot: ([.[].name] | any(test("^(kernel|kernel-core|linux|linux-lts|linux-zen|linux-image-.*|glibc|libc6|systemd|mesa.*|nvidia.*|akmod-nvidia)$")))}' \
         "${XDG_RUNTIME_DIR:-/tmp}/lumen-dnf.json" ;;

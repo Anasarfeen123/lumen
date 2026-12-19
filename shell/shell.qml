@@ -45,6 +45,7 @@ ShellRoot {
     // dev screenTest handler; the bookkeeping itself is a few strings, so it
     // is left in rather than wrapped in a LUMEN_DEV check.
     property var barRegistry: []
+    readonly property var usageService: AiUsage
 
     // A desktop you use must not restart itself because a file changed on
     // disk (least of all while locked). Live reload is for development only

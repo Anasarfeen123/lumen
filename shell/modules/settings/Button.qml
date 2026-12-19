@@ -9,14 +9,26 @@ HoverTarget {
     property string icon: ""
     property bool primary: false
     signal activated()
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.focusable: enabled
+    Accessible.focused: activeFocus
+    Accessible.onPressAction: if (enabled && visible) activated()
 
     width: row.implicitWidth + Theme.space.s4 * 2
     height: 34
     radius: 17
     activeFocusOnTab: true
+    acceptedButtons: Qt.LeftButton
     onClicked: activated()
     Keys.onReturnPressed: activated()
     Keys.onSpacePressed: activated()
+    Keys.onEnterPressed: activated()
+    Rectangle {
+        anchors.fill: parent; anchors.margins: -3; radius: height / 2
+        color: "transparent"; border.width: 2; border.color: Theme.accent
+        visible: root.activeFocus
+    }
 
     Rectangle {
         anchors.fill: parent

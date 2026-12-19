@@ -31,7 +31,7 @@ the underlying files. The shelf holds up to 500 references for this shell
 session; it is cleared when the shell restarts. File names with spaces, Unicode,
 `#` and `?` are encoded correctly for drag and drop.
 
-The folder button in the top bar opens a compact portal with Downloads, Projects
+Folder portals in the bar are off by default: turn them on in **Settings → Bar & Island → Folder portals**. The folder button then opens a compact portal with Downloads, Projects
 and your first six pinned folders. Browse and open files or add them to the shelf
 without leaving your current app. Open Folders & shelf for the full view.
 

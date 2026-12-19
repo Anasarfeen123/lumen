@@ -42,6 +42,12 @@ Page {
             }
         }
         SetRow {
+            icon: "folder_special"
+            title: "Folder portals"
+            description: "Shortcuts to your folders beside the workspaces while the Ribbon is open. Off by default."
+            LSwitch { checked: Persist.data.folderPortals ?? false; onToggled: Persist.data.folderPortals = !checked }
+        }
+        SetRow {
             icon: "picture_in_picture"
             title: "Video follows you"
             description: "Leave the workspace with a playing video and it continues in a small corner player — just the video. Go back and it steps away. Ctrl+Super+P or ⧉ in the player does it by hand."

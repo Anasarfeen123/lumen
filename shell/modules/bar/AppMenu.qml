@@ -103,6 +103,7 @@ Item {
 
     // ── The menu ──
     LumenPopup {
+        returnFocus: button
         motionOrigin: Item.TopLeft
         id: menu
         anchor.window: root.barWindow

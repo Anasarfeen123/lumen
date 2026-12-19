@@ -9,6 +9,8 @@
 #   cloud-backup.sh set <remote:> [folder]   where backups go (default folder "Lumen Backups/<host>")
 #   cloud-backup.sh unset             stop cloud backups (nothing in the cloud is touched)
 #   cloud-backup.sh run               copy what changed; progress as JSON lines {"p":0-100,"st":"…"}
+#   cloud-backup.sh start             the same, detached from the caller (Settings may close or change page);
+#                                     progress goes to ~/.local/state/lumen/cloud-backup-progress.jsonl
 #   cloud-backup.sh restore <folder>  copy that folder back into ~/Restored/cloud-<date>/ (never over your files)
 #   cloud-backup.sh setup             open rclone's own setup in a terminal (you sign in in your browser)
 #
@@ -20,7 +22,11 @@
 set -u
 CONF=${XDG_STATE_HOME:-$HOME/.local/state}/lumen/backup.json
 LUMEN_ROOT=${LUMEN_ROOT:-$HOME/.config/lumen}
-LOG=${XDG_RUNTIME_DIR:-/tmp}/lumen-cloud-backup.log
+STATE_DIR=$(dirname "$CONF")
+# Kept in the state folder, not /run: the log of a failed backup must survive a reboot
+LOG=$STATE_DIR/cloud-backup.log
+PROGRESS=$STATE_DIR/cloud-backup-progress.jsonl
+LOCK=$STATE_DIR/cloud-backup.lock
 HOST=$(hostname -s 2>/dev/null || hostname)
 
 have() { command -v rclone >/dev/null 2>&1; }
@@ -30,6 +36,7 @@ edit() {   # edit <jq args…> <filter>
     [ -s "$CONF" ] || echo '{}' > "$CONF"
     if jq "$@" "$CONF" > "$tmp"; then mv "$tmp" "$CONF"; else rm -f "$tmp"; exit 1; fi
 }
+running() { ( exec 8>"$LOCK"; ! flock -n 8 ) 2>/dev/null; }
 island() { "$LUMEN_ROOT/bin/lumen-shell-ipc" island "$@" >/dev/null 2>&1 || true; }
 
 case ${1:-} in
@@ -40,8 +47,27 @@ status)
         remotes=$(rclone listremotes --long 2>/dev/null | awk '{ n = $1; sub(/:$/, "", n); printf "%s{\"name\":\"%s\",\"type\":\"%s\"}", (NR > 1 ? "," : ""), n, $2 }' | sed 's/^/[/; s/$/]/')
         [ -n "$remotes" ] || remotes='[]'
     fi
+    # Google Drive remotes on rclone's shared client_id, which Google is retiring
+    shared='[]'
+    have && shared=$(rclone config dump 2>/dev/null | jq -c '[to_entries[] | select(.value.type == "drive" and ((.value.client_id // "") == "")) | .key]' 2>/dev/null || echo '[]')
+    busy=false; running && busy=true
+    prog=$(grep '^{' "$PROGRESS" 2>/dev/null | tail -n 1); [ -n "$prog" ] || prog=null
     jq -cn --argjson i "$installed" --argjson r "$remotes" --argjson c "$(jq -c '.cloud // {}' "$CONF" 2>/dev/null || echo '{}')" \
-        '{installed: $i, remotes: ($r | map(. + {encrypted: (.type == "crypt")})), cloud: $c}' ;;
+           --argjson shared "${shared:-[]}" --argjson busy "$busy" --argjson prog "$prog" \
+        '{installed: $i, remotes: ($r | map(. + {encrypted: (.type == "crypt"), sharedClientId: (.name as $n | $shared | index($n) != null)})),
+          cloud: $c, running: $busy, progress: $prog,
+          interrupted: (($busy | not) and (($c.started // 0) > ($c.last.time // 0)))}' ;;
+start)
+    # Settings starts backups here: a run that belonged to the Settings page
+    # was killed when you closed Settings or opened another page.
+    have || { jq -cn '{e:"rclone isn'\''t installed"}'; exit 1; }
+    [ -n "$(conf '.cloud.remote // ""')" ] || { jq -cn '{e:"No cloud chosen"}'; exit 1; }
+    mkdir -p "$STATE_DIR"
+    exec 9>"$LOCK"
+    flock -n 9 || { jq -cn '{e:"A cloud backup is already running."}'; exit 1; }
+    : > "$PROGRESS"
+    LUMEN_CLOUD_LOCKED=1 setsid -f "$0" run >> "$PROGRESS" 2>&1 < /dev/null || { jq -cn '{e:"Couldn'\''t start the backup."}'; exit 1; }
+    echo '{"st":"started"}' ;;
 set)
     remote=${2:-}; folder=${3:-"Lumen Backups/$HOST"}
     printf '%s' "$remote" | grep -Eqx '[A-Za-z0-9_. -]+:' || { echo "Not a remote name (like gdrive:)" >&2; exit 2; }
@@ -58,7 +84,12 @@ run)
     have || { jq -cn '{e:"rclone isn'\''t installed"}'; exit 1; }
     remote=$(conf '.cloud.remote // ""'); folder=$(conf '.cloud.folder // ""')
     [ -n "$remote" ] || { jq -cn '{e:"No cloud chosen"}'; exit 1; }
+    if [ "${LUMEN_CLOUD_LOCKED:-}" != 1 ]; then
+        mkdir -p "$STATE_DIR"; exec 9>"$LOCK"
+        flock -n 9 || { jq -cn '{e:"A cloud backup is already running."}'; exit 1; }
+    fi
     stamp=$(date +%Y-%m-%d_%H%M)
+    edit --arg t "$(date +%s)" '.cloud.started = ($t | tonumber)'
     : > "$LOG"
     island progress cloud "Backing up to $remote" -1 "Starting…"
     excl=$(mktemp); jq -r '.exclude[]? // empty' "$CONF" > "$excl"

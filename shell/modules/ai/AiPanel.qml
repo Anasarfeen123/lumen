@@ -34,7 +34,7 @@ PanelWindow {
                                       || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? "")
     readonly property bool showing: Ai.open && isFocused
 
-    visible: showing || panel.opacity > 0
+    visible: panel.retained
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -44,14 +44,22 @@ PanelWindow {
     mask: Region { item: showing ? catcher : null }
 
     onShowingChanged: {
-        if (!showing) return;
-        Qt.callLater(() => prompt.forceActiveFocus());
+        if (!showing) { modelMenu.visible = false; greetPop.stop(); return; }
+        Qt.callLater(() => { if (win.showing) prompt.forceActiveFocus(Qt.PopupFocusReason); });
         if (!Voice.canListen) Voice.refresh();    // whisper.cpp may have been set up since
         // Halo wakes as the panel arrives: eyes open with a little hop
         headOrb.wake();
         greetPop.restart();
     }
-    Timer { id: greetPop; interval: 140; onTriggered: bigOrb.pop() }
+    Timer { id: greetPop; interval: 140; onTriggered: if (win.showing) bigOrb.pop() }
+
+    function dismiss() {
+        if (modelMenu.visible) modelMenu.visible = false;
+        else if (Voice.listening) Voice.cancel();
+        else if (Voice.speaking) Voice.stop();
+        else if (Ai.busy) Ai.stop();
+        else Ai.open = false; // Keep an unsent draft when dismissing the panel.
+    }
 
     // Halo's eyes follow the pointer anywhere on this screen while the panel is open
     HoverHandler { id: screenHover }
@@ -126,35 +134,31 @@ PanelWindow {
         Sweep {}
     }
 
-    GlassSurface {
+    MotionSurface {
         id: panel
+        shown: win.showing
+        motionStyle: "sheet"
+        offsetY: 0
+        Keys.onEscapePressed: win.dismiss()
         level: "panel"
         // ── Arriving and leaving: the panel grows out of the island ──
         // It starts as the island's own pill, then stretches down and out on a
         // spring (a touch past full size); the words fade in once there's room.
         // Leaving, it pulls back up into the island and is gone.
-        readonly property real fullW: Math.min(760, win.width - 64)
+        readonly property real fullW: Math.max(1, Math.min(760, win.width - Theme.edgeGap * 2))
         property real fullH: Math.min(content.implicitHeight + Theme.space.s4 * 2, win.height * 0.82)
         Behavior on fullH { enabled: panel.grow >= 1; NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
         readonly property real startW: Math.max(120, Island.shapeWidth)
         readonly property real startH: Theme.island.height
         readonly property real startY: Island.shapeY
         readonly property real targetY: Theme.edgeGap + Theme.barHeight + Theme.space.s3
-        property real grow: win.showing ? 1 : 0
-        Behavior on grow {
-            NumberAnimation {
-                duration: Theme.reducedMotion ? 0 : (win.showing ? 520 : 230)
-                easing.type: win.showing ? Easing.OutBack : Easing.InCubic
-                easing.overshoot: 1.15
-            }
-        }
+        readonly property real grow: progress
         readonly property real g: Math.max(0, grow)
         radius: Math.min(height / 2, win.panelRadius + (1 - Math.min(1, g)) * 20)
         width: startW + (fullW - startW) * g
         height: Math.max(startH, startH + (fullH - startH) * g)
         x: (win.width - width) / 2
         y: startY + (targetY - startY) * Math.min(1, g)
-        opacity: Math.min(1, g * 4)
         Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.withAlpha(Theme.bg, 0.55) }
         MouseArea { anchors.fill: parent; onClicked: modelMenu.visible = false }   // swallow clicks so they don't reach the catcher
         // Where Halo looks: at the pointer (anywhere on this screen), else down at
@@ -202,6 +206,7 @@ PanelWindow {
         Item { id: clipper; anchors.fill: parent; anchors.margins: 1; clip: panel.g < 0.999 }
         Column {
             id: content
+            enabled: win.showing
             parent: clipper
             // laid out at full width from the start (no reflowing while it grows)
             x: (clipper.width - width) / 2; y: Theme.space.s4 - 1
@@ -1056,7 +1061,7 @@ PanelWindow {
                                 if (box.histIdx >= Ai.history.length) { box.histIdx = -1; text = ""; } else { text = Ai.history[box.histIdx]; cursorPosition = length; }
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Escape) {
-                                if (Voice.listening) Voice.cancel(); else if (Voice.speaking) Voice.stop(); else if (Ai.busy) Ai.stop(); else if (text !== "") text = ""; else Ai.open = false;
+                                win.dismiss();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_V && ctrl) {
                                 Ai.pasteImage();            // a picture on the clipboard is attached; text pastes as usual
@@ -1130,18 +1135,47 @@ PanelWindow {
         id: modelMenu
         visible: false
         readonly property point at: modelChip.mapToItem(win.contentItem, 0, modelChip.height + 6)
-        x: at.x; y: at.y
-        width: 280
-        height: menuCol.implicitHeight + 8
+        x: Math.max(Theme.edgeGap, Math.min(at.x, win.width - width - Theme.edgeGap))
+        y: Math.max(Theme.edgeGap, Math.min(at.y, win.height - height - Theme.edgeGap))
+        width: Math.max(1, Math.min(280, win.width - Theme.edgeGap * 2))
+        height: Math.min(menuCol.implicitHeight + 8, win.height - Theme.edgeGap * 2)
         radius: Theme.radius.md
         color: Theme.surfaceElevated
         border.width: 1; border.color: Theme.border
-        onVisibleChanged: if (visible) Ai.refreshStatus()
+        function focusRow(delta, edge = "") {
+            const rows = menuCol.children.filter(c => c.visible && c.enabled && typeof c.choose === "function");
+            if (!rows.length) return;
+            const current = rows.findIndex(c => c.activeFocus);
+            const index = edge === "first" ? 0 : edge === "last" ? rows.length - 1 : (current + delta + rows.length) % rows.length;
+            const row = rows[index];
+            row.forceActiveFocus(Qt.PopupFocusReason);
+            menuFlick.contentY = Math.max(0, Math.min(row.y, menuFlick.contentHeight - menuFlick.height));
+        }
+        onVisibleChanged: {
+            if (visible) { Ai.refreshStatus(); Qt.callLater(() => { if (modelMenu.visible) modelMenu.focusRow(0, "first"); }); }
+            else Qt.callLater(() => { if (win.showing && !modelMenu.visible) prompt.forceActiveFocus(Qt.PopupFocusReason); });
+        }
+        Keys.onEscapePressed: visible = false
+        Keys.onPressed: e => {
+            if (e.key === Qt.Key_Down) focusRow(1);
+            else if (e.key === Qt.Key_Up) focusRow(-1);
+            else if (e.key === Qt.Key_Tab) focusRow(e.modifiers & Qt.ShiftModifier ? -1 : 1);
+            else if (e.key === Qt.Key_Backtab) focusRow(-1);
+            else if (e.key === Qt.Key_Home) focusRow(0, "first");
+            else if (e.key === Qt.Key_End) focusRow(0, "last");
+            else return;
+            e.accepted = true;
+        }
         MouseArea { anchors.fill: parent }
+        Flickable {
+            id: menuFlick
+            anchors.fill: parent; anchors.margins: 4
+            contentHeight: menuCol.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
         Column {
             id: menuCol
-            x: 4; y: 4
-            width: parent.width - 8
+            width: parent.width
             LText { visible: (Ai.status.ollamaModels ?? []).length > 0; leftPadding: 10; topPadding: 6; bottomPadding: 4; role: "caption"; color: Theme.textMuted; text: "On this computer" }
             MenuRow {
                 visible: (Ai.status.ollamaModels ?? []).length > 1
@@ -1172,6 +1206,7 @@ PanelWindow {
                 }
             }
             MenuRow { icon: "tune"; title: "Manage models…"; sub: "Download, remove, set up Claude"; onClicked: { modelMenu.visible = false; Ai.open = false; SettingsState.launch("ai"); } }
+        }
         }
     }
 
@@ -1206,6 +1241,15 @@ PanelWindow {
         id: pb
         property string text
         property bool primary: false
+        highlighted: activeFocus
+        activeFocusOnTab: true
+        acceptedButtons: Qt.LeftButton
+        Accessible.role: Accessible.Button
+        Accessible.name: text
+        Accessible.onPressAction: if (enabled && visible) clicked(null)
+        Keys.onReturnPressed: clicked(null)
+        Keys.onEnterPressed: clicked(null)
+        Keys.onSpacePressed: clicked(null)
         width: pbl.implicitWidth + 28; height: 32
         Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: pb.primary ? Theme.accent : "transparent"; border.width: pb.primary ? 0 : 1; border.color: Theme.border }
         LText { id: pbl; anchors.centerIn: parent; role: "bodyStrong"; color: pb.primary ? Theme.onAccent : Theme.text; text: pb.text }
@@ -1296,6 +1340,15 @@ PanelWindow {
         property string icon
         property string text
         property bool outlined: false
+        highlighted: activeFocus
+        activeFocusOnTab: true
+        acceptedButtons: Qt.LeftButton
+        Accessible.role: Accessible.Button
+        Accessible.name: text
+        Accessible.onPressAction: if (enabled && visible) clicked(null)
+        Keys.onReturnPressed: clicked(null)
+        Keys.onEnterPressed: clicked(null)
+        Keys.onSpacePressed: clicked(null)
         width: apRow.implicitWidth + (outlined ? 22 : 16); height: outlined ? 30 : 26
         Rectangle { visible: ap.outlined; anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.text, 0.04)
                     border.width: 1; border.color: ap.containsMouse ? Theme.withAlpha(Theme.accent, 0.45) : Theme.border }
@@ -1308,6 +1361,21 @@ PanelWindow {
         property string kind
         property string label: win.ctxLabel(kind)
         property bool on: false
+        readonly property bool checked: on
+        activeFocusOnTab: true
+        acceptedButtons: Qt.LeftButton
+        highlighted: activeFocus
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: label
+        Accessible.checkable: true
+        Accessible.checked: on
+        Accessible.focusable: enabled
+        Accessible.focused: activeFocus
+        Accessible.onPressAction: if (enabled && visible) clicked(null)
+        Accessible.onToggleAction: if (enabled && visible) clicked(null)
+        Keys.onReturnPressed: clicked(null)
+        Keys.onEnterPressed: clicked(null)
+        Keys.onSpacePressed: clicked(null)
         width: chipRow.implicitWidth + 22; height: 30
         Rectangle { anchors.fill: parent; radius: height / 2; z: -1
                     color: chip.on ? Theme.withAlpha(Theme.accent, 0.18) : "transparent"
@@ -1323,6 +1391,21 @@ PanelWindow {
         property string title
         property string sub
         property bool current: false
+        function choose() { if (enabled && visible) clicked(null); }
+        activeFocusOnTab: true
+        acceptedButtons: Qt.LeftButton
+        highlighted: activeFocus
+        Accessible.role: Accessible.MenuItem
+        Accessible.name: title
+        Accessible.description: sub
+        Accessible.focusable: enabled
+        Accessible.focused: activeFocus
+        Accessible.checkable: true
+        Accessible.checked: current
+        Accessible.onPressAction: choose()
+        Keys.onReturnPressed: choose()
+        Keys.onEnterPressed: choose()
+        Keys.onSpacePressed: choose()
         width: parent ? parent.width : 0; height: 40
         radius: Theme.radius.sm
         LIcon { id: mrIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; icon: mr.icon; size: 16; color: mr.current ? Theme.accent : Theme.textSecondary }

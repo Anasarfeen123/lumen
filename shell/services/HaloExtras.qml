@@ -376,7 +376,7 @@ Singleton {
     property real snoozeUntil: 0
     Timer {
         interval: 60000; repeat: true
-        running: Persist.automates && (Persist.data.haloBreaks ?? true)
+        running: Persist.automates && (Persist.data.haloBreaks ?? false)
         onTriggered: {
             if (ScreenTime.counting) { root.activeMin++; root.idleMin = 0; }
             else if (++root.idleMin >= 5) root.activeMin = 0;           // a real break resets it

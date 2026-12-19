@@ -136,7 +136,10 @@ status)
     done | jq -s -c --argjson b "{${backends}}" --argjson c "${cust:-[]}" --arg t "$tether" \
         '{available: true, backends: $b, custom: $c, tether: $t, devices: .}' ;;
 doctor)
-    running=false; pgrep -u "$(id -u)" -x kdeconnectd >/dev/null && running=true
+    # Running means answering, not just present: a daemon that's up but stuck or
+    # off the session bus would otherwise read as "running, no phone found"
+    running=false
+    pgrep -u "$(id -u)" -x kdeconnectd >/dev/null && kdeconnect-cli -l --id-only >/dev/null 2>&1 && running=true
     dev=$(ip route show default 2>/dev/null | awk '/default/ {for (i=1;i<NF;i++) if ($i=="dev") {print $(i+1); exit}}')
     addr=$(ip -4 -o addr show dev "${dev:-lo}" 2>/dev/null | awk '{print $4; exit}')
     ssid=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1=="yes" {print $2; exit}')

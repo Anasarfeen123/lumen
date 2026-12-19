@@ -23,7 +23,7 @@ import qs.theme
 Singleton {
     id: root
     property bool devEnabled: false
-    readonly property bool enabled: (Persist.automates || devEnabled) && (Persist.data.haloDoctor ?? true)
+    readonly property bool enabled: (Persist.automates || devEnabled) && (Persist.data.haloDoctor ?? false)
     readonly property var ignore: Persist.data.haloDoctorIgnore ?? []
 
     property var last: null             // the latest look

@@ -2,6 +2,7 @@
 // accent edge while focused. Enter emits accepted(text) and clears.
 import QtQuick
 import qs.theme
+import "ControlLabel.js" as ControlLabel
 
 Rectangle {
     id: root
@@ -10,6 +11,7 @@ Rectangle {
     property alias text: input.text
     property alias input: input
     property bool clearOnAccept: true
+    property string accessibleLabel: ""
     signal accepted(string text)
 
     implicitHeight: 36
@@ -27,6 +29,9 @@ Rectangle {
     }
     TextInput {
         id: input
+        activeFocusOnTab: true
+        Accessible.name: root.accessibleLabel || ControlLabel.fromRow(root, "title", root.placeholder || "Text")
+        Accessible.description: ControlLabel.fromRow(root, "description", "")
         anchors { left: root.icon !== "" ? glyph.right : parent.left; leftMargin: root.icon !== "" ? Theme.space.s2 : Theme.space.s3
                   right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
         color: Theme.text

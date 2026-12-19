@@ -29,6 +29,18 @@ set -eu
 LUMEN_ROOT=${LUMEN_ROOT:-$HOME/.config/lumen}
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/lumen/state.json
 
+# A pipeline's status is jq's status, which used to hide updater failures.
+update_result() {
+    update_mode=$1; shift
+    if update_output=$("$LUMEN_ROOT/scripts/lumen-self-update.sh" "$update_mode"); then
+        printf '%s\n' "$update_output" | tail -n 1 | jq "$@"
+    else
+        update_status=$?
+        printf '%s\n' "$update_output" | tail -n 1 | jq -r '.error // "Lumen update failed"'
+        return "$update_status"
+    fi
+}
+
 # State edits are serialised: several Lumen processes (shells, the settings
 # app) may write at the same moment. flock + a unique temp file + atomic mv
 # means a write can never clobber or truncate another.
@@ -260,20 +272,20 @@ case ${1:-} in
         shift; exec "$LUMEN_ROOT/scripts/snapshot.sh" "$@" ;;
     update)
         case ${2:-check} in
-            check) "$LUMEN_ROOT/scripts/lumen-self-update.sh" check | jq -r '
+            check) update_result check -r '
                 if .error then .error
                 elif .behind == 0 then "Lumen is up to date (\(.current) on \(.branch))"
                 else "\(.behind) new change(s) on \(.remote):\n" + ([.changes[] | "  \(.sha)  \(.subject)"] | join("\n"))
                      + (if .dirty then "\nYou have uncommitted changes: commit or stash them before updating." else "" end)
                      + (if .diverged then "\nYour copy has its own commits too: update by hand with git." else "" end)
                 end' ;;
-            rollback) "$LUMEN_ROOT/scripts/lumen-self-update.sh" rollback | tail -n 1 | jq -r '
+            rollback) update_result rollback -r '
                 if .error then .error else "Rolled back \(.from) → \(.current). Run: lumen reload" end' ;;
-            apply) "$LUMEN_ROOT/scripts/lumen-self-update.sh" apply | tail -n 1 | jq -r '
+            apply) update_result apply -r '
                 if .error then .error
                 elif .state == "updated" then "Updated \(.from) → \(.current). Run: lumen reload"
                 else "Lumen is up to date (\(.current))" end' ;;
-            *) echo "usage: lumen update [check|apply]" >&2; exit 2 ;;
+            *) echo "usage: lumen update [check|apply|rollback]" >&2; exit 2 ;;
         esac ;;
     recovery)
         shift; exec "$LUMEN_ROOT/scripts/recovery.sh" "$@" ;;

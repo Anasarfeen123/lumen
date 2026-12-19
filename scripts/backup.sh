@@ -11,6 +11,8 @@
 #   backup.sh remove-folder <folder> stop backing it up (existing snapshots stay)
 #   backup.sh set-keep <n>           keep the newest n snapshots (0 = keep all); older ones go to the trash
 #   backup.sh run                    back up now; progress as JSON lines {"p":0-100,"st":"…"} and in the island
+#   backup.sh start                  the same, detached from the caller (Settings may close or change page);
+#                                    progress goes to ~/.local/state/lumen/backup-progress.jsonl, status reports it
 #   backup.sh due [mountpoint]       exit 0 if a backup is due (never, or > 7 days) [and it goes to that drive]
 #   backup.sh run-on <device>        mount that drive if needed and, if it's the backup drive, back up
 #   backup.sh open [snapshot]        show the snapshots (or one) in the file manager
@@ -34,6 +36,9 @@ save() {   # save <jq filter> [jq args…] — atomic
     tmp=$(mktemp "$CONF.XXXXXX") || exit 1
     if jq "$@" "$f" "$CONF" > "$tmp"; then mv "$tmp" "$CONF"; else rm -f "$tmp"; exit 1; fi
 }
+PROGRESS=$STATE_DIR/backup-progress.jsonl
+# Is a backup running? (run holds backup.lock for its whole life)
+running() { ( exec 8>"$STATE_DIR/backup.lock"; ! flock -n 8 ) 2>/dev/null; }
 island() { [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && "$IPC" island "$@" >/dev/null 2>&1; return 0; }
 root_of() { printf '%s/Lumen Backups/%s' "$1" "$HOST"; }
 snapshots() { d=$(root_of "$1"); [ -d "$d" ] && find "$d" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9]-*' -printf '%f\n' | sort; }
@@ -61,9 +66,28 @@ status)
     fi
     snaps=$( [ "$ok" = true ] && snapshots "$dest" | jq -R . | jq -sc . || echo '[]')
     timer=false; systemctl --user is-enabled -q lumen-backup.timer 2>/dev/null && timer=true
+    busy=false; running && busy=true
+    prog=$(grep '^{' "$PROGRESS" 2>/dev/null | tail -n 1); [ -n "$prog" ] || prog=null
+    # interrupted: the last run started but never finished (killed, crashed, logged out)
     jq -c --argjson ok "$ok" --arg why "$why" --argjson free "${free:-0}" --arg fs "$fs" --argjson s "$snaps" \
           --argjson timer "$timer" --arg root "$( [ -n "$dest" ] && root_of "$dest")" \
-          '. + {destOk:$ok, destProblem:$why, free:$free, fs:$fs, snapshots:$s, root:$root, timer:$timer}' "$CONF" ;;
+          --argjson busy "$busy" --argjson prog "$prog" \
+          '. + {destOk:$ok, destProblem:$why, free:$free, fs:$fs, snapshots:$s, root:$root, timer:$timer,
+                running:$busy, progress:$prog,
+                interrupted:(($busy | not) and ((.started // 0) > ([.last.time // 0, .last.time_failed // 0] | max)))}' "$CONF" ;;
+start)
+    # Settings starts backups here: a run that belonged to the Settings page
+    # was killed when you closed Settings or opened another page.
+    init
+    exec 9>"$STATE_DIR/backup.lock"
+    flock -n 9 || die "A backup is already running."
+    dest=$(conf '.dest // ""')
+    [ -n "$dest" ] || die "Choose where backups go first (Settings → Backup & recovery)."
+    [ -d "$dest" ] || die "The backup drive isn't connected."
+    : > "$PROGRESS"
+    # the detached run inherits the lock on fd 9, so there's no moment where none is held
+    LUMEN_BACKUP_LOCKED=1 setsid -f "$0" run >> "$PROGRESS" 2>&1 < /dev/null || die "Couldn't start the backup."
+    echo '{"st":"started"}' ;;
 set-dest)
     init; d=${2:?}; d=$(realpath -m -- "$d")
     [ -d "$d" ] || die "That folder doesn't exist."
@@ -131,8 +155,10 @@ timer)
     esac ;;
 run)
     init
-    exec 9>"$STATE_DIR/backup.lock"
-    flock -n 9 || die "A backup is already running."
+    if [ "${LUMEN_BACKUP_LOCKED:-}" != 1 ]; then
+        exec 9>"$STATE_DIR/backup.lock"
+        flock -n 9 || die "A backup is already running."
+    fi
     dest=$(conf '.dest // ""')
     [ -n "$dest" ] || die "Choose where backups go first (Settings → Backup & recovery)."
     [ -d "$dest" ] || { [ "${LUMEN_BACKUP_QUIET:-}" = 1 ] && exit 0; die "The backup drive isn't connected."; }
@@ -172,6 +198,7 @@ run)
 
     island progress backup backup "Backing up" 0 "to $(basename "$dest")"
     start=$(date +%s); last=-1
+    save '.started = ($t|tonumber)' --arg t "$start"
     { rsync -R --info=progress2 --no-inc-recursive --partial "$@" "$part/"; echo "rc=$?"; } 2>"$STATE_DIR/backup.err" |
         tr '\r' '\n' | while IFS= read -r line; do
             case $line in

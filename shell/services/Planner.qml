@@ -15,6 +15,11 @@ import qs.theme
 Singleton {
     id: root
     property bool open: false
+    onOpenChanged: open ? SurfaceState.claim(root) : SurfaceState.release(root)
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.open && SurfaceState.active !== root) root.open = false; }
+    }
     function toggle() { open = !open; }
     GlobalShortcut { appid: "lumen"; name: "planner"; description: "Your day: weather, agenda, to-dos, notes"; onPressed: root.toggle() }
     // Dev only (LUMEN_DEV)

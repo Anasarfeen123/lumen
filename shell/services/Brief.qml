@@ -42,15 +42,15 @@ Singleton {
         id: backTimer
         interval: 1600                  // after the unlock animation
         onTriggered: {
-            if (Persist.data.haloMorning !== false && root.morningDue()) root.morning(false);
-            else if (Persist.data.haloAway !== false && root.awayFrom > 0 && Date.now() - root.awayFrom >= 10 * 60000) root.away(false);
+            if (Persist.data.haloMorning === true && root.morningDue()) root.morning(false);
+            else if (Persist.data.haloAway === true && root.awayFrom > 0 && Date.now() - root.awayFrom >= 10 * 60000) root.away(false);
         }
     }
     // Not locked at the first look of the day (the shell started this morning)
     Timer {
         interval: 20000; running: root.active; repeat: true; triggeredOnStart: false
         onTriggered: {
-            if (!Lock.locked && Persist.data.haloMorning !== false && root.morningDue() && root.idleOk()) root.morning(false);
+            if (!Lock.locked && Persist.data.haloMorning === true && root.morningDue() && root.idleOk()) root.morning(false);
             const w = Persist.data.haloWrapUp ?? "";
             const m = /^(\d{1,2}):(\d{2})$/.exec(w);
             if (!m) return;

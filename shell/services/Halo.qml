@@ -634,7 +634,7 @@ Singleton {
     }
     function forgetItem(item) { Persist.data.haloMemory = memory.filter(x => x.text !== item.text); }
     // for the model: only if you allow it (Settings → Halo → Memory)
-    readonly property string memoryText: (Persist.data.haloUseMemory ?? true) && memory.length
+    readonly property string memoryText: (Persist.data.haloUseMemory ?? false) && memory.length
         ? "Things the user asked you to remember:\n" + memory.map(x => "- " + x.text).join("\n") : ""
 
     // ── reminders (kept across restarts) ──

@@ -21,7 +21,7 @@ import qs.theme
 
 Singleton {
     id: root
-    readonly property bool enabled: Persist.data.haloAgent ?? true
+    readonly property bool enabled: Persist.data.haloAgent ?? false
 
     // ── the runs (the panel shows them by id; only one runs at a time) ──
     property var runs: ({})             // id → { goal, steps: [{ tool, say, icon, state, result }], answer, state, where }

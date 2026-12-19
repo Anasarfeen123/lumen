@@ -11,7 +11,7 @@ import qs.theme
 
 Singleton {
     id: root
-    readonly property bool on: Persist.automates && (Persist.data.aiLimitReminders ?? true)
+    readonly property bool on: Persist.automates && (Persist.data.aiUsageTools ?? false) && (Persist.data.aiLimitReminders ?? true)
     property var data: ({})
     // [{ key, name, reset (ms), used (% or -1), what }]
     readonly property var windows: {

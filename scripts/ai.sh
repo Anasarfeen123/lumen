@@ -84,9 +84,13 @@ images_json() {
 #   stream <curl args…>  (the jq filter for data lines is in $FILTER)
 stream() {
     : > "$TMP/raw"; : > "$TMP/out"; : > "$TMP/hdr"
-    { curl -sS -N --connect-timeout 6 -D "$TMP/hdr" "$@" 2>"$TMP/curlerr"; echo $? > "$TMP/rc"; } |
+    # In the background, so a Stop (SIGTERM) interrupts `wait` and the trap set
+    # by `ask` runs at once; a foreground pipeline would delay it until the
+    # model had finished.
+    { { curl -sS -N --connect-timeout 6 -D "$TMP/hdr" "$@" 2>"$TMP/curlerr"; echo $? > "$TMP/rc"; } |
         tee "$TMP/raw" | sed -un -e '/^data: /{s/^data: //p;d}' -e '/^{/p' |
-        jq -c --unbuffered "$FILTER" 2>/dev/null | tee "$TMP/out"
+        jq -c --unbuffered "$FILTER" 2>/dev/null | tee "$TMP/out"; } &
+    wait $!
     rc=$(cat "$TMP/rc" 2>/dev/null || echo 1)
     # Too many requests (a free tier's limit): say so, with how long to wait,
     # so Halo's router can rest this provider and ask another
@@ -98,7 +102,13 @@ stream() {
     fi
     grep -q '"e":' "$TMP/out" && return 0                   # the provider's own error, already said
     if grep -q '"t":' "$TMP/out"; then                       # an answer came; maybe cut short
-        [ "$rc" = 28 ] && jq -cn --arg e "$PROVIDER_LABEL stopped answering (took too long)." '{e:$e}'
+        # Any curl failure after words arrived means the answer is incomplete;
+        # never let a dropped connection pass as a finished answer.
+        case $rc in
+            0)  ;;
+            28) jq -cn --arg e "$PROVIDER_LABEL stopped answering (took too long). The answer above is incomplete." '{e:$e}' ;;
+            *)  jq -cn --arg e "The connection to $PROVIDER_LABEL was lost mid-answer. The answer above is incomplete." '{e:$e}' ;;
+        esac
         return 0
     fi
     # Nothing came: say why. Error bodies are often plain (pretty-printed) JSON.
@@ -206,6 +216,19 @@ capture)
     grim -o "$mon" - | magick - -resize '1568x1568>' -quality 82 "$out" ;;
 ask)
     req=${2:?}
+    # Stop must stop the model, not only this script: Quickshell signals this
+    # process alone, and an orphaned curl keeps the request open, so the model
+    # keeps generating (a local GPU busy, or cloud tokens billed) for minutes.
+    # Take a process group of our own (setsid runs in place when we are not a
+    # group leader; never signal the group we were started in), then end the
+    # whole group on TERM/INT/HUP.
+    if [ "$(ps -o pgid= -p $$ | tr -d ' ')" != "$$" ] && command -v setsid >/dev/null; then
+        rm -rf "$TMP"
+        exec setsid "$0" "$@"
+    fi
+    if [ "$(ps -o pgid= -p $$ | tr -d ' ')" = "$$" ]; then
+        trap 'trap "" TERM INT HUP; kill -TERM 0 2>/dev/null; rm -rf "$TMP"; exit 143' TERM INT HUP
+    fi
     provider=$(jq -r .provider "$req")
     PROVIDER_LABEL=$(label "$provider")
     has_image=$(jq -r '[.messages[].image // empty] | length > 0' "$req")

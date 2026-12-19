@@ -16,9 +16,10 @@ LSlider {
     width: 260
     value: pending >= 0 ? pending : (current - lo) / (hi - lo)
     onMoved: v => pending = v
-    onDraggingChanged: if (!dragging && pending >= 0) {
+    onCommitted: if (pending >= 0) {
         SettingsState.lumen(["set", key, String(shown)]);
         settle.restart();
     }
+    onCanceled: pending = -1
     Timer { id: settle; interval: 1500; onTriggered: ps.pending = -1 }
 }

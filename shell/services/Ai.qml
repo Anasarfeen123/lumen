@@ -21,6 +21,11 @@ import qs.theme
 Singleton {
     id: root
     property bool open: false
+    onOpenChanged: open ? SurfaceState.claim(root) : SurfaceState.release(root)
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.open && SurfaceState.active !== root) root.open = false; }
+    }
     function toggle() { if (open) open = false; else show(); }
     function show() {
         open = true;
@@ -297,6 +302,15 @@ Singleton {
         + "numbers, names, dates, links, file paths or command output. " + Halo.style
         + (Halo.memoryText ? "\n\n" + Halo.memoryText : "")
 
+    // Why the chosen provider can't answer, as specifically as the status allows
+    function notReadyReason() {
+        if (provider === "off") return "Choose where answers come from — Settings → Halo.";
+        if (provider === "ollama" && !status.ollama) return "Ollama isn't running on this computer. Start it (systemctl start ollama), then ask again.";
+        if (provider === "ollama") return "No local models yet — download one in Settings → Halo.";
+        if (provider === "custom") return "Set your server's address first — Settings → Halo.";
+        if (provider === "smart") return "No model is free right now — add a key in Settings → Halo, or try again later.";
+        return "No " + (providerInfo(provider)?.label ?? provider) + " API key yet — add one in Settings → Halo.";
+    }
     function clear() { stop(); messages = []; error = ""; speed = 0; }
     function stop() { routeError = null; route = []; if (ask.running) ask.running = false; ctxProc.running = false; busy = false; phase = ""; slow = false; if (Agent.running) Agent.stop(); }
 
@@ -447,7 +461,7 @@ Singleton {
             Agent.start(raw, "panel");
             return;
         }
-        if (!configured) { error = provider === "off" ? "Choose where answers come from — Settings → Halo." : "Halo isn't ready yet — Settings → Halo."; return; }
+        if (!configured) { error = notReadyReason(); return; }
         error = "";
         history = history.filter(h => h !== raw).concat([raw]).slice(-30);
         const sk = skillFor(raw);
@@ -591,7 +605,7 @@ Singleton {
     // models see the picture; others get the text read from it (tesseract).
     function askImage(question, image, ocr) {
         if (busy) stop();
-        if (!configured) { error = "Choose where answers come from — Settings → Halo."; return; }
+        if (!configured) { error = notReadyReason(); return; }
         const q = (question ?? "").trim();
         if (!vision && !ocr) { error = "The current model can't see pictures and there's no text in that piece — pick a vision model (e.g. Gemma 3) in Halo."; return; }
         messages = []; error = ""; speed = 0;
@@ -605,7 +619,7 @@ Singleton {
     // A question with context you don't need to see in the bubble (a web page, …)
     function askWith(shown, prompt, chips) {
         if (busy) stop();
-        if (!configured) { error = "Choose where answers come from — Settings → Halo."; return; }
+        if (!configured) { error = notReadyReason(); return; }
         error = "";
         pending = { text: prompt, shown, chips: chips ?? [], ctx: [], ctxText: "", screen: false, image: "", fileNames: [] };
         busy = true;
