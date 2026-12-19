@@ -69,7 +69,7 @@ Singleton {
     readonly property bool autoPip: Persist.data.musicPip ?? true
     property bool scratchVisible: false
     function showPip() {
-        if (!Media.present) { Island.system("music_off", "Nothing playing", "Start something in your music app first"); return; }
+        if (!Media.present) { Island.notice("music_off", "Nothing playing", "Start something in your music app first"); return; }
         if (scratchVisible) hideScratch();
         pipShown = true;
     }

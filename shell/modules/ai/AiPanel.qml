@@ -318,7 +318,7 @@ PanelWindow {
                         LText {
                             width: parent.width; wrapMode: Text.Wrap; color: Theme.textMuted
                             text: Voice.listening ? "Listening — I'll stop when you pause."
-                                : Ai.selection ? "You've selected " + Ai.selection.split(/\s+/).length + " words — ask about them, or pick a skill."
+                                : Ai.selection ? (n => "You've selected " + n + (n === 1 ? " word — ask about it" : " words — ask about them") + ", or pick a skill.")(Ai.selection.trim().split(/\s+/).length)
                                 : "Ask anything, or tell me to do something — “dark mode on”, “click Download”, “remind me at 9 to…” — or type / for skills."
                         }
                     }
@@ -332,9 +332,8 @@ PanelWindow {
                             { icon: "inbox", label: "What did I miss?", q: "what did I miss" },
                             { icon: new Date().getHours() >= 17 ? "nights_stay" : "wb_sunny", label: new Date().getHours() >= 17 ? "Wrap up my day" : "Brief me", q: new Date().getHours() >= 17 ? "wrap up my day" : "brief me" },
                             { icon: "stethoscope", label: "How's my computer?", q: "how's my computer" },
-                            { icon: "gesture", label: "Circle to search", lens: true },
-                        ].concat(Voice.canListen ? [{ icon: "mic", label: "Talk", talk: true }] : [])
-                         .concat(Ai.configured && Ai.projectDir ? [{ icon: "commit", label: "Commit message", q: "/commit" }] : [])
+                        // (Talk is the mic in the box below; Circle to search has its own key and tool)
+                        ].concat(Ai.configured && Ai.projectDir ? [{ icon: "commit", label: "Commit message", q: "/commit" }] : [])
                          .concat(HaloCollege.on && Amazecc.next ? [{ icon: "school", label: "Next class", q: "what's my next class" }] : [])
                          .concat(HaloCollege.on && Amazecc.examCountdown && Ai.configured && Agent.enabled
                                  ? [{ icon: "edit_note", label: "Plan revision · " + (Amazecc.nextExam?.title ?? "").split(" ").slice(0, 3).join(" "),
@@ -344,8 +343,7 @@ PanelWindow {
                             required property var modelData
                             outlined: true
                             icon: modelData.icon; text: modelData.label
-                            onClicked: modelData.lens ? Lens.start() : modelData.talk ? Voice.toggle()
-                                     : modelData.reminders ? Ai.note({ icon: "alarm", title: "Your reminders", text: Halo.reminders.map(r => "• " + Halo.whenText(r.at) + " — " + r.text).join("\n") })
+                            onClicked: modelData.reminders ? Ai.note({ icon: "alarm", title: "Your reminders", text: Halo.reminders.map(r => "• " + Halo.whenText(r.at) + " — " + r.text).join("\n") })
                                      : Ai.send(modelData.q)
                         }
                     }
@@ -1029,7 +1027,6 @@ PanelWindow {
                         color: Theme.text
                         placeholderText: Voice.listening ? "Listening…" : Voice.transcribing ? "Writing down what you said…"
                                        : Ai.busy ? ({ reading: "Reading context…", looking: "Looking at your screen…" })[Ai.phase] ?? "Thinking…"
-                                       : !Ai.configured ? "Tell " + Halo.name + " what to do — answers need a model (⚙)"
                                        : Ai.messages.length ? "Ask a follow-up" : "Ask " + Halo.name + " anything, or type / for skills"
                         placeholderTextColor: Theme.textMuted
                         selectionColor: Theme.withAlpha(Theme.accent, 0.4)
@@ -1124,8 +1121,8 @@ PanelWindow {
             LText {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                role: "caption"; color: Theme.textMuted; font.pixelSize: 10
-                text: "Enter to send · / for skills · drop or paste files and pictures · ↑ earlier questions · Ctrl+L new chat" + (Ai.local ? " · nothing leaves this computer" : "")
+                role: "caption"; color: Theme.textMuted
+                text: "Enter to send · / for skills · Ctrl+L new chat" + (Ai.local ? " · nothing leaves this computer" : "")
             }
         }
     }

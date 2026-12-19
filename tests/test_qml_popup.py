@@ -52,11 +52,17 @@ def diagnose(output):
 @unittest.skipUnless(shutil.which("qs"), "Quickshell is needed for popup runtime checks")
 class PopupTest(unittest.TestCase):
     def test_reopen_dismiss_focus_exclusivity_and_reduced_motion(self):
+        self.run_fixture("popup.qml")
+
+    def test_island_glances_and_cards(self):
+        self.run_fixture("island.qml")
+
+    def run_fixture(self, fixture):
         with tempfile.TemporaryDirectory(prefix="lumen-ui-") as folder:
             base = Path(folder)
             shell = base / "shell"
             shutil.copytree(ROOT / "shell", shell)
-            shutil.copy2(ROOT / "tests/qml/popup.qml", shell / "shell.qml")
+            shutil.copy2(ROOT / "tests/qml" / fixture, shell / "shell.qml")
             # An offscreen platform has no layer-shell backend. Compile Halo's
             # full content using FloatingWindow; native layer-shell properties
             # still need the documented real-session smoke check.
@@ -80,7 +86,7 @@ class PopupTest(unittest.TestCase):
             if code is None:
                 self.fail(f"qs did not exit within {TIMEOUT}s" + diagnose(output))
             failures = re.findall(r"LUMEN_QA_FAIL: (.*)", output)
-            self.assertEqual(failures, [], "popup checks failed" + diagnose(output))
+            self.assertEqual(failures, [], fixture + " checks failed" + diagnose(output))
             self.assertIn("LUMEN_QA_SUCCESS", output, diagnose(output))
             self.assertEqual(code, 0, diagnose(output))
 

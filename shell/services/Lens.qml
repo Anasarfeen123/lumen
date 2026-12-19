@@ -144,7 +144,7 @@ Singleton {
             if (value.error) { root.message = value.error; return; }
             if (token.kind === "google") {
                 root.close(); googleLater.restart();
-                Island.system("image_search", "Picture copied for Google Lens", "Paste it into Google Lens with Ctrl+V");
+                Island.notice("image_search", "Picture copied for Google Lens", "Paste it into Google Lens with Ctrl+V");
             } else if (token.kind === "phone") {
                 Link.sendFiles([value.path]); root.close();
             } else if (token.kind === "save") {

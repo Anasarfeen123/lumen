@@ -20,7 +20,16 @@ Item {
         anchors.centerIn: parent
         spacing: Theme.space.s2
 
-        LText { id: dateT; role: "body"; color: Theme.textSecondary; text: Qt.formatDateTime(clock.date, "ddd d MMM") }
+        // The glance showing a moment ago, in words
+        Row {
+            visible: Island.glance !== null
+            spacing: 5
+            LIcon { icon: Island.glance?.icon ?? ""; fill: 1; size: 15; color: Island.glance?.tone === "success" ? Theme.success : Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+            LText { role: "bodyStrong"; text: Island.glance?.title ?? ""; width: Math.min(implicitWidth, 220); elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter }
+            LText { visible: text !== ""; role: "body"; color: Theme.textMuted; text: Island.glance?.detail ?? ""; width: Math.min(implicitWidth, 200); elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter }
+            LText { role: "body"; color: Theme.textMuted; text: "·"; anchors.verticalCenter: parent.verticalCenter }
+        }
+                LText { id: dateT; role: "body"; color: Theme.textSecondary; text: Qt.formatDateTime(clock.date, "ddd d MMM") }
         LText { id: timeT; role: "bodyStrong"; text: Qt.formatDateTime(clock.date, Theme.timeFormatFull) }
         LText {
             visible: Battery.available && !Battery.pluggedIn && text !== ""

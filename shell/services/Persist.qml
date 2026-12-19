@@ -57,6 +57,7 @@ Singleton {
             property string themeNightFrom: "19:00"
             property var sidebarOrder: ["quick", "sound", "tools", "computer"]   // the Controls sidebar's sections, top to bottom
             property var sidebarHidden: []            // …and the ones turned off
+            property bool sidebarMoreTools: false     // Controls → Tools: the full set, not just the everyday five
             property string pointerShakeSens: "normal"  // gentle | normal | firm (how hard a shake must be)
             property bool aiUsageTools: false          // opt-in: AI usage page, its scans and reset reminders (services/AiUsage.qml, AiLimits.qml)
             property bool aiLimitReminders: true       // Claude / Codex limit resets (services/AiLimits.qml), once aiUsageTools is on

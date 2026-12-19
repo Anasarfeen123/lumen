@@ -30,7 +30,7 @@ Item {
     Accessible.onToggleAction: activate()
 
     implicitWidth: 76
-    implicitHeight: 52 + Theme.space.s2 + 32
+    implicitHeight: 52 + Theme.space.s2 + 16      // one line of label: rows stay even
     activeFocusOnTab: true
     Keys.onReturnPressed: activate()
     Keys.onEnterPressed: activate()
@@ -87,10 +87,9 @@ Item {
         width: root.width
         horizontalAlignment: Text.AlignHCenter
         role: "panelCaption"
-        color: root.active && !root.action ? Theme.accent : Theme.textSecondary
+        // the disc says "on"; the label only brightens (green labels everywhere were noise)
+        color: root.active && !root.action ? Theme.text : Theme.textSecondary
         text: root.label
-        wrapMode: Text.WordWrap
-        maximumLineCount: 2
         elide: Text.ElideRight
     }
     MouseArea {

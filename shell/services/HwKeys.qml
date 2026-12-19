@@ -52,7 +52,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { try { root.touchpads = JSON.parse(text).mice.map(m => m.name).filter(n => /touchpad|trackpad|synaptics|elan|glidepoint/i.test(n)); } catch (e) {} } }
     }
     function setTouchpad(on) {
-        if (!touchpads.length) { Island.system("touchpad_mouse_off", "No touchpad found", ""); return; }
+        if (!touchpads.length) { Island.notice("touchpad_mouse_off", "No touchpad found", ""); return; }
         touchpadOn = on;
         for (const n of touchpads) Quickshell.execDetached(["hyprctl", "eval", `hl.device({ name = "${n}", enabled = ${on} })`]);
         Island.system(on ? "touchpad_mouse" : "touchpad_mouse_off", on ? "Touchpad on" : "Touchpad off", on ? "" : "The key again turns it back on");

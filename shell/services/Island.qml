@@ -17,6 +17,13 @@ pragma Singleton
 //   • hovering or pinning pauses the dismiss timer
 //   • queued events go stale: anything older than its duration + 4 s is
 //     dropped instead of replayed (notifications live on in history)
+//
+// Glances: small confirmations ("Wi-Fi on", "Clipboard sent", "Charging")
+// don't take the island over. system() shows them as an icon beside the
+// clock for a moment (content/Idle.qml); hovering the island reads it, and the
+// Now timeline keeps it. Warnings and errors stay cards, and notice() is a
+// card for things you need to read (a reminder, an instruction, why nothing
+// happened).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -241,7 +248,26 @@ Singleton {
                queueable: true, data });
     }
     function system(icon, title, detail, tone) {
+        if (tone === "warning" || tone === "error") notice(icon, title, detail, tone);
+        else glanceAt(icon, title, detail, tone);
+    }
+    // A card: for what you need to read, not just notice
+    function notice(icon, title, detail, tone) {
         push({ kind: "system", key: "system:" + title, priority: priority.system, duration: 2000,
                queueable: true, data: { icon, title, detail: detail ?? "", tone: tone ?? "normal" } });
+    }
+    property var glance: null           // { icon, title, detail, tone } — shown by content/Idle.qml
+    function glanceAt(icon, title, detail, tone) {
+        if (Date.now() - loadedAt < 6000) return;           // settling after a (re)load: none of it is news
+        remember({ kind: "system", key: "system:" + title, data: { icon, title, detail: detail ?? "" } });
+        glance = { icon, title, detail: detail ?? "", tone: tone ?? "normal", at: Date.now() };
+    }
+    onGlanceChanged: if (glance && !pointerInside) glanceTimer.restart()
+    Timer {
+        id: glanceTimer
+        interval: 2600
+        // restarts whenever it starts running again: reading it on hover keeps it
+        running: root.glance !== null && !root.pointerInside
+        onTriggered: root.glance = null
     }
 }

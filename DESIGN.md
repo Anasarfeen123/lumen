@@ -271,7 +271,7 @@ overshoot    0.34, 1.36, 0.64, 1.00   Hyprland-only approximation of the spring 
   single exception: its size morph *is* the message.
 - Direction means something: workspaces slide horizontally in the direction you moved; panels
   open from their anchor; notifications come from and leave toward the top-right.
-- Surface motion uses `components/MotionSurface.qml` and `[motion.surfaces]` tokens.
+- Surface motion uses `shell/components/MotionSurface.qml` and `[motion.surfaces]` tokens.
   Full-height sidebars slide 20 px from their screen edge without scaling (260 ms in,
   170 ms out). Small popups settle 4 px from 98.5% scale (200/140 ms); centred
   dialogs use 98% scale (220/150 ms); bottom sheets slide 16 px (260/180 ms).
@@ -280,7 +280,7 @@ overshoot    0.34, 1.36, 0.64, 1.00   Hyprland-only approximation of the spring 
 - A window stays mapped until `MotionSurface.retained` becomes false. Reversals
   continue from the current values. Native xdg-popup dismissal ends its grab
   immediately; explicit close retains the popup through its last frame.
-- Sidebar page changes use `PageTransition.qml`: fade out (60 ms), swap at zero
+- Sidebar page changes use `shell/components/PageTransition.qml`: fade out (60 ms), swap at zero
   opacity, fade in (140 ms), settling over 12 px (180 ms). A new selection retargets
   the current transition; text from two pages must never overlap.
 - Windows: open = pop-in from 92 %, close = fade + 96 %, move/resize = `emphasized` 280 ms.
@@ -440,7 +440,7 @@ so almost nothing needs to poll a shell script. One process, one token file, one
 | Notifications | QML (built-in server) | SwayNC |
 | Control center | QML | SwayNC panel / custom |
 | OSD | Island | SwayOSD / scripts |
-| Tokens | One `Theme.qml` generated from `theme/*.toml` | Duplicated into 3 CSS dialects |
+| Tokens | One `shell/theme/Theme.qml` generated from `theme/*.toml` | Duplicated into 3 CSS dialects |
 | Idle cost | One process, event-driven | 3–4 processes plus polling scripts |
 
 Hyprland-native parts stay native: hypridle, hyprlock (fallback lock),
@@ -581,7 +581,7 @@ is kept; the *presentation* follows this document.
 
 ## 14. Terminal & prompt (Lumen sessions only)
 
-`bin/lumen-session` exports `KITTY_CONFIG_DIRECTORY=lumen/kitty` and `STARSHIP_CONFIG=generated/starship.toml`,
+`bin/lumen-session` exports `KITTY_CONFIG_DIRECTORY=lumen/kitty` and `STARSHIP_CONFIG` (set to `generated/starship.toml`),
 so the same binaries look like ii elsewhere and like Lumen here.
 
 - **kitty**: includes the shared `~/.config/kitty/kitty.conf` (fonts, keymaps, kittens), then the generated
@@ -630,7 +630,7 @@ generated tokens (`generated/hypr/tokens.lua`, as `LM`) and requires `environmen
 `~/.config/lumen/local.lua`. hyprlock keeps its hyprlang file; hypridle's is generated (§22).
 
 At runtime a dispatch is a Lua expression (`hl.dsp.focus({ workspace = 3 })`). The shell builds every
-one in **`services/Hypr.qml`**, the only place with dispatch syntax. Runtime config changes (game mode,
+one in **`shell/services/Hypr.qml`**, the only place with dispatch syntax. Runtime config changes (game mode,
 battery-saver blur) use `hyprctl eval 'hl.config({ … })'`. Every bind carries a `"Section: Label"`
 description, and the cheatsheet reads those live from `hyprctl binds -j`.
 Check the config: `Hyprland --verify-config -c hypr/hyprland.lua`.
@@ -648,11 +648,11 @@ not available to Wayland shells for most toolkits, so Lumen offers the window's 
 - **App icons**: Lumen can use its own icon theme (default McMojave-circle-dark) while KDE and ii keep
   theirs: `Apps.iconNamed` indexes the theme's app icons once (SVG first, then the largest PNG) and
   falls back to the system theme for anything missing. Settings → Appearance.
-- **UI sounds** (`services/Sounds.qml`): notification, volume tick (throttled), screenshot, lock and
+- **UI sounds** (`shell/services/Sounds.qml`): notification, volume tick (throttled), screenshot, lock and
   unlock, device or charger in and out, battery low. Ocean first, freedesktop as the fallback, 40 %
   volume, silent during Focus and Game mode (except critical). Settings → Appearance.
 - **Mark**: the island, glowing: a white pill with accent light radiating from behind it, on a dark
-  squircle. `components/LumenLogo.qml` (follows the accent) and `assets/lumen.svg` (static).
+  squircle. `shell/components/LumenLogo.qml` (follows the accent) and `assets/lumen.svg` (static).
 
 ## 20. Face ID power rule
 
@@ -672,7 +672,7 @@ a right-click on the workspaces pill or on the resting island, with **Super+Alt+
 ## 22. Idle, and why it checks the session
 
 Settings → Power → When idle picks **Lock after** (2/5/10/30 min, never) and **Sleep after** (15/30/60
-min, only on battery, never), stored as `idle_lock`/`idle_sleep` in state. `build.py` generates
+min, only on battery, never), stored as `idle_lock`/`idle_sleep` in state. `theme/build.py` generates
 `generated/hypr/hypridle.conf`: dim a minute before the lock, screen off 30 s after, then suspend no
 sooner than a minute after the lock. `lumen set idle_*` restarts only this session's hypridle, never
 another session's.
@@ -684,8 +684,8 @@ laptop while you work in KDE or ii. (That was the "random sleep" bug of 2026-09-
 
 ## 23. Admin prompts (polkit) and toolkit consistency
 
-**Polkit**: the shell is the session's authentication agent (`services/Polkit.qml`, Quickshell's
-`PolkitAgent`), and `modules/polkit/PolkitPrompt.qml` draws the prompt. It's a frosted card over a
+**Polkit**: the shell is the session's authentication agent (`shell/services/Polkit.qml`, Quickshell's
+`PolkitAgent`), and `shell/modules/polkit/PolkitPrompt.qml` draws the prompt. It's a frosted card over a
 dimmed desktop with exclusive keyboard focus, showing what is asking, as whom (switchable if there are
 several admins) and a password well. Enter authenticates and Esc cancels; clicks outside do nothing.
 A wrong password gets a red edge, a shake and polkit's own message. "Details" shows the action id.
@@ -696,11 +696,11 @@ the shell starts KDE's agent, so prompts are never left unanswered. Dev review w
 
 **GTK**: adw-gtk3-dark with color-scheme prefer-dark (already the user's global setting).
 **Qt**: KDE's platform theme (Breeze) by default. If `qt6ct` is installed (`sudo dnf install qt6ct`,
-official repo), lumen-session switches the Lumen session to it. `build.py` generates
+official repo), lumen-session switches the Lumen session to it. `theme/build.py` generates
 `generated/qt6ct/` (a palette from the tokens, the Darkly style when installed, else Breeze, the shell's
 icon theme, UI and mono fonts), and `~/.config/qt6ct/qt6ct.conf` is linked to it unless you already have
 your own file there. KDE apps off Plasma pick Breeze Light through KColorSchemeManager (qt6ct reports no
-dark colour scheme), so `build.py` also writes `generated/share/color-schemes/Lumen.colors` and per-app
+dark colour scheme), so `theme/build.py` also writes `generated/share/color-schemes/Lumen.colors` and per-app
 `[UiSettings] ColorScheme=Lumen` defaults in `generated/xdg/`. The Lumen session appends those folders to
 `XDG_DATA_DIRS` / `XDG_CONFIG_DIRS` *after* the user's own, so kdeglobals and Plasma are never touched and
 a scheme picked inside an app still wins. The overview passes the same variables to apps it launches.
@@ -732,7 +732,8 @@ above or below.
 - Wi-Fi and Bluetooth tiles;
 - four even rows of round toggles and actions: Focus, Caffeine, Night light, Mic, Airplane, Power mode,
   Game mode, Dark, Keys, WARP, Glass (transparency), Lock, Record, Screenshot, Copy text, Pick colour;
-- volume and brightness sliders with live percentages;
+- volume and brightness sliders with live percentages (drawn in both colours, cut at the fill's edge, so they read at any level);
+- Tools: the everyday five (Screenshot, Record, Copy text, Circle, Colour); "More" shows the rest and is remembered;
 - now playing and system stats;
 - a month calendar with ‹ › to change month and the title to jump back; it resets whenever the sidebar opens.
 Super+A opens Controls, Super+N opens Notifications, and the top-right corner opens Controls.
@@ -756,6 +757,15 @@ the tile to see networks and switched Wi-Fi off instead. Now the **round icon di
 (filled with the accent when on) and **the rest of the tile opens the list**. Keyboard: Space
 toggles, Enter or → opens. Lists group what matters (Wi-Fi: Connected · Saved · Other; Bluetooth:
 My devices · Nearby) and keep secondary actions behind **⋯** so a click never disconnects by accident.
+
+## 27b. Glances, not cards
+
+Small confirmations ("Wi-Fi on", "Clipboard sent", "Charging") don't take the island over.
+`Island.system()` shows them as an icon beside the clock for about 2.6 s; hovering the island
+reads it in words, and the Now timeline keeps it. Warnings and errors still become cards, and
+`Island.notice()` is a card for what you need to read: a reminder, an instruction, or why nothing
+happened. Section labels in the sidebar are quiet signposts (body-strong, secondary colour), and a
+toggle's label only brightens when on; the disc carries the accent.
 
 ## 28. Devices in the island
 

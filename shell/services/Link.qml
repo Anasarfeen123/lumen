@@ -278,7 +278,7 @@ Singleton {
         if (!panYield || !pan?.active || !Persist.automates || mock) return;
         Quickshell.execDetached(["sh", "-c", '"$0" pan down', script]);
         panSafeCheck.restart();
-        Island.system("headphones", "Phone link paused for your headphones", "Bluetooth can't carry both well. It comes back when they disconnect.");
+        Island.notice("headphones", "Phone link paused for your headphones", "Bluetooth can't carry both well. It comes back when they disconnect.");
     }
     property int panFails: 0
     property bool panHinted: false
@@ -320,9 +320,9 @@ Singleton {
                 if (r.reason === "tethering") root.panTetherOff = true;
                 if (r.reason === "tethering" && (panProc.manual || !root.panHinted)) {
                     root.panHinted = true;
-                    Island.system("bluetooth", "Turn on Bluetooth tethering", "On your phone: Hotspot & tethering → Bluetooth tethering");
+                    Island.notice("bluetooth", "Turn on Bluetooth tethering", "On your phone: Hotspot & tethering → Bluetooth tethering");
                 } else if (panProc.manual && r.reason === "away") Island.system("bluetooth_disabled", "Phone not in range", "Bluetooth couldn't reach it");
-                else if (panProc.manual && r.reason === "unsafe") Island.system("warning", "Bluetooth network could take over the internet", "Settings → Lumen Link → Keep internet on Wi-Fi");
+                else if (panProc.manual && r.reason === "unsafe") Island.notice("warning", "Bluetooth network could take over the internet", "Settings → Lumen Link → Keep internet on Wi-Fi");
             }
         }
     }

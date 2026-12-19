@@ -187,7 +187,7 @@ Singleton {
             stdout: StdioCollector {
                 onStreamFinished: {
                     let r = {}; try { r = JSON.parse(text); } catch (e) {}
-                    if (r.ok === false) Island.system("picture_in_picture_alt", r.error || "Couldn't do that", "");
+                    if (r.ok === false) Island.notice("picture_in_picture_alt", r.error || "Couldn't do that", "");
                     else if (rp.say) Island.system("picture_in_picture_alt", rp.say, r.title ?? "");
                     root.refresh();
                     rp.destroy();
@@ -229,7 +229,7 @@ Singleton {
             return keys.some(k => c.includes(k) || k.includes(c) && c.length > 3) || (Media.title && t.includes(Media.title.toLowerCase().slice(0, 24)));
         }) ?? null;
     }
-    function popPlayer() { const w = playerWindow(); if (w?.address) popVideo(w.address, false); else Island.system("picture_in_picture_alt", "No window for this player", "It may be playing in the background"); }
+    function popPlayer() { const w = playerWindow(); if (w?.address) popVideo(w.address, false); else Island.notice("picture_in_picture_alt", "No window for this player", "It may be playing in the background"); }
 
     GlobalShortcut { appid: "lumen"; name: "pip"; description: "Picture in picture (the focused window)"; onPressed: root.toggle() }
     IpcHandler {

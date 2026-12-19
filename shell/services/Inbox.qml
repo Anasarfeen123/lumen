@@ -165,7 +165,7 @@ Singleton {
         if (!p) return "";
         if (draft.key) dismiss(draft.key);
         const how = p.openChat(draft.title, draft.text);
-        Island.system("forum", how === "chat" ? "Opened " + draft.title : how === "picker" ? "Choose " + draft.title + " in WhatsApp" : "WhatsApp",
+        Island.notice("forum", how === "chat" ? "Opened " + draft.title : how === "picker" ? "Choose " + draft.title + " in WhatsApp" : "WhatsApp",
                       draft.text ? "Your message is typed in — press Enter there to send" : "");
         return how;
     }
@@ -178,7 +178,7 @@ Singleton {
         const d = compose(target, "");
         if (d && d.title) { if (d.key) open(d.key); else provider(d.provider).openChat(d.title, ""); }
         else focusApp("whatsapp");
-        Island.system("content_paste", paths.length === 1 ? "Ready to paste in WhatsApp" : paths.length + " files ready to paste",
+        Island.notice("content_paste", paths.length === 1 ? "Ready to paste in WhatsApp" : paths.length + " files ready to paste",
                       "Open the chat and press Ctrl+V");
     }
 
@@ -296,7 +296,7 @@ Singleton {
     function showPanel(key) { replyTo = key ?? ""; panelOpen = true; }
     onPanelOpenChanged: if (!panelOpen) { shareFiles = []; shareText = ""; }
     function share(text, files) {
-        if (!WhatsApp.enabled) { Island.system("forum", "WhatsApp is off", "Turn it on in Settings → WhatsApp"); return; }
+        if (!WhatsApp.enabled) { Island.notice("forum", "WhatsApp is off", "Turn it on in Settings → WhatsApp"); return; }
         shareText = text ?? ""; shareFiles = files ?? []; showPanel("");
     }
     function shareClipboard() { clipRead.running = true; }

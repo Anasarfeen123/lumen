@@ -31,7 +31,7 @@ Singleton {
     // Empty monitor → the focused one
     function toggle(monitor) {
         // Say so rather than do nothing
-        if (root.items.length === 0) { Island.system("apps", "Nothing in the background", "No app is using the tray"); return; }
+        if (root.items.length === 0) { Island.notice("apps", "Nothing in the background", "No app is using the tray"); return; }
         root.toggleRequested(monitor || (Hyprland.focusedMonitor?.name ?? ""));
     }
     GlobalShortcut { appid: "lumen"; name: "tray"; description: "Apps running in the background"; onPressed: root.toggle("") }

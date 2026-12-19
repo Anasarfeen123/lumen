@@ -76,7 +76,9 @@ rule({ class = ".*" }, { idle_inhibit = "fullscreen" })
 -- ── Layers ──
 -- Lumen shell surfaces (lumen-*) animate themselves in QML — no compositor
 -- animation; they share the glass blur; ignore_alpha keeps shadows unblurred.
-hl.layer_rule({ match = { namespace = "^(lumen-.*)$" }, no_anim = true, blur = true, ignore_alpha = 0.3 })
+-- blur_popups: their menus (app menu, tray drawer, Peek) are popups of the
+-- bar's layer, and without it they were clear glass over whatever was behind.
+hl.layer_rule({ match = { namespace = "^(lumen-.*)$" }, no_anim = true, blur = true, blur_popups = true, ignore_alpha = 0.3 })
 -- …except the wallpaper: nothing sits behind it, so blurring it is pure cost
 hl.layer_rule({ match = { namespace = "^(lumen-wallpaper)$" }, blur = false })
 -- Pickers/selectors must appear instantly

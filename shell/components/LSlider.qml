@@ -11,6 +11,7 @@ Item {
     property string icon: ""
     property bool dimmed: false     // e.g. muted: fill turns neutral
     property string accessibleLabel: ""
+    property string valueText: ""   // "42%", at the right end; readable over the fill and the track
     readonly property real minimumValue: 0
     readonly property real maximumValue: 1
     property real stepSize: 0.05
@@ -75,6 +76,29 @@ Item {
             fill: 1
             color: root.dimmed ? Theme.textMuted : Theme.onAccent
         }
+
+        // The value, drawn twice and cut at the fill's edge: dark where the
+        // fill is under it, muted over the track. One colour for the whole
+        // label went unreadable whenever the edge crossed it.
+        Item {
+            visible: root.valueText !== ""
+            anchors { top: parent.top; bottom: parent.bottom; left: fill.right }
+            width: Math.max(0, parent.width - fill.width)
+            clip: true
+            ValueLabel { x: track.width - width - Theme.space.s3 - parent.x; color: Theme.textSecondary }
+        }
+        Item {
+            visible: root.valueText !== ""
+            anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
+            width: fill.width
+            clip: true
+            ValueLabel { x: track.width - width - Theme.space.s3; color: root.dimmed ? Theme.textMuted : Theme.onAccent }
+        }
+    }
+    component ValueLabel: LText {
+        anchors.verticalCenter: parent.verticalCenter
+        role: "panelCaption"
+        text: root.valueText
     }
 
     MouseArea {

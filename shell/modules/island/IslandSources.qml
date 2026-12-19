@@ -502,9 +502,10 @@ Scope {
             Sounds.play(ok ? "done" : "warning");
         }
         // For scripts and testing: qs -p … ipc call island event <icon> <title> <detail>
+        // Same rule as everywhere: a failure is a card, a confirmation a glance
         function event(icon: string, title: string, detail: string): void {
-            Island.push({ kind: "system", key: "ipc:" + title, priority: Island.priority.system, duration: 2500,
-                          queueable: true, force: true, data: { icon, title, detail, tone: "normal" } });
+            if (/^(error|warning|.*_alert|sync_problem)$/.test(icon)) Island.notice(icon, title, detail, "error");
+            else Island.system(icon, title, detail);
         }
         function notify(app: string, title: string, body: string): void {
             Island.push({ kind: "notification", key: "notif:" + title, priority: Island.priority.notification,

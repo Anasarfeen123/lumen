@@ -3,6 +3,7 @@
 //   ( ◉ )  23:45  · Fri 26  ⓗ     ◉ = context: spinning album-art vinyl while
 //                                     music plays · bolt when charging ·
 //                                     moon when Do Not Disturb is on
+//                                 ⓘ = a glance: a small confirmation, for a moment
 //                                 ⓗ = Halo, resting (it breathes, blinks,
 //                                     listens, thinks — services/Halo.qml)
 //
@@ -85,6 +86,32 @@ Item {
             visible: Persist.data.islandDate
             text: Qt.formatDateTime(clock.date, "ddd d")
             color: Theme.textSecondary
+        }
+
+        // A glance (Island.system): a small confirmation as an icon for a
+        // moment, instead of a card. Hover the island to read it.
+        Item {
+            id: glanceSlot
+            readonly property var g: Island.glance
+            anchors.verticalCenter: parent.verticalCenter
+            width: g ? 18 : 0
+            height: 18
+            visible: width > 0
+            Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+            onGChanged: if (g && !Theme.reducedMotion) glancePop.restart()
+            LIcon {
+                id: glanceIcon
+                anchors.centerIn: parent
+                visible: glanceSlot.g !== null
+                icon: glanceSlot.g?.icon ?? ""
+                fill: 1; size: 16
+                color: glanceSlot.g?.tone === "success" ? Theme.success : Theme.accent
+            }
+            SequentialAnimation {
+                id: glancePop
+                NumberAnimation { target: glanceIcon; property: "scale"; from: 0.4; to: 1.15; duration: Theme.motion.micro; easing.type: Easing.OutCubic }
+                NumberAnimation { target: glanceIcon; property: "scale"; to: 1; duration: Theme.motion.micro }
+            }
         }
 
         // Halo, resting beside the clock (Settings → Halo → "Show Halo").

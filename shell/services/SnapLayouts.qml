@@ -27,7 +27,7 @@ Singleton {
 
     function show() {
         const t = Hyprland.activeToplevel?.lastIpcObject;
-        if (!t?.address) { Island.system("dashboard_customize", "No window to place", "Focus one first"); return; }
+        if (!t?.address) { Island.notice("dashboard_customize", "No window to place", "Focus one first"); return; }
         address = t.address; title = t.title ?? ""; open = true;
         Hyprland.refreshMonitors();         // the reserved space (the bar) can be stale
     }

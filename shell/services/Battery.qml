@@ -116,7 +116,7 @@ Singleton {
             Island.system("battery_alert", "Plug in within " + Math.max(1, Math.round(m)) + " min", "at this rate", "warning");
         } else if (m < 45 && !warned45) {
             warned45 = true;
-            Island.system("battery_3_bar", "Plug in within " + Math.round(m / 5) * 5 + " min", "at this rate", "normal");
+            Island.notice("battery_3_bar", "Plug in within " + Math.round(m / 5) * 5 + " min", "at this rate", "normal");
         }
     }
 
@@ -131,7 +131,7 @@ Singleton {
     onFullChanged: {
         if (!full || !Persist.automates || chargeLimit !== 100 || Date.now() - careShown < 86400000) return;
         careShown = Date.now();
-        Island.system("battery_full", "Charged to 100%", "On the charger all day? An 80% limit is gentler — Settings → Power", "normal");
+        Island.notice("battery_full", "Charged to 100%", "On the charger all day? An 80% limit is gentler — Settings → Power", "normal");
     }
 
     // Dev only (LUMEN_DEV): a forecast without a discharge
@@ -147,6 +147,6 @@ Singleton {
     function checkMock() {
         const m = mockMin;
         if (m < 15) Island.system("battery_alert", "Plug in within " + Math.max(1, m) + " min", "at this rate", "warning");
-        else if (m < 45) Island.system("battery_3_bar", "Plug in within " + Math.round(m / 5) * 5 + " min", "at this rate", "normal");
+        else if (m < 45) Island.notice("battery_3_bar", "Plug in within " + Math.round(m / 5) * 5 + " min", "at this rate", "normal");
     }
 }

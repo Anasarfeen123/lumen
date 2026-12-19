@@ -162,7 +162,7 @@ Singleton {
             const a = (data.events ?? []).map(e => {
                 if (!e.reminded && !e.allDay && e.when - now <= 10 * 60 * 1000 && e.when - now > -5 * 60 * 1000) {
                     const mins = Math.max(0, Math.round((e.when - now) / 60000));
-                    Island.system("event", e.title, mins === 0 ? "Starting now" : "In " + mins + " min");
+                    Island.notice("event", e.title, mins === 0 ? "Starting now" : "In " + mins + " min");
                     changed = true;
                     return { title: e.title, when: e.when, allDay: false, reminded: true };
                 }

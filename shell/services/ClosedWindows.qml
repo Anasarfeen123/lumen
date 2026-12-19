@@ -46,7 +46,7 @@ Singleton {
 
     function reopen(i) {
         const c = closed[i ?? 0];
-        if (!c) { Island.system("history", "Nothing closed lately", ""); return; }
+        if (!c) { Island.notice("history", "Nothing closed lately", ""); return; }
         const e = Apps.entryFor(c.cls);
         closed = closed.filter(x => x !== c);
         if (!e) return;

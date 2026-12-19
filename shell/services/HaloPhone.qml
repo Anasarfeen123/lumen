@@ -29,7 +29,7 @@ Singleton {
             try { if (it.own) it.own(); else if (!it.already) it.run(); } finally { Halo.capture = null; }
             const reply = said ? [said.title, said.text].filter(x => x).join(" — ") : (it.already ? it.title : Halo.done(it.doneTitle ?? it.title));
             send(reply);
-            Island.system("phone_android", "From your phone: " + q, reply.slice(0, 60));
+            Island.notice("phone_android", "From your phone: " + q, reply.slice(0, 60));
             return;
         }
         if (it?.ask) { send("That needs your OK on the laptop — I've left it there."); Halo.handle(q, "island"); return; }
@@ -43,7 +43,7 @@ Singleton {
         brain.buf = ""; brain.q = q;
         brain.command = [Theme.lumenRoot + "/scripts/ai.sh", "ask", reqFile.path];
         brain.running = true;
-        Island.system("phone_android", "From your phone: " + q, "Thinking…");
+        Island.notice("phone_android", "From your phone: " + q, "Thinking…");
     }
     FileView { id: reqFile; path: Ai.runDir + "/phone.json"; blockWrites: true; printErrors: false }
     Process {

@@ -19,7 +19,7 @@ Singleton {
     function next() { if (step < steps - 1) step++; else finish(); }
     function back() { if (step > 0) step--; }
     function go(i) { step = Math.max(0, Math.min(steps - 1, i)); }
-    function finish() { close(); Island.system("waving_hand", "Welcome to Lumen", "Tap Super to start"); }
+    function finish() { close(); Island.notice("waving_hand", "Welcome to Lumen", "Tap Super to start"); }
     function skip() { close(); }
     function close() {
         open = false;

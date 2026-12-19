@@ -359,7 +359,7 @@ Item {
                                 value: Audio.volume
                                 dimmed: Audio.muted
                                 onMoved: v => Audio.nudge(v - Audio.volume)
-                                Percent { value: Audio.muted ? -1 : Audio.volume }
+                                valueText: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
                             }
                             IconButton {
                                 id: outputButton
@@ -374,7 +374,7 @@ Item {
                             icon: "brightness_6"
                             value: Brightness.value
                             onMoved: v => Brightness.set(v)
-                            Percent { value: Brightness.value }
+                            valueText: Math.round(Brightness.value * 100) + "%"
                         }
                     }
 
@@ -385,8 +385,31 @@ Item {
                     y: secs.yOf("tools")
                     spacing: Theme.space.s3
                     visible: !(Persist.data.sidebarHidden ?? []).includes("tools")
-                    // Tools: one tap, and the sidebar steps aside for them
-                    SectionLabel { text: "Tools" }
+                    // Tools: one tap, and the sidebar steps aside for them. The
+                    // everyday five show; the rest wait behind "More".
+                    Item {
+                        width: parent.width
+                        height: toolsLabel.implicitHeight
+                        SectionLabel { id: toolsLabel; text: "Tools" }
+                        HoverTarget {
+                            id: moreTools
+                            readonly property bool open: Persist.data.sidebarMoreTools ?? false
+                            anchors { right: parent.right; bottom: parent.bottom }
+                            width: moreRow.implicitWidth + Theme.space.s3; height: 24
+                            radius: Theme.radius.sm
+                            Accessible.name: open ? "Fewer tools" : "More tools"
+                            onClicked: Persist.data.sidebarMoreTools = !open
+                            Row {
+                                id: moreRow
+                                anchors.centerIn: parent
+                                spacing: 2
+                                LText { role: "panelCaption"; color: Theme.textSecondary; text: moreTools.open ? "Fewer" : "More"; anchors.verticalCenter: parent.verticalCenter }
+                                LIcon { icon: "expand_more"; size: 16; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
+                                        rotation: moreTools.open ? 180 : 0
+                                        Behavior on rotation { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutCubic } } }
+                            }
+                        }
+                    }
                     Grid {
                         id: tools
                         width: parent.width
@@ -397,21 +420,22 @@ Item {
                         readonly property string ipc: Theme.lumenRoot + "/bin/lumen-shell-ipc"
                         readonly property string scripts: Theme.lumenRoot + "/scripts"
                         Tool { icon: "screenshot_region"; label: "Screenshot"; run: [tools.scripts + "/screenshot.sh", "region"] }
-                        Tool { icon: "swipe_down"; label: "Long shot"; run: [tools.scripts + "/screenshot.sh", "scroll"] }
                         Tool { icon: Island.recording ? "stop_circle" : "screen_record"; label: Island.recording ? "Stop" : "Record"; on: Island.recording
                                run: [tools.scripts + "/screen-record.sh", Island.recording ? "stop" : "toggle", "region"] }
                         Tool { icon: "document_scanner"; label: "Copy text"; run: [tools.scripts + "/screen-text.sh"] }
                         Tool { icon: "gesture"; label: "Circle"; run: [tools.ipc, "lens", "start"] }
-                        Tool { icon: "draw"; label: "Draw"; run: [tools.ipc, "draw", "toggle"] }
-                        Tool { icon: "picture_in_picture"; label: "PiP"; on: Pip.active; run: [tools.ipc, "pip", "toggle"] }
                         Tool { icon: "colorize"; label: "Colour"; run: [tools.ipc, "tools", "colour"] }
-                        Tool { icon: "wallpaper"; label: "Wallpaper"; run: [tools.ipc, "wallpapers", "toggle"] }
-                        Tool { icon: "lock"; label: "Lock"; run: [tools.ipc, "lock", "lock"] }
-                        Tool { icon: "folder_open"; label: "Folders"; run: [tools.ipc, "tools", "open", "folders"] }
-                        Tool { icon: "screenshot_monitor"; label: "Captures"; run: [tools.ipc, "tools", "open", "screenshots"] }
-                        Tool { icon: "swap_horiz"; label: "File queue"; run: [tools.ipc, "tools", "open", "operations"] }
-                        Tool { icon: "hard_drive"; label: "Storage"; run: [tools.ipc, "tools", "open", "storage"] }
-                        Tool { icon: "video_call"; label: "Meeting"; run: [tools.ipc, "tools", "open", "meeting"] }
+                        // behind "More" (a running PiP stays in view, so it can be turned off)
+                        Tool { more: true; icon: "swipe_down"; label: "Long shot"; run: [tools.scripts + "/screenshot.sh", "scroll"] }
+                        Tool { more: true; icon: "draw"; label: "Draw"; run: [tools.ipc, "draw", "toggle"] }
+                        Tool { more: !Pip.active; icon: "picture_in_picture"; label: "PiP"; on: Pip.active; run: [tools.ipc, "pip", "toggle"] }
+                        Tool { more: true; icon: "wallpaper"; label: "Wallpaper"; run: [tools.ipc, "wallpapers", "toggle"] }
+                        Tool { more: true; icon: "lock"; label: "Lock"; run: [tools.ipc, "lock", "lock"] }
+                        Tool { more: true; icon: "folder_open"; label: "Folders"; run: [tools.ipc, "tools", "open", "folders"] }
+                        Tool { more: true; icon: "screenshot_monitor"; label: "Captures"; run: [tools.ipc, "tools", "open", "screenshots"] }
+                        Tool { more: true; icon: "swap_horiz"; label: "File queue"; run: [tools.ipc, "tools", "open", "operations"] }
+                        Tool { more: true; icon: "hard_drive"; label: "Storage"; run: [tools.ipc, "tools", "open", "storage"] }
+                        Tool { more: true; icon: "video_call"; label: "Meeting"; run: [tools.ipc, "tools", "open", "meeting"] }
                     }
 
                 }
@@ -461,12 +485,11 @@ Item {
         }
     }
 
-    // "42%" at the slider's right end, over the track (muted → "Muted")
+    // quiet: the sections are signposts, not headlines
     component SectionLabel: LText {
         leftPadding: Theme.space.s1
-        topPadding: Theme.space.s1
-        role: "panelHeading"; color: Theme.text
-        font.letterSpacing: 0
+        topPadding: Theme.space.s2
+        role: "bodyStrong"; color: Theme.textSecondary
     }
     // a tool: icon over a short label on a soft tile; it lifts on hover
     component Tool: HoverTarget {
@@ -475,6 +498,8 @@ Item {
         property string label
         property bool on: false
         property var run: []
+        property bool more: false       // shown only after "More"
+        visible: !more || moreTools.open
         width: tools.cell; height: 60
         radius: Theme.radius.md
         onClicked: { Sidebar.hide(); root.later(run); }
@@ -494,14 +519,6 @@ Item {
             LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"
                     color: tl.on ? Theme.accent : Theme.textSecondary; text: tl.label }
         }
-    }
-    component Percent: LText {
-        property real value: 0
-        anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-        role: "panelCaption"
-        // Readable once the fill reaches under the label
-        color: value > 0.86 ? Theme.onAccent : Theme.textSecondary
-        text: value < 0 ? "Muted" : Math.round(value * 100) + "%"
     }
 
     Component { id: wifiDetail; WifiDetail { onBack: root.detail = "" } }

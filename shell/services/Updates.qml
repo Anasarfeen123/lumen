@@ -56,7 +56,7 @@ Singleton {
                 // Tell once per new batch (never while gaming or sleeping)
                 if (Persist.automates && root.count > 0 && root.count !== root.announced && !["game", "sleep"].includes(Focus.mode)) {
                     root.announced = root.count;
-                    Island.system("system_update", root.count + (root.count === 1 ? " update" : " updates") + " available",
+                    Island.notice("system_update", root.count + (root.count === 1 ? " update" : " updates") + " available",
                                   root.security > 0 ? root.security + " security · Settings → Updates" : "Settings → Updates");
                 }
             }
@@ -137,7 +137,7 @@ Singleton {
                 if (Persist.automates && root.lumenBehind > 0 && sha && sha !== root.lumenPrefs.announced && !["game", "sleep"].includes(Focus.mode)) {
                     root.lumenPrefs = Object.assign({}, root.lumenPrefs, { announced: sha });
                     Quickshell.execDetached([root.selfUpdate, "announced", sha]);
-                    Island.system("auto_awesome", "Lumen update available · " + root.lumenBehind + (root.lumenBehind === 1 ? " change" : " changes"), "Settings → Updates");
+                    Island.notice("auto_awesome", "Lumen update available · " + root.lumenBehind + (root.lumenBehind === 1 ? " change" : " changes"), "Settings → Updates");
                 }
             }
         }
