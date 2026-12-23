@@ -1,0 +1,43 @@
+# Does Lumen still install on a clean system? Package sources and downloads
+# change without any commit here, so this also runs every week.
+name: install
+on:
+  push:
+    paths: [install.sh, .github/workflows/install.yml]
+  pull_request:
+    paths: [install.sh, .github/workflows/install.yml]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  dry-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: fedora, image: "fedora:44", setup: "dnf install -y -q sudo python3 fontconfig file curl dnf5-plugins && dnf copr enable -y lionheartp/Hyprland" }
+          - { name: arch, image: "archlinux:latest", setup: "pacman -Sy --noconfirm --needed sudo python fontconfig file curl" }
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: ${{ matrix.setup }}
+      - name: Every package is available
+        run: |
+          useradd -m tester
+          chmod -R a+rX . && cp -r . /home/tester/lumen && chown -R tester /home/tester/lumen
+          su - tester -c 'cd lumen && ./install.sh --dry-run' | tee out.txt
+          ! grep -A20 "Not available from your configured repositories" out.txt
+      - name: Hyprland is new enough
+        run: |
+          if command -v pacman >/dev/null; then v=$(pacman -Si hyprland | awk '/^Version/ {print $3}'); else v=$(dnf -q repoquery --latest-limit=1 --qf '%{version}\n' hyprland | tail -1); fi
+          echo "hyprland $v"
+          printf '0.56.0\n%s\n' "$v" | sort -V -C
+      - name: Font and cursor downloads work
+        run: |
+          grep -oE 'https://github.com/[^" ]+\.(ttf|tar\.xz)' install.sh | while read -r url; do
+            curl -fsSIL -o /dev/null "$url" || { echo "::error::$url"; exit 1; }
+          done

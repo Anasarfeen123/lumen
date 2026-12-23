@@ -8,7 +8,7 @@
 #
 # What it does, in order (each step can be skipped):
 #   1. Hyprland              on Fedora it isn't in the official repos: the Hyprland
-#                            project documents the community COPR solopasha/hyprland
+#                            project recommends the community COPR lionheartp/Hyprland
 #   2. Packages              from your distribution's own repositories (dnf,
 #                            pacman, apt, zypper); anything unavailable is listed
 #   3. Fonts & cursor        optional downloads of font/cursor FILES (never
@@ -93,7 +93,10 @@ note "Nothing in ~/.config/hypr, KDE or another desktop is changed."
 # Is a package available in the configured repositories?
 available() {
     case $FAMILY in
-        fedora) dnf -q info "$1" >/dev/null 2>&1 ;;
+        fedora) dnf -q info "$1" >/dev/null 2>&1 && return 0
+                # A dry run didn't really enable the COPR these come from
+                [ $DRY = 1 ] && [ $COPR = 1 ] && case $1 in hypr*|xdg-desktop-portal-hyprland) return 0 ;; esac
+                return 1 ;;
         arch)   pacman -Si "$1" >/dev/null 2>&1 ;;
         debian) [ -n "$(apt-cache policy "$1" 2>/dev/null | awk '/Candidate:/ {print $2}' | grep -v '(none)')" ] ;;
         suse)   zypper -q info "$1" 2>/dev/null | grep -q '^Name' ;;
@@ -105,6 +108,7 @@ hypr_version() { Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9
 hypr_ok() { local v; v=$(hypr_version); [ -n "$v" ] && printf '0.56.0\n%s\n' "$v" | sort -V -C; }
 
 # ── 1. Hyprland ─────────────────────────────────────────────────────────────
+COPR=0      # 1 once the Fedora COPR is enabled (or would be, in a dry run)
 title "Hyprland"
 if have Hyprland && hypr_ok; then
     ok "Hyprland $(hypr_version) is installed."
@@ -116,12 +120,17 @@ else
     fedora)
         say "Hyprland is not packaged in Fedora's official repositories."
         say "The Hyprland project's install guide points Fedora users to the community"
-        say "COPR ${B}solopasha/hyprland${N} (Fedora's build service; packages are built from"
+        say "COPR ${B}lionheartp/Hyprland${N} (Fedora's build service; packages are built from"
         say "upstream sources). Enabling it adds one repository file in /etc/yum.repos.d."
-        ask "Enable the solopasha/hyprland COPR?" && run sudo dnf copr enable -y solopasha/hyprland ;;
+        if ask "Enable the lionheartp/Hyprland COPR?"; then
+            # `dnf copr` is a plugin that small Fedora installs don't have
+            dnf copr --help >/dev/null 2>&1 || run sudo dnf install -y dnf5-plugins
+            run sudo dnf copr enable -y lionheartp/Hyprland
+            COPR=1
+        fi ;;
     arch)   say "Hyprland is in Arch's official ${B}extra${N} repository — installed in the next step." ;;
     suse)   say "Hyprland is in openSUSE Tumbleweed's official repositories — installed in the next step." ;;
-    debian) say "Debian and Ubuntu package Hyprland, but usually an older release than Lumen needs (0.56+)."
+    debian) say "Debian has Hyprland from version 14 (Forky); Ubuntu's is often older than Lumen needs (0.56+)."
             say "The next step installs what your release has, and this installer checks the version after." ;;
     *)      warn "Unknown distribution — install Hyprland (0.56+) from hyprland.org's guide, then run this again." ;;
     esac
@@ -157,12 +166,18 @@ DEPS=(
   "font:JetBrains Mono|monospace font|jetbrains-mono-fonts-all|ttf-jetbrains-mono|fonts-jetbrains-mono|jetbrains-mono-fonts"
   "kdialog|file dialogs (profile picture)|kdialog|kdialog|kdialog|kdialog"
   "notify-send|notifications from scripts|libnotify|libnotify|libnotify-bin|libnotify-tools"
+  "nmcli|Wi-Fi and network status|NetworkManager|networkmanager|network-manager|NetworkManager"
+  "bluetoothctl|Bluetooth|bluez|bluez-utils|bluez|bluez"
+  "upower|battery level|upower|upower|upower|upower"
+  "power|power modes|tuned-ppd|power-profiles-daemon|power-profiles-daemon|power-profiles-daemon"
   "python3|generates the theme (standard library only)|python3|python|python3|python3"
 )
 present() {
     case $1 in
         font:*) hasfont "${1#font:}" ;;
         portal) [ -x /usr/libexec/xdg-desktop-portal-hyprland ] || [ -x /usr/lib/xdg-desktop-portal-hyprland ] || [ -x /usr/lib/x86_64-linux-gnu/xdg-desktop-portal-hyprland ] ;;
+        # tuned-ppd and power-profiles-daemon conflict; either one will do
+        power) [ -e /usr/share/dbus-1/system-services/net.hadess.PowerProfiles.service ] || [ -e /usr/share/dbus-1/system-services/org.freedesktop.UPower.PowerProfiles.service ] ;;
         ocr-eng) have tesseract && tesseract --list-langs 2>/dev/null | grep -qx eng ;;
         *) have "$1" ;;
     esac
@@ -194,10 +209,21 @@ if [ ${#unavail[@]} -gt 0 ]; then
     warn "Not available from your configured repositories:"
     for e in "${unavail[@]}"; do printf '     %s%-34s%s %s\n' "$B" "${e%%|*}" "$N" "${e#*|}"; done
     case $FAMILY in
-        arch)   note "On Arch these usually live in the AUR — install them with your AUR helper (read the PKGBUILD first)." ;;
+        arch)   note "On Arch, anything missing here usually lives in the AUR — install them with your AUR helper (read the PKGBUILD first)." ;;
         debian) note "Quickshell isn't packaged for Debian/Ubuntu yet: build it from quickshell.org (\"Building\")." ;;
         *)      note "Install them from the project's own instructions, then run this again." ;;
     esac
+fi
+# Lumen talks to these; a small Arch install has them switched off
+if [ "$FAMILY" = arch ] && have systemctl; then
+    off=()
+    for u in NetworkManager bluetooth; do
+        [ -e "/usr/lib/systemd/system/$u.service" ] && ! systemctl is-enabled -q "$u" 2>/dev/null && off+=("$u")
+    done
+    if [ ${#off[@]} -gt 0 ]; then
+        note "Off at startup: ${off[*]}. Lumen shows Wi-Fi and Bluetooth through them; if nothing"
+        note "else manages your network, turn them on with: sudo systemctl enable --now ${off[*]}"
+    fi
 fi
 # After installing, the Hyprland version matters more than the package name
 if have Hyprland && ! hypr_ok; then
@@ -209,18 +235,19 @@ fi
 title "Fonts & cursor (optional downloads)"
 FONT_DIR=$HOME/.local/share/fonts/lumen
 ICON_DIR=$HOME/.local/share/icons
+# The font addresses name a commit: upstream renames these files now and then
 fetch() {   # fetch url dest — a plain file download (no execution), then verify its type
     run curl -fL --proto '=https' --tlsv1.2 --max-time 120 -o "$2" "$1"
 }
 if hasfont "Material Symbols Rounded"; then
     ok "Material Symbols Rounded (Lumen's icons) is installed."
 else
-    say "${B}Material Symbols Rounded${N} draws every icon in Lumen. It isn't in Fedora's repos;"
+    say "${B}Material Symbols Rounded${N} draws every icon in Lumen. Distributions don't package it;"
     say "it comes from Google's official repository github.com/google/material-design-icons"
     say "(Apache 2.0). One .ttf file goes to $FONT_DIR."
     if ask "Download it?"; then
         run mkdir -p "$FONT_DIR"
-        fetch "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf" \
+        fetch "https://github.com/google/material-design-icons/raw/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf" \
               "$FONT_DIR/MaterialSymbolsRounded.ttf" || warn "Couldn't download it — icons will show as text until it's installed."
         [ $DRY = 1 ] || [ ! -e "$FONT_DIR/MaterialSymbolsRounded.ttf" ] || file -b "$FONT_DIR/MaterialSymbolsRounded.ttf" | grep -qi "font" || { warn "That didn't look like a font — removed."; rm -f "$FONT_DIR/MaterialSymbolsRounded.ttf"; }
     fi
@@ -232,7 +259,7 @@ else
     say "official repository github.com/google/fonts. Without it Lumen uses your default sans."
     if ask "Download it?"; then
         run mkdir -p "$FONT_DIR"
-        fetch "https://github.com/google/fonts/raw/main/ofl/googlesansflex/GoogleSansFlex%5BGRAD,ROND,opsz,slnt,wdth,wght%5D.ttf" \
+        fetch "https://github.com/google/fonts/raw/fa826bb2a3e26df8c1bee99351fc0d039aeed7d2/ofl/googlesansflex/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf" \
               "$FONT_DIR/GoogleSansFlex.ttf" || warn "Couldn't fetch it — Lumen will use your default font."
     fi
 fi
@@ -260,7 +287,7 @@ elif [ -e "$LINK" ]; then
     exit 1
 else
     say "Lumen lives in this folder; ~/.config/lumen will point to it."
-    ask "Create the link?" && run ln -s "$LUMEN_SRC" "$LINK"
+    if ask "Create the link?"; then run mkdir -p "$HOME/.config"; run ln -s "$LUMEN_SRC" "$LINK"; fi
 fi
 
 # ── 5. Theme ────────────────────────────────────────────────────────────────
