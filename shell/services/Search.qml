@@ -35,7 +35,7 @@ Singleton {
         { title: "Draw on the screen", glyph: "draw", keys: "draw on screen annotate ink pen marker highlight presentation scribble", fn: () => DrawState.open = true , delay: true },
         { title: "Circle to search", glyph: "gesture", keys: "circle to search lens look up what is this screen google lens ocr", fn: () => Lens.start() , delay: true },
         { title: "Talk to Halo", glyph: "mic", keys: "talk voice speak halo jarvis listen", fn: () => Halo.talk() },
-        { title: "Screenshot (region)", glyph: "screenshot_region", keys: "screenshot capture snip", cmd: [Theme.lumenRoot + "/scripts/screenshot.sh", "region"], delay: true },
+        { title: "Screenshot (region)", common: true, glyph: "screenshot_region", keys: "screenshot capture snip", cmd: [Theme.lumenRoot + "/scripts/screenshot.sh", "region"], delay: true },
         { title: "Translate text on screen", glyph: "translate", keys: "translate screen text ocr language foreign english meaning", fn: () => Lens.startTranslate() , delay: true },
         { title: "Share my theme", glyph: "palette", keys: "share theme export look accent wallpaper pack", cmd: ["sh", "-c", 'f=$("$0" theme-export) && notify-send -a Lumen "Theme saved" "$f — lumen sync theme-import <file> applies it"', Theme.lumenRoot + "/scripts/lumen-sync.sh"] },
         { title: "Export my setup", glyph: "ios_share", keys: "export setup backup settings move new computer lumen sync carry", cmd: ["sh", "-c", 'f=$("$0" export) && notify-send -a Lumen "Setup exported" "$f — lumen sync import <file> on the other computer"', Theme.lumenRoot + "/scripts/lumen-sync.sh"] },
@@ -122,7 +122,7 @@ Singleton {
         return !s || s.pages.length === 1 || s.label === pg.label ? pg.label + " settings" : s.label + " settings · " + pg.label;
     }
     readonly property var settingsActions: SettingsState.pages.map(pg => ({
-        title: settingsTitle(pg), setting: true, glyph: pg.icon, keys: "settings preferences " + pg.label + " " + pg.keys, fn: () => SettingsState.launch(pg.id) }))
+        title: settingsTitle(pg), label: pg.label, setting: true, glyph: pg.icon, keys: "settings preferences " + pg.label + " " + pg.keys, fn: () => SettingsState.launch(pg.id) }))
 
     // Workspace snapshots ("save radar", "restore radar")
     property var snapshots: []
@@ -474,53 +474,56 @@ Singleton {
                            glyph: Calc.money ? "currency_rupee" : "calculate", badge: "Copy",
                            run: () => Quickshell.execDetached(["wl-copy", Calc.result.replace(/^≈\s*/, "")]) });
 
-            // Apps, windows and actions are ranked as groups by their best match,
-            // so "mute mic" puts the action above a loosely matching app
-            const groups = [];
-            const apps = Apps.search(text);
-            const cut = (apps[0]?.score ?? 0) * 0.55;
-            const appRows = apps.filter(a => a.score >= cut).slice(0, 6).map(r => ({ kind: "app", group: "Applications", title: r.entry.name,
-                           subtitle: r.entry.genericName || r.entry.comment || "",
-                           icon: Apps.iconFor(r.entry), badge: "App", score: r.score, entry: r.entry,
-                           run: () => Apps.launch(r.entry) }));
-            if (appRows.length) groups.push({ best: apps[0].score, rows: appRows });
+            // Apps, windows, actions and settings are one list, best match first.
+            // No headings: the badge on each row says what it is. What you've
+            // chosen for these letters before moves up (Picks).
+            const found = [];
+            found.push(...Apps.search(text).slice(0, 12).map(r => ({ match: r.score, row: { kind: "app", title: r.entry.name,
+                           subtitle: [r.entry.genericName, r.entry.comment].find(x => x && x !== r.entry.name) ?? "",
+                           icon: Apps.iconFor(r.entry), badge: "App", entry: r.entry,
+                           run: () => Apps.launch(r.entry) } })));
 
             const wins = Hyprland.toplevels.values
                 .map(t => ({ t, s: Math.max(Fuzzy.score(text, t.title), Fuzzy.score(text, t.lastIpcObject?.class ?? "")) }))
                 .filter(x => x.s >= 600)
                 .sort((a, b) => b.s - a.s)
                 .slice(0, 3);
-            const winRows = wins.map(w => {
+            found.push(...wins.map(w => {
                 const cls = w.t.lastIpcObject?.class ?? "";
                 const entry = Apps.entryFor(cls);
-                return { kind: "window", group: "Windows", title: w.t.title || cls, address: w.t.lastIpcObject?.address ?? ("0x" + w.t.address),
+                return { match: w.s, row: { kind: "window", title: w.t.title || cls, address: w.t.lastIpcObject?.address ?? ("0x" + w.t.address),
                          subtitle: `${entry?.name ?? cls} · workspace ${w.t.workspace?.id ?? "?"}`,
                          icon: entry ? Apps.iconFor(entry) : "", glyph: "select_window", badge: "Window",
-                         run: () => Hypr.focusWindow(w.t.lastIpcObject?.address ?? ("0x" + w.t.address)) };
-            });
-            if (winRows.length) groups.push({ best: wins[0].s, rows: winRows });
+                         run: () => Hypr.focusWindow(w.t.lastIpcObject?.address ?? ("0x" + w.t.address)) } };
+            }));
 
             const acts = actions.concat(settingsActions)
                 .filter(a => !a.when || a.when())
-                .map(a => ({ a, s: Math.max(Fuzzy.score(text, a.title), 0.9 * Fuzzy.score(text, a.keys)) }))
-                .filter(x => x.s >= 600)
+                // (a hidden keyword counts less than a name you can see, and the
+                // word "settings" isn't what makes a settings page a match)
+                .map(a => {
+                    const name = a.setting ? Math.max(Fuzzy.score(text, a.label), Fuzzy.score(text, a.title.replace(/ settings\b/, "")) - 40) : Fuzzy.score(text, a.title), key = Fuzzy.score(text, a.keys);
+                    return { a, s: Math.max(name >= 600 ? name : 0, key >= 600 ? key * (a.setting ? 0.65 : 0.8) : 0) + (a.common && name >= 600 ? 60 : 0) + (name === 1000 ? 100 : 0) };
+                })
+                .filter(x => x.s > 0)
                 .sort((a, b) => b.s - a.s)
                 .slice(0, 5);
-            const actRows = acts.map(x => {
+            found.push(...acts.map(x => {
                 const st = x.a.state ? x.a.state() : null;
-                return { kind: "action", group: x.a.setting ? "Settings" : "Actions", title: x.a.title,
+                return { match: x.s, row: { kind: "action", title: x.a.title,
                          subtitle: x.a.destructive ? "Press Enter twice to confirm" : st === null ? "" : st ? "On — Enter turns it off" : "Off — Enter turns it on",
-                         glyph: x.a.glyph, badge: x.a.setting ? "Open" : st === null ? "Action" : st ? "On" : "Off", destructive: x.a.destructive ?? false,
+                         glyph: x.a.glyph, badge: x.a.setting ? "Settings" : st === null ? "Action" : st ? "On" : "Off", destructive: x.a.destructive ?? false,
                          on: st,
-                         run: () => x.a.fn ? (x.a.delay ? root.later(x.a.fn) : x.a.fn()) : root.exec(x.a.cmd, x.a.delay) };
-            });
-            // settings rows form their own group after actions
-            const actOnly = actRows.filter(r => r.group === "Actions"), setRows = actRows.filter(r => r.group === "Settings");
-            if (actOnly.length) groups.push({ best: acts.find(x => !x.a.setting).s * 1.05, rows: actOnly });
-            if (setRows.length) groups.push({ best: acts.find(x => x.a.setting).s, rows: setRows });
+                         run: () => x.a.fn ? (x.a.delay ? root.later(x.a.fn) : x.a.fn()) : root.exec(x.a.cmd, x.a.delay) } };
+            }));
 
-            groups.sort((a, b) => b.best - a.best);
-            for (const g of groups) out.push(...g.rows);
+            const best = Math.max(0, ...found.map(x => x.match));
+            let pages = 0;       // settings pages: two are enough
+            out.push(...found.map(x => ({ row: x.row, match: x.match, up: Picks.boost(x.row, text) }))
+                .filter(x => x.match >= best * 0.7 || x.up > 60)
+                .sort((a, b) => b.match + b.up - a.match - a.up)
+                .filter(x => x.row.badge !== "Settings" || ++pages <= 2)
+                .slice(0, 7).map(x => x.row));
         }
 
         // Just "=" (the calculator key): say what it can do instead of a web search
@@ -600,7 +603,7 @@ Singleton {
         }
         out.push(...chatHits);
         if (text !== "")
-            out.push({ kind: "web", group: "Web", title: `Search the web for “${text}”`, subtitle: "", glyph: "travel_explore", badge: "Web",
+            out.push({ kind: "web", title: `Search the web for “${text}”`, subtitle: "", glyph: "travel_explore", badge: "Web",
                        run: () => Quickshell.execDetached(["xdg-open", webSearchUrl.replace("%s", encodeURIComponent(text))]) });
         return out;
     }

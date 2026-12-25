@@ -39,8 +39,10 @@ GlassSurface {
         if (!r) return;
         if (r.destructive && armedIndex !== idx) { armedIndex = idx; disarm.restart(); return; }
         armedIndex = -1;
+        const typed = Overview.query;
         done();              // close first: a paste goes to the app underneath
         r.run(mode);
+        if (Overview.mode === "search") Picks.chose(r, typed);
     }
     function removeCurrent() {
         const r = Search.results[view.currentIndex];
