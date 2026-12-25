@@ -59,6 +59,12 @@ Singleton {
     }
 
     function label(node) { return node?.description || node?.nickname || node?.name || "Unknown"; }
+    function nextSink() {
+        if (sinks.length < 2) return;
+        const n = sinks[(sinks.findIndex(s => s.id === sink?.id) + 1) % sinks.length];
+        setSink(n);
+        return label(n);
+    }
     function setSink(node) { Pipewire.preferredDefaultAudioSink = node; }
 
     function setVolume(v) {

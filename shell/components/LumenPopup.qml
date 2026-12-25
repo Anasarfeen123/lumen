@@ -2,12 +2,14 @@
 // way: a frosted panel that settles 4 px and grows from 98.5 % while fading in,
 // and reverses on close. The popup window is larger than the panel by
 // `margin` on every side, so the soft shadow isn't clipped; only the panel
-// takes input. xdg-popup grab: it gets pointer + keyboard, and a click
-// outside closes it. Esc closes too.
+// takes input. Hyprland's focus grab gives it the keyboard, and a click outside
+// closes it; Esc closes too. (Not the xdg-popup grab: that is refused unless a
+// click came first, so a popup opened with a shortcut never appeared.)
 //
 //   anchor.rect.x/y: pass the PANEL's position minus `margin`.
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.theme
 import qs.services
 
@@ -27,10 +29,10 @@ PopupWindow {
     implicitHeight: contentHeight + margin * 2
     color: "transparent"
     visible: false
-    grabFocus: true
     mask: Region { item: pop.shown ? panel : null }
 
     function open() {
+        inner.at = null;
         SurfaceState.claim(pop);
         restoreOnClose = false;
         visible = true; shown = true;
@@ -49,6 +51,11 @@ PopupWindow {
         function onActiveChanged() { if (pop.shown && SurfaceState.active !== pop) pop.close(); }
     }
     Component.onDestruction: SurfaceState.release(pop)
+    HyprlandFocusGrab {
+        active: pop.visible && pop.shown
+        windows: [pop]
+        onCleared: pop.close()
+    }
     Connections {
         target: pop
         function onVisibleChanged() {
@@ -83,6 +90,30 @@ PopupWindow {
             focus: pop.shown
             enabled: pop.shown
             Keys.onEscapePressed: pop.close(true)
+            // ↑/↓ (or Tab) walk the rows, Enter presses the one you're on
+            property Item at: null
+            function rows(item, out) {
+                for (const c of [...item.children].sort((a, b) => a.y - b.y || a.x - b.x)) {
+                    if (!c.visible || !c.enabled) continue;
+                    if (c.menuTarget === true) out.push(c);
+                    rows(c, out);
+                }
+                return out;
+            }
+            function step(by) {
+                const l = rows(inner, []);
+                if (!l.length) return;
+                const k = l.indexOf(at);
+                at = l[k < 0 ? (by > 0 ? 0 : l.length - 1) : (k + by + l.length) % l.length];
+                at.forceActiveFocus(Qt.TabFocusReason);
+            }
+            function press() { if (at && at.activeFocus) at.click ? at.click() : at.clicked(null); }
+            Keys.onDownPressed: step(1)
+            Keys.onUpPressed: step(-1)
+            Keys.onTabPressed: step(1)
+            Keys.onBacktabPressed: step(-1)
+            Keys.onReturnPressed: press()
+            Keys.onSpacePressed: press()
         }
     }
 }

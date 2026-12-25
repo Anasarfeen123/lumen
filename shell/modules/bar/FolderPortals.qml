@@ -61,12 +61,15 @@ Item {
                 width: parent.width; height: Math.min(count, 7) * 44
                 model: DesktopTools.folderEntries
                 clip: true; spacing: Theme.space.s1
+                keyNavigationEnabled: false          // the popup walks the rows
                 delegate: Item {
                     id: file
                     required property var modelData
+                    required property int index
                     width: files.width; height: 40
                     ToolButton {
                         plain: true
+                        onActiveFocusChanged: if (activeFocus) files.positionViewAtIndex(file.index, ListView.Contain)
                         width: parent.width - add.width - Theme.space.s2; height: parent.height
                         Accessible.name: file.modelData.name
                         contentItem: Row {

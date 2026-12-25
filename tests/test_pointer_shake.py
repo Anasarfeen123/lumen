@@ -6,7 +6,7 @@ spec = importlib.util.spec_from_file_location("pg", Path(__file__).parent.parent
 pg = importlib.util.module_from_spec(spec); spec.loader.exec_module(pg)
 
 
-def play(path, hz=125, travel=350):
+def play(path, hz=125, travel=pg.MOUSE):
     """path(t) → (x, y) or None when it ends; returns the times it was called a shake."""
     ax, ay, hits, i = pg.Shake(travel), pg.Shake(travel), [], 0
     x0, y0 = path(0)
@@ -29,17 +29,24 @@ def swing(freq, size, seconds, vx=0, jitter=0, seed=1):
 
 
 class ShakeTest(unittest.TestCase):
-    def test_a_real_shake_is_found_within_a_second_and_a_half(self):
+    def test_a_real_shake_is_found_within_two_seconds(self):
         for freq in (3.5, 4.5, 6):
             hits = play(swing(freq, 900, 2, jitter=20))
-            self.assertTrue(hits and hits[0] < 1.5, (freq, hits))
+            self.assertTrue(hits and hits[0] < 1.8, (freq, hits))
 
     def test_up_and_down_counts_too(self):
         f = swing(4.5, 900, 2)
         self.assertTrue(play(lambda t: f(t) and f(t)[::-1]))
 
     def test_a_few_quick_swings_do_not(self):
-        self.assertEqual(play(swing(4.5, 900, 0.65)), [])
+        self.assertEqual(play(swing(4.5, 900, 0.8)), [])
+
+    def test_on_a_touchpad_a_small_rub_does_not(self):
+        # a 101 × 52 mm pad, 32 units per mm: two centimetres of finger isn't a shake, four is
+        need = pg.pad_travel(0, 0, 3252, 32)
+        self.assertEqual(play(swing(5, 20 * 32, 3), travel=need), [])
+        self.assertTrue(play(swing(5, 42 * 32, 3), travel=need))
+        self.assertLess(pg.pad_travel(1, 0, 1670, 32) * pg.SENS["firm"], 1670 * 0.8)      # still possible up and down
 
     def test_going_somewhere_does_not(self):
         self.assertEqual(play(swing(4.5, 900, 2, vx=4000)), [])

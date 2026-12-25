@@ -64,6 +64,8 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - Anything that looks like a password or token is masked, and password-manager copies are never stored.
   - <kbd>Enter</kbd> pastes into the app you were in, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> pastes as plain text, <kbd>Shift</kbd>+<kbd>Enter</kbd> opens a link, <kbd>Alt</kbd>+<kbd>Enter</kbd> copies only, <kbd>Alt</kbd>+<kbd>P</kbd> pins.
 - **Emoji** (<kbd>Super</kbd>+<kbd>.</kbd>).
+- **What apps offer:** `private window` or `librewolf private` runs an app's own actions; right-click an app for all of them.
+- **Time elsewhere:** `time in tokyo`, `nepal time` (worked out on this computer).
 - **Money in rupees:** the calculator understands ₹, rs, lakh and crore, converts other currencies to ₹ (`50 USD`), and shows Indian grouping (₹1,23,456.78) with a lakh/crore reading.
 
 ## Drop Zone
@@ -150,6 +152,7 @@ The assistant built into the desktop. It's off until you choose where answers co
   - Work (apps you allow still get through), Game (effects off, performance power mode), Sleep (quiet and warm light).
   Work and Sleep can run on a schedule, and <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>N</kbd> cycles through the modes.
 - **Evening:** after local sunset the accent warms a little, motion calms, and banners are briefer (Settings → Appearance → Adapt to the time of day).
+- **Soften bright windows** (Settings → Display, off by default): after sunset the screen turns down while it's mostly white.
 - **Night light** by hand, from sunset to sunrise (calculated on your machine), or at custom hours.
 - **Wallpaper by time of day:** dawn, day, dusk and night slots.
 - **Idle:** dim, lock, screen off and sleep, all adjustable. Sleep can be limited to battery only. A Lumen session running on another TTY never suspends the laptop.

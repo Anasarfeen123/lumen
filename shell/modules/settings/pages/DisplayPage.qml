@@ -174,6 +174,12 @@ Page {
             description: "Below the backlight's lowest. Resets when you log in again."
             LSlider { width: 260; icon: "dark_mode"; value: (100 - Brightness.extraDim) / 75; onMoved: v => Brightness.setExtraDim(100 - v * 75) }
         }
+        SetRow {
+            icon: "contrast"
+            title: "Soften bright windows"
+            description: "After sunset, turns the screen down while it's mostly white"
+            LSwitch { checked: Persist.data.softBright ?? false; onToggled: Persist.data.softBright = !checked }
+        }
     }
 
     Group {

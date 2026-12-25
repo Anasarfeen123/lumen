@@ -116,13 +116,13 @@ Page {
         SetRow {
             icon: "swipe_left"
             title: "Shake to find it"
-            description: "The pointer grows when you shake the mouse"
+            description: "Shake hard, about five times back and forth, and the pointer grows"
             Row {
                 spacing: Theme.space.s2
                 Segmented {
                     visible: Persist.data.pointerShake ?? true
                     width: 230
-                    options: [{ id: "gentle", label: "Gentle" }, { id: "normal", label: "Normal" }, { id: "firm", label: "Firm" }]
+                    options: [{ id: "gentle", label: "Easy" }, { id: "normal", label: "Normal" }, { id: "firm", label: "Hard" }]
                     current: Persist.data.pointerShakeSens ?? "normal"
                     onPicked: id => Persist.data.pointerShakeSens = id
                 }

@@ -23,6 +23,7 @@ lumen set corners square|soft|round
 lumen set border off|thin|normal
 lumen set anim_speed fast|normal|relaxed
 lumen set follow_mouse on|off
+lumen set swallow on|off                    # an app started from a terminal takes its place until it closes
 lumen set cursor Bibata-Modern-Classic|Bibata-Modern-Ice|Bibata-Modern-Amber|breeze_cursors
 lumen set cursor_size 24|28|32
 lumen set idle_lock 2|5|10|15|30|never     # minutes

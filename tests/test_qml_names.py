@@ -12,6 +12,31 @@ class QmlNames(unittest.TestCase):
             bad += [f"{f.name}: {n}" for n in names if re.match(r"on[A-Z]", n) and n[2].lower() + n[3:] in names]
         self.assertEqual(bad, [])
 
+    def test_every_called_function_exists(self):
+        """Halo.say called react() after it was removed: happy and worried cards were never spoken."""
+        shell = Path(__file__).parent.parent / "shell"
+        src = {f: f.read_text() for f in shell.rglob("*.qml")}
+        named = lambda s: set(re.findall(r"function\s+(\w+)\s*\(|signal\s+(\w+)|(?:const|let|var)\s+(\w+)\s*=|property\s+[\w<>.]+\s+(\w+)|[,{]\s*(\w+)\s*=\s*\(", s))
+        flat = lambda s: {n for t in named(s) for n in t if n}
+        types = {f.stem: flat(s) for f, s in src.items()}
+        # the language's own, and what Qt's and Quickshell's types bring
+        known = set("""if for while switch catch function return typeof parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent
+            escape unescape eval qsTr reload text setText writeAdapter restart start stop write search destroy respond abort clicked mapToItem mapFromItem
+            requestPaint getContext itemAt positionViewAtIndex positionViewAtEnd forceActiveFocus""".split())
+        bad = []
+        for f, s in src.items():
+            c = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+            c = re.sub(r"(?<=[=(,?&|!:\[ ])/(?![/*\s])(?:\[(?:\\.|[^\]\\\n])*\]|\\.|[^/\\\n\[])+/[gimsuy]*", "0", c)
+            c = re.sub(r"(?m)(^|\s)//.*$", "", c)
+            c = re.sub(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|`(?:[^`\\]|\\.)*`', '""', c)
+            have = flat(s) | known
+            for t in re.findall(r"\b([A-Z]\w+)\s*\{", c):
+                have |= types.get(t, set())
+            args = " ".join(re.findall(r"\(([^()]*)\)\s*(?:=>|\{|:)", c) + re.findall(r"(\w+)\s*=>", c))
+            have |= set(re.findall(r"\w+", args))
+            bad += [f"{f.relative_to(shell)}: {n}()" for n in re.findall(r"(?<![\w.$?])([a-z]\w*)\(", c) if n not in have]
+        self.assertEqual(sorted(set(bad)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

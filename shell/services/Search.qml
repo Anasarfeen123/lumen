@@ -31,6 +31,7 @@ Singleton {
         { title: "Suspend", glyph: "bedtime", keys: "sleep suspend", cmd: ["systemctl", "suspend"] },
         { title: "Log out", glyph: "logout", keys: "logout log out exit sign out", cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"], destructive: true },
         { title: "Restart", glyph: "restart_alt", keys: "restart reboot", cmd: ["systemctl", "reboot"], destructive: true },
+        { title: "Restart into BIOS settings", glyph: "memory", keys: "bios uefi firmware setup reboot restart boot order", cmd: ["systemctl", "reboot", "--firmware-setup"], destructive: true },
         { title: "Shut down", glyph: "power_settings_new", keys: "shutdown shut down power off poweroff", cmd: ["systemctl", "poweroff"], destructive: true },
         { title: "Draw on the screen", glyph: "draw", keys: "draw on screen annotate ink pen marker highlight presentation scribble", fn: () => DrawState.open = true , delay: true },
         { title: "Circle to search", glyph: "gesture", keys: "circle to search lens look up what is this screen google lens ocr", fn: () => Lens.start() , delay: true },
@@ -78,6 +79,9 @@ Singleton {
 
         // Live system actions — they run here, no terminal needed
         { title: "Mute microphone", glyph: "mic_off", keys: "mute mic microphone unmute", state: () => Audio.micMuted, fn: () => Audio.toggleMicMute() },
+        { title: "Next sound output", glyph: "speaker_group", keys: "switch sound output device speakers headphones next audio", when: () => Audio.sinks.length > 1, fn: () => Audio.nextSink() },
+        { title: "Close every window here", glyph: "tab_close", keys: "close all windows workspace clear everything", when: () => root.windowsHere().length > 1, destructive: true, fn: () => root.windowsHere().forEach(a => Hypr.closeWindow(a)) },
+        { title: "Empty the trash", glyph: "delete_sweep", keys: "empty trash bin wastebasket delete free space", cmd: ["gio", "trash", "--empty"], destructive: true },
         { title: "Mute sound", glyph: "volume_off", keys: "mute sound audio volume unmute speaker", state: () => Audio.muted, fn: () => Audio.toggleMute() },
         { title: "Wi-Fi", glyph: "wifi", keys: "wifi wi-fi wireless network internet on off", state: () => Network.wifiEnabled, fn: () => Network.setWifiEnabled(!Network.wifiEnabled) },
         { title: "Bluetooth", glyph: "bluetooth", keys: "bluetooth bt on off", state: () => Bluetooth.enabled, fn: () => Bluetooth.setEnabled(!Bluetooth.enabled) },
@@ -115,6 +119,10 @@ Singleton {
         { title: "Settings", glyph: "settings", keys: "settings preferences options configure lumen", fn: () => SettingsState.launch("") },
         { title: "Keyboard shortcuts", glyph: "keyboard", keys: "shortcuts keybinds cheatsheet keys help", fn: () => CheatsheetState.open = true },
     ]
+    function windowsHere() {
+        const id = Hyprland.focusedWorkspace?.id;
+        return Hyprland.toplevels.values.filter(t => t.workspace?.id === id).map(t => t.lastIpcObject?.address ?? ("0x" + t.address));
+    }
     // Settings pages as search results ("settings network", "bluetooth settings", "wifi")
     // "Sound settings"; a tab names its section too when they differ ("Halo settings · Models")
     function settingsTitle(pg) {
@@ -156,6 +164,8 @@ Singleton {
             if (/^(otp|2fa|code)\b/i.test(Overview.query.trim())) SearchMore.refreshOtp();
             const fq = /^f\s+(.+)$/i.exec(Overview.query.trim());
             if (fq) SearchMore.find(fq[1].trim());
+            const tq = root.timeQuery(Overview.query);
+            if (tq) SearchMore.findTimes(tq);
             const sq = /^s\s+(.+)$/i.exec(Overview.query.trim());
             if (sq) Study.find(sq[1].trim());
         }
@@ -173,6 +183,9 @@ Singleton {
             if (Overview.mode === "emoji") Emoji.ensure();
         }
     }
+
+    // "time in tokyo", "time tokyo", "tokyo time" → "tokyo"
+    function timeQuery(q) { const m = /^(?:what(?:'s| is) the )?time\s+(?:in\s+)?([a-z\u00c0-\u024f][a-z\u00c0-\u024f ]+)$/i.exec(q.trim()) ?? /^([a-z\u00c0-\u024f][a-z\u00c0-\u024f ]+?)\s+time$/i.exec(q.trim()); return m ? m[1].trim() : ""; }
 
     // after the launcher has faded away (things that capture the screen)
     property var laterFn: null
@@ -235,6 +248,7 @@ Singleton {
             const e = r.entry;
             a.push({ label: "Open", icon: "open_in_new", run: () => r.run() });
             a.push({ label: "Open on a new workspace", icon: "add_box", run: () => { Hypr.workspace("empty"); r.run(); } });
+            for (const act of [...(e?.actions ?? [])].slice(0, 5)) a.push({ label: act.name, icon: "chevron_right", run: () => Apps.launchAction(e, act) });
             if (e?.command?.length) a.push({ label: "Copy the command", icon: "terminal", run: copy(e.command.join(" ")) });
             break;
         }
@@ -450,6 +464,15 @@ Singleton {
                         run: () => Quickshell.execDetached(["kill", "-TERM", p.pid]) })));
                 }
             }
+            const tq = root.timeQuery(q);
+            if (tq && SearchMore.timesQuery === tq)
+                out.push(...SearchMore.times.map(t => {
+                    const d = new Date(t.time), h = t.hours, days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+                    const gap = Math.floor(Math.abs(h)) + (Math.abs(h) % 1 ? ":" + String(Math.round(Math.abs(h) % 1 * 60)).padStart(2, "0") : "") + " h " + (h > 0 ? "ahead" : "behind");
+                    const time = Qt.formatTime(d, Theme.timeFormatFull);
+                    return { kind: "calc", group: "Time", title: time, subtitle: t.place + (h === 0 ? " · same time as here" : " · " + (days ? (days > 0 ? "tomorrow, " : "yesterday, ") : "") + gap),
+                             glyph: "schedule", badge: "Copy", run: () => Quickshell.execDetached(["wl-copy", time]) };
+                }));
             if (out.length) return out;
         }
         // Timers: "timer 5m", "25 min timer", "t 90s", "stopwatch"
@@ -482,6 +505,8 @@ Singleton {
                            subtitle: [r.entry.genericName, r.entry.comment].find(x => x && x !== r.entry.name) ?? "",
                            icon: Apps.iconFor(r.entry), badge: "App", entry: r.entry,
                            run: () => Apps.launch(r.entry) } })));
+            found.push(...Apps.searchActions(text).map(r => ({ match: r.score, row: { kind: "action", title: r.action.name, subtitle: r.entry.name,
+                           icon: Apps.iconFor(r.entry), badge: "App", run: () => Apps.launchAction(r.entry, r.action) } })));
 
             const wins = Hyprland.toplevels.values
                 .map(t => ({ t, s: Math.max(Fuzzy.score(text, t.title), Fuzzy.score(text, t.lastIpcObject?.class ?? "")) }))

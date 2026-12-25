@@ -127,8 +127,8 @@ HoverTarget {
                         height: 44
                         radius: Theme.radius.sm
                         onClicked: mouse => {
-                            if (mouse.button === Qt.MiddleButton) { modelData.secondaryActivate(); return; }
-                            if (mouse.button === Qt.RightButton || modelData.onlyMenu) {
+                            if (mouse?.button === Qt.MiddleButton) { modelData.secondaryActivate(); return; }
+                            if (mouse?.button === Qt.RightButton || modelData.onlyMenu) {
                                 if (modelData.hasMenu) drawer.menuFor(modelData);
                                 return;
                             }
@@ -167,16 +167,6 @@ HoverTarget {
                     }
                 }
 
-                LText {
-                    width: body.width
-                    leftPadding: Theme.space.s2
-                    topPadding: Theme.space.s2
-                    bottomPadding: Theme.space.s1
-                    wrapMode: Text.Wrap
-                    role: "caption"
-                    color: Theme.textMuted
-                    text: "Click to open · › or right-click for the app's menu"
-                }
             }
 
             // ── An app's menu ──

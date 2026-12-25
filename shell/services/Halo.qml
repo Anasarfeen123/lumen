@@ -84,7 +84,6 @@ Singleton {
                 card.actions = (card.actions ?? []).concat([{ label: "Ask the AI instead", icon: "auto_awesome", forceAi: true, run: () => Ai.send("ai: " + q) }]);
             }
             Ai.note(card);
-            if (card.tone === "happy") react("happy", 2600);
             if (card.speak !== false && Voice.wanted) Voice.say(card.speak ?? [card.title, card.text].filter(x => x).join(". "));
             return;
         }
@@ -100,8 +99,6 @@ Singleton {
         log = log.filter(c => c.key !== card.key).concat([card]).slice(-20);
         Island.push({ kind: "halo", key: "halo:" + (card.key ?? "say"), priority: level === "urgent" ? Island.priority.notification : Island.priority.system,
                       duration: card.duration ?? 9000, queueable: true, force: true, data: card });
-        if (card.tone === "happy") react("happy", 2600);
-        else if (card.tone === "concerned") react("concerned", 2600);
         if (card.speak !== false) Voice.say(card.speak ?? [card.title, card.text].filter(x => x).join(". "));
     }
     function forget(key) { log = log.filter(c => c.key !== key); held = held.filter(c => c.key !== key); }

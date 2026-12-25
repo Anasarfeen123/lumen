@@ -70,6 +70,12 @@ Page {
             description: "Windows take focus when the pointer moves over them"
             LSwitch { checked: (prefs.follow_mouse ?? "on") === "on"; onToggled: set("follow_mouse", checked ? "off" : "on") }
         }
+        SetRow {
+            icon: "terminal"
+            title: "Apps replace their terminal"
+            description: "An app you start from a terminal takes its place until you close it"
+            LSwitch { checked: (prefs.swallow ?? "off") === "on"; onToggled: set("swallow", checked ? "off" : "on") }
+        }
     }
 
     // ── Workspace snapshots (scripts/snapshot.sh) ──

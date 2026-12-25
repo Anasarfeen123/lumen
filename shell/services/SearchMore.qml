@@ -6,6 +6,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.theme
 
 Singleton {
     id: root
@@ -20,6 +21,15 @@ Singleton {
     Process {
         id: findProc
         stdout: StdioCollector { onStreamFinished: root.found = text.split("\n").filter(l => l).map(p => ({ name: p.replace(/\/$/, "").replace(/^.*\//, ""), path: p.replace(/\/$/, ""), dir: p.endsWith("/") })) }
+    }
+    // "time in <place>" (scripts/world-time.py; on this computer)
+    property var times: []              // [{ place, time, hours }]
+    property string timesQuery: ""
+    function findTimes(q) { timesQuery = q; times = []; timesSoon.restart(); }
+    Timer { id: timesSoon; interval: 120; onTriggered: { timesProc.running = false; timesProc.command = [Theme.lumenRoot + "/scripts/world-time.py", root.timesQuery]; timesProc.running = true; } }
+    Process {
+        id: timesProc
+        stdout: StdioCollector { onStreamFinished: { try { root.times = JSON.parse(text); } catch (e) { root.times = []; } } }
     }
     property var otp: []                // [{ name, code, left }] — "otp" / "2fa" (scripts/otp.py)
     function refreshOtp() { if (!otpProc.running) otpProc.running = true; }

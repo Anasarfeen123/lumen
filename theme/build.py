@@ -240,7 +240,7 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
         "window": window,
         "motion": motion,
         "prefs": {k: state.get(k, d) for k, d in (("gaps", "normal"), ("corners", "soft"), ("border", "normal"),
-                                                  ("anim_speed", "normal"), ("follow_mouse", "on"),
+                                                  ("anim_speed", "normal"), ("follow_mouse", "on"), ("swallow", "off"),
                                                   ("cursor", "Bibata-Modern-Classic"), ("cursor_size", "24"),
                                                   ("pointer_hide", "5"), ("pointer_hide_typing", "on"),
                                                   ("accent_style", "adaptive"), ("accent_intensity", "100"),
@@ -362,7 +362,7 @@ def emit_hypr_lua(t: dict) -> str:
         "shadow": f"rgba(000000{alpha_hex(t['shadow']['alpha'])})",
         "radius_window": r["md"], "squircle": r["squircle"],
         "border_size": w["border"], "gaps_in": w["gaps_in"], "gaps_out": w["gaps_out"],
-        "follow_mouse": w["follow_mouse"],
+        "follow_mouse": w["follow_mouse"], "swallow": t["prefs"].get("swallow", "off") == "on",
         "cursor": t["cursor"]["theme"], "cursor_size": t["cursor"]["size"],
         # hide the pointer after n idle seconds (0: never) / while typing
         "pointer_hide": int(t["prefs"].get("pointer_hide", "5")) if str(t["prefs"].get("pointer_hide", "5")).isdigit() else 0,

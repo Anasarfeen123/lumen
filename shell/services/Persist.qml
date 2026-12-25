@@ -41,6 +41,8 @@ Singleton {
             id: adapter
             property bool nightLight: false
             property int nightLightTemp: 4500
+            property bool softBright: false       // after sunset: turn the screen down for mostly white windows
+            property real softBrightFrom: -1      // … the level to go back to
             property var nightLightExcept: ["gimp", "krita", "inkscape", "darktable", "rawtherapee", "figma", "blender", "photoshop", "affinity", "digikam", "kdenlive", "davinci", "resolve"]
             // Bar & island (Lumen Settings → Bar & Island)
             property bool islandDate: true

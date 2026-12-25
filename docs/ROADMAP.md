@@ -202,8 +202,8 @@ Before building one, grep the repo: a quick keyword scan suggested these are mis
 it's rough (Settings already has Display and Windows pages, for example).
 
 ### Desktop and screen
-- [ ] **Anti-flashbang** (ii): dim a window that suddenly goes bright white while the screen
-      is dark (a white page at night, a light-mode app opening).
+- [x] **Anti-flashbang** (ii): Settings → Display → Soften bright windows (off by default): after sunset the backlight
+      goes down while the screen is mostly white, and comes back after.
 - [x] **Screen translation**: "Translate text on screen" in search — circle it and it's translated
       as soon as it's read (circle to search's Translate, started for you).
 - [x] **Rounded screen corners** (Settings → Bar & Island), click-through. Was: **Screen border / rounded screen corners** (Caelestia): an optional thin frame that

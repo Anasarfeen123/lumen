@@ -7,6 +7,7 @@ QQC.AbstractButton {
     id: root
     property string glyph: ""
     property string label: ""
+    readonly property bool menuTarget: true     // reachable with the arrow keys in a LumenPopup
     property bool primary: false
     property bool plain: false          // a list row: no fill until you point at it
     property bool flat: false           // no box at rest (in the bar): a round hover, like the bar's other controls

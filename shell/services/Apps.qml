@@ -125,6 +125,24 @@ Singleton {
             entry.execute();
     }
 
+    // What an app offers besides opening ("New private window"): launched like the app
+    function launchAction(entry, action) {
+        if (action.command?.length) Quickshell.execDetached({ command: action.command, workingDirectory: entry.workingDirectory || Quickshell.env("HOME"), environment: appEnv });
+        else action.execute();
+    }
+    // every word must be in "app action", and at least one in the action's own name
+    function searchActions(q) {
+        const words = q.toLowerCase().split(/\s+/).filter(w => w);
+        if (!words.length || q.trim().length < 4) return [];
+        const out = [];
+        for (const a of list) for (const act of a.actions ?? []) {
+            const name = act.name.toLowerCase(), starts = (t, w) => t.split(/[\s\-_.()&,]+/).some(x => x.startsWith(w));
+            if (!words.every(w => starts(name, w) || starts(a.name.toLowerCase(), w)) || !words.some(w => starts(name, w) && !starts(a.name.toLowerCase(), w))) continue;
+            out.push({ entry: a, action: act, score: 700 + 60 * words.length + Math.log(1 + frecency(a.id)) * 60 });
+        }
+        return out.sort((x, y) => y.score - x.score).slice(0, 4);
+    }
+
     // Lumen's Qt/KDE app theming (hypr/environment.lua sets the same for apps
     // Hyprland starts). Passed explicitly so apps launched here get it even if
     // this shell was started before the theming existed.

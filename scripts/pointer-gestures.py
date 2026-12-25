@@ -22,16 +22,18 @@ FMT = "llHHi"
 SIZE = struct.calcsize(FMT)
 # A shake is deliberate, and unlike ordinary quick movement it goes nowhere:
 #   SWINGS there-and-back swings in WINDOW s, each within GAP s of the last,
-#   each a real one (`travel`: about a centimetre on a ~1000 DPI mouse),
+#   each a real one (`travel`: about 3 cm of finger on a touchpad, 1.5 cm of a
+#   ~1000 DPI mouse),
 #   all about as long (the shortest at least EVEN of the longest),
 #   along one line (the other axis moves at most ACROSS as much: no circles),
 #   ending near where it began (within DRIFT of the longest swing).
 # Not within CLICK s of a button, nor again within COOLDOWN s.
-SWINGS, WINDOW, GAP, COOLDOWN = 7, 1.3, 0.25, 2.0
+SWINGS, WINDOW, GAP, COOLDOWN = 9, 1.7, 0.25, 2.0
+PAD_MM, MOUSE = (32, 24), 600           # travel: touchpad across / up and down; mouse counts
 EVEN, ACROSS, DRIFT, CLICK = 0.45, 0.5, 1.2, 0.6
 BTN_TOOL_DOUBLETAP, BTN_TOOL_TRIPLETAP, BTN_TOOL_QUADTAP, BTN_TOOL_QUINTTAP = 0x14d, 0x14e, 0x14f, 0x148
 # Settings → Mouse → Shake to find it: how hard you have to shake (travel ×)
-SENS = {"gentle": 0.6, "normal": 1.0, "firm": 1.6}
+SENS = {"gentle": 0.6, "normal": 1.0, "firm": 1.35}
 
 
 def devices():
@@ -47,15 +49,24 @@ def devices():
     return out
 
 
-def abs_width(fd):
+def pad_travel(axis, lo, hi, per_mm):
+    """how far a swing must go on a touchpad, in its own units"""
+    size = max(1, hi - lo)
+    # real millimetres when the pad knows them, but never more than half of it
+    return min(PAD_MM[axis] * per_mm, size * 0.5) if per_mm > 0 else size * 0.32
+
+
+def travel(fd, axis, touchpad):
+    if not touchpad:
+        return MOUSE
     import fcntl
     buf = bytearray(24)
     try:
-        fcntl.ioctl(fd, 0x80184540 + ABS_X, buf)
-        _, lo, hi = struct.unpack("iii", bytes(buf[:12]))
-        return max(1, hi - lo)
+        fcntl.ioctl(fd, 0x80184540 + (ABS_X, ABS_Y)[axis], buf)
+        _, lo, hi, _, _, per_mm = struct.unpack("6i", bytes(buf))
     except OSError:
-        return 1000
+        lo, hi, per_mm = 0, 1000, 0
+    return pad_travel(axis, lo, hi, per_mm)
 
 
 class Shake:
@@ -106,9 +117,7 @@ def run(sens=1.0):
                 fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
             except OSError:
                 continue
-            # mice: counts (DPI-dependent); touchpads: 12 % of the pad
-            travel = (abs_width(fd) * 0.12 if tp else 350) * sens
-            fds[fd] = (path, (Shake(travel), Shake(travel)), tp, {"x": None, "y": None, "touch": False, "held": 0, "multi": 0, "click": -1e9})
+            fds[fd] = (path, tuple(Shake(travel(fd, a, tp) * sens) for a in (0, 1)), tp, {"x": None, "y": None, "touch": False, "held": 0, "multi": 0, "click": -1e9})
 
     rescan()
     if not fds:

@@ -9,6 +9,7 @@ MouseArea {
     property bool highlighted: false
     property bool hoverFeedback: true   // false: the item draws its own selection (no second highlight under a resting pointer)
     property color hoverColor: Theme.surfaceHover
+    readonly property bool menuTarget: true     // LumenPopup moves between these with the arrow keys
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -16,8 +17,8 @@ MouseArea {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        color: root.hoverColor
-        opacity: root.pressed ? 1 : ((root.containsMouse && root.hoverFeedback) || root.highlighted) ? 0.7 : 0
+        color: root.activeFocus ? Theme.withAlpha(Theme.text, 0.12) : root.hoverColor      // clear in Light too
+        opacity: root.pressed ? 1 : ((root.containsMouse && root.hoverFeedback) || root.highlighted || root.activeFocus) ? 0.7 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
     }
 }

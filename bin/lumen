@@ -139,7 +139,7 @@ case ${1:-} in
         case "${2:-}=${3:-}" in
             gaps=compact|gaps=normal|gaps=roomy|corners=square|corners=soft|corners=round|\
             border=off|border=thin|border=normal|\
-            follow_mouse=on|follow_mouse=off)
+            follow_mouse=on|follow_mouse=off|swallow=on|swallow=off)
                 set_state "$2" "$3"; reload ;;
             anim_speed=fast|anim_speed=normal|anim_speed=relaxed)
                 # the preset replaces an exact motion_scale set earlier

@@ -76,6 +76,9 @@ hl.config({
         on_focus_under_fullscreen = 2,
         allow_session_lock_restore = true,
         initial_workspace_tracking = 0,
+        -- Settings → Windows: an app started from a terminal takes its place until it closes
+        enable_swallow = LM.swallow or false,
+        swallow_regex = "^(kitty|foot|Alacritty|org.wezfurlong.wezterm|com.mitchellh.ghostty)$",
     },
     cursor = {
         -- Settings → Appearance → Pointer: hide it after a few idle seconds / while typing
