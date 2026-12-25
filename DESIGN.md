@@ -395,9 +395,11 @@ and Hyprland's layer blur frosts the desktop behind it.
    ╰──────────╯ ╰──────────╯ ╰──────────╯
 ```
 
-Typing swaps the grid for a result panel with at most 8 rows. Results come in this order:
-calculator (qalc: units, %, functions), apps (fuzzy + frecency, weak matches dropped), open windows,
-actions (lock, suspend, log out, restart, shut down, capture, theme, accent), then web search.
+Typing swaps the grid for a result panel: a sum's answer first (qalc: units, %, functions), then **one
+ranked list** of apps, open windows, actions and settings (7 rows at most, two settings pages at most),
+recent files, and web search last. There are no headings in that list: each row's badge says what it is.
+What you pick is remembered with what you had typed (`services/Picks.qml`), so it comes up first next time;
+an exact name keeps the top until you've overruled it twice. A visible name counts more than a hidden keyword.
 Prefixes: `>` runs a command, `?` is web search only. Destructive actions need Enter twice within 3 s.
 
 | Key | Action |
@@ -565,6 +567,10 @@ are one object.
 
 ---
 
+**Reading files in the background.** A watched file that another program rewrites every second must not start
+work every second: throttle it (`AiUsage`: one scan a minute), and never read a whole history for something
+only one page shows.
+
 ## 13. ii parity map
 
 What makes illogical-impulse feel good, and where each feature lives in Lumen. The *capability*
@@ -584,7 +590,7 @@ is kept; the *presentation* follows this document.
 | Cheatsheet | ✓ Keyboard & gestures sheet generated from keybinds.conf by build.py (sections, readable names, 1…0 and arrow rows folded); type to filter | 8 | Super+/ |
 | Wallpaper selector | ✓ Frosted picker: categories (~/Pictures/Wallpapers sub-folders, Plasma packages, system), cached thumbnails, keyboard nav, Shuffle, **Match accent** (OKLCH hue of the wallpaper's most vivid colour, kept clear of state hues). The shell draws and cross-fades the wallpaper | 8 | Ctrl+Super+T · Ctrl+Super+Alt+T random |
 | Screen corners / region tools | Screenshot/record/OCR region selector | 8 | Super+Shift+S/R/T |
-| Lock screen | Quickshell ext-session-lock ✓: hero clock, frosted widget cards (media · battery ring · calendar · notification count, never content), avatar + password pill, **Face ID** (Gaze; ring around the avatar), **macOS-style transitions** (desktop snapshot blurs into the lock; on unlock it sharpens back before the lock releases). hyprlock remains the no-shell fallback | 8 | Super+L |
+| Lock screen | Quickshell ext-session-lock ✓: hero clock, one column of what is live (music · running timer · class · how much is waiting, never content; nothing that repeats the date or the corner), avatar + password pill, **Face ID** (Gaze; ring around the avatar), **macOS-style transitions** (desktop snapshot blurs into the lock; on unlock it sharpens back before the lock releases). hyprlock remains the no-shell fallback | 8 | Super+L |
 | Material You everything | **Not copied.** A stable palette, with an optional wallpaper *hue* (§2.4) | — | — |
 
 ## 14. Terminal & prompt (Lumen sessions only)
@@ -608,6 +614,12 @@ pid file). Eleven sections in the sidebar; related pages are tabs under the sect
 tab, it never adds a sidebar entry without a reason. Rules: a row's title says what it is, and a description is
 there only when the title can't (one line); no rows that only explain; sliders are neutral, the accent marks
 what is on or selected.
+
+**The other windows follow it.** Notes and AmazeCC have the same sidebar (`NavRow`), title and tabs
+(`SectionTabs`). AmazeCC has six sections; its pages are tabs, their buttons sit beside the tabs, and text
+stops at 1120 px. Parts of a page are set apart by space (`Card` draws no box); a box means it can be pressed.
+More than two or three filters are dropdowns on one row, and there are none when there's nothing to filter. An empty state is one
+sentence, not a grid of empty rings. Actions on a note beyond pinning are in one menu.
 
 The settings app is a *client*: it never creates the notification server (`LUMEN_SETTINGS_APP=1`). It mirrors
 state files and sends changes to this session's shell through `bin/lumen-shell-ipc`, which picks the shell

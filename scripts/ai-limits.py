@@ -20,7 +20,26 @@ def ms(iso):
     return int(datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp() * 1000)
 
 
+def claude_known():
+    """What ai-usage.py found in the last few minutes, if it ran: ccusage reads
+    your whole Claude history, so it isn't asked the same thing twice."""
+    state = os.path.join(os.environ.get("XDG_STATE_HOME") or HOME + "/.local/state", "lumen/ai-usage.json")
+    try:
+        with open(state) as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    now = time.time() * 1000
+    if now - d.get("updated", 0) > 10 * 60000:
+        return None
+    w = next((w for w in d.get("windows", []) if w.get("provider") == "Claude Code" and w.get("windowMinutes") == 300 and w.get("resetAt", 0) > now), None)
+    return {"active": True, "start": int(w["resetAt"]) - 5 * 3600000, "reset": int(w["resetAt"])} if w else {"active": False}
+
+
 def claude():
+    known = claude_known()
+    if known:
+        return known
     if not os.access(CCUSAGE, os.X_OK) or not os.path.isdir(HOME + "/.claude/projects"):
         return None
     try:

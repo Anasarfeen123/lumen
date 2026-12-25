@@ -22,3 +22,9 @@ class UsageTest(unittest.TestCase):
  def test_private_write(self):
   with tempfile.TemporaryDirectory() as folder:
    p=Path(folder)/'state.json';usage.write(p,{'x':1});self.assertEqual(p.stat().st_mode&0o777,0o600)
+ def test_ccusage_only_when_it_is_the_only_source(self):
+  with tempfile.TemporaryDirectory() as folder:
+   now=int(time.time()*1000);log=Path(folder)/'a.jsonl';log.write_text('{}')
+   live={'windows':[{'windowMinutes':300,'resetAt':now+60000}]};over={'windows':[{'windowMinutes':300,'resetAt':now-60000}]}
+   self.assertFalse(usage.blocks_due({},live,now,folder));self.assertTrue(usage.blocks_due({},over,now,folder));self.assertTrue(usage.blocks_due({},{},now,folder))
+   self.assertFalse(usage.blocks_due({'blocksUpdated':now-60000},over,now,folder));self.assertFalse(usage.blocks_due({'blocksUpdated':now+5000},{},now+20*60000,folder))

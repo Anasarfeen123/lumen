@@ -47,14 +47,18 @@ Singleton {
         onFileChanged: if (root.enabled && !claudeChanged.running) claudeChanged.start()
     }
     // Claude's status line rewrites that file every second or two while it works.
-    // A scan reads megabytes of logs, so at most one a minute (it used to follow
-    // every write: hundreds of gigabytes a day).
+    // A scan reads megabytes of logs, so at most one a minute.
     Timer { id: claudeChanged; interval: root.scannedAt ? 60000 : 1000; onTriggered: root.refresh() }
     property real scannedAt: 0
-    function refresh() { if (!scan.running) { error = ""; scannedAt = Date.now(); scan.running = true; } }
+    // reports: the day's and week's totals too (reads your whole history: the page asks, nothing else)
+    function refresh(reports) {
+        if (scan.running) return;
+        error = ""; scannedAt = Date.now();
+        scan.command = ["python3", helper, "snapshot"].concat(reports ? ["--reports"] : []);
+        scan.running = true;
+    }
     Process {
         id: scan
-        command: ["python3", root.helper, "snapshot"]
         stdout: StdioCollector {
             onStreamFinished: {
                 // (the data itself arrives through the file it writes)

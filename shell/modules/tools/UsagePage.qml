@@ -19,12 +19,12 @@ Flickable {
     }
     contentHeight: content.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
     SystemClock { id: clock; precision: SystemClock.Minutes }
-    Component.onCompleted: AiUsage.refresh()
+    Component.onCompleted: AiUsage.refresh(true)
     Column {
         id: content; width: parent.width; spacing: Theme.space.s4
         Flow {
             width: parent.width; spacing: Theme.space.s2
-            ToolButton { label: AiUsage.busy ? "Refreshing…" : "Refresh"; glyph: "sync"; enabled: !AiUsage.busy; onClicked: AiUsage.refresh() }
+            ToolButton { label: AiUsage.busy ? "Refreshing…" : "Refresh"; glyph: "sync"; enabled: !AiUsage.busy; onClicked: AiUsage.refresh(true) }
             ToolButton { label: AiUsage.prefs.reminders ? "Reset reminders on" : "Reset reminders off"; glyph: "notifications"; primary: AiUsage.prefs.reminders; onClicked: AiUsage.prefs.reminders = !AiUsage.prefs.reminders }
             ToolButton { label: AiUsage.prefs.leadMinutes + " min before"; glyph: "timer"; onClicked: AiUsage.prefs.leadMinutes = AiUsage.prefs.leadMinutes === 5 ? 15 : AiUsage.prefs.leadMinutes === 15 ? 30 : 5 }
         }
