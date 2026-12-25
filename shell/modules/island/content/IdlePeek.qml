@@ -1,4 +1,5 @@
-// idle + hover — date and time; battery estimate when unplugged.
+// idle + hover — the date, the weather, battery time when unplugged, and
+// what's next (your class, an exam, else the next thing today).
 import QtQuick
 import Quickshell
 import qs.theme
@@ -29,13 +30,25 @@ Item {
             LText { visible: text !== ""; role: "body"; color: Theme.textMuted; text: Island.glance?.detail ?? ""; width: Math.min(implicitWidth, 200); elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter }
             LText { role: "body"; color: Theme.textMuted; text: "·"; anchors.verticalCenter: parent.verticalCenter }
         }
-                LText { id: dateT; role: "body"; color: Theme.textSecondary; text: Qt.formatDateTime(clock.date, "ddd d MMM") }
         LText { id: timeT; role: "bodyStrong"; text: Qt.formatDateTime(clock.date, Theme.timeFormatFull) }
+        LText { id: dateT; role: "body"; color: Theme.textSecondary; text: Qt.formatDateTime(clock.date, "ddd d MMM") }
+        LText { visible: Weather.ready; role: "body"; color: Theme.textMuted; text: Weather.ready ? "· " + Math.round(Weather.now.temp) + "°" : "" }
         LText {
             visible: Battery.available && !Battery.pluggedIn && text !== ""
             role: "body"
             color: Theme.textMuted
             text: Battery.formatDuration(Battery.timeToEmpty) ? "· " + Battery.formatDuration(Battery.timeToEmpty) + " left" : ""
+        }
+        // The next event today, unless a class comes first
+        Row {
+            readonly property var ev: (Planner.upcoming ?? []).find(e => !e.allDay && e.when > clock.date.getTime() && e.when - clock.date.getTime() < 12 * 3600000) ?? null
+            visible: ev !== null && Island.glance === null && !(Amazecc.cfg.enabled && Amazecc.cfg.islandNext && (Amazecc.current ?? Amazecc.next))
+            spacing: 5
+            LText { role: "body"; color: Theme.textMuted; text: "·"; anchors.verticalCenter: parent.verticalCenter }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "body"; color: Theme.textSecondary; textFormat: Text.PlainText
+                    width: Math.min(implicitWidth, 150); elide: Text.ElideRight; text: parent.ev?.title ?? "" }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "body"; color: Theme.textMuted
+                    text: parent.ev ? Qt.formatTime(new Date(parent.ev.when), Theme.timeFormatFull) : "" }
         }
         // An exam within the week (AmazeCC)
         Row {

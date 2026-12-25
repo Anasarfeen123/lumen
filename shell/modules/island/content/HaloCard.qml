@@ -20,19 +20,20 @@ Item {
                                                          { label: "Cancel", icon: "close", run: () => Voice.cancel() }]
                                      : Ai.busy ? [{ label: "Stop", icon: "stop", run: () => { Ai.stop(); Halo.session = false; } },
                                                   { label: "Open in Halo", icon: "open_in_full", run: () => Ai.show() }] : []
-    readonly property string title: !live ? (info.title ?? "")
+    readonly property string heading: !live ? (info.title ?? "")
         : Voice.listening ? (Voice.heardSpeech ? "Listening…" : "Listening — go ahead")
         : Voice.transcribing ? "Got it…"
         : Halo.heard ? "“" + Halo.heard + "”" : Halo.name
-    readonly property string body: !live ? (info.text ?? "")
+    readonly property string words: !live ? (info.text ?? "")
         : Voice.listening ? "I'll stop when you pause."
         : Ai.busy ? (Ai.streamText ? tail(Voice.speakable(Ai.streamText) || Ai.streamText) : (Ai.slow ? "Still thinking — the first answer takes a moment…" : "Thinking…"))
         : ""
     function tail(t) { return t.length > 260 ? "…" + t.slice(-260) : t; }
     readonly property color tone: info.tone === "concerned" ? Theme.warning : Theme.accent
 
-    implicitWidth: Theme.island.expandedWidth - 2 * Theme.space.s4
-    implicitHeight: Math.max(orbBox.height, col.implicitHeight) + (life.visible ? 8 : 0)
+    readonly property bool fits: !live
+    implicitWidth: tile.width + Theme.space.s3 + Math.max(mTitle.implicitWidth + 2 + (pic.shown ? 28 : 0), mBody.implicitWidth + 2, acts.visible ? actsRow.wide : 0)
+    implicitHeight: Math.max(tile.height, col.implicitHeight)
 
     // Clicking the card (not a button): an answer opens in Halo
     TapHandler { enabled: !!root.info.answer; onTapped: { Island.dismiss(); Ai.show(); } }
@@ -43,46 +44,21 @@ Item {
     NumberAnimation { id: arriveAnim; target: root; property: "arrive"; to: 1; duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized }
     Component.onCompleted: if (!root.live && !Theme.reducedMotion) { arrive = 0; arriveAnim.restart(); }
 
-    // How long the card stays: a hairline that runs down, and waits while you hover
-    Rectangle {
-        id: life
-        visible: !root.live
-        anchors { left: col.left; right: col.right; bottom: parent.bottom }
-        height: 2; radius: 1
-        color: Theme.withAlpha(Theme.text, 0.07)
-        Rectangle {
-            id: lifeFill
-            height: parent.height; radius: 1
-            color: Theme.withAlpha(root.tone, 0.55)
-            width: parent.width
-        }
-        NumberAnimation {
-            id: lifeAnim
-            target: lifeFill; property: "width"; from: life.width; to: 0
-            duration: root.info.duration ?? 9000
-            paused: running && (Island.pointerInside || Island.pinned)
-        }
-        function restart() { lifeFill.width = life.width; lifeAnim.restart(); }
-        Component.onCompleted: Qt.callLater(restart)
-        Connections { target: root; function onInfoChanged() { Qt.callLater(life.restart); } }
-        Connections { target: Island; function onPointerInsideChanged() { if (!Island.pointerInside && !Island.pinned) life.restart(); } }
-    }
+    Measure { id: mTitle; role: "heading"; of: root.heading }
+    Measure { id: mBody; role: "body"; of: root.words }
 
-    Item {
-        id: orbBox
-        width: 48; height: 48
-        Rectangle {
-            anchors.centerIn: parent
-            width: 44; height: 44; radius: Theme.radius.md
-            color: Theme.withAlpha(root.tone, 0.14); border.width: 1; border.color: Theme.withAlpha(root.tone, 0.3)
-            LIcon { anchors.centerIn: parent; icon: (Voice.listening && root.live ? "mic" : root.info.icon ?? "auto_awesome"); size: 22; fill: 1; color: root.tone }
-        }
+    Rectangle {
+        id: tile
+        width: 40; height: 40; radius: Theme.radius.sm
+        color: root.info.tone === "concerned" ? Theme.withAlpha(root.tone, 0.14) : Theme.withAlpha(Theme.text, 0.06)
+        LIcon { anchors.centerIn: parent; icon: Voice.listening && root.live ? "mic" : root.info.icon ?? "auto_awesome"; size: 22; fill: 1
+                color: root.live || root.info.tone === "concerned" ? root.tone : Theme.text }
     }
 
     Column {
         id: col
-        anchors { left: orbBox.right; leftMargin: Theme.space.s3; right: parent.right; top: parent.top; topMargin: Math.max(0, (orbBox.height - implicitHeight) / 2) }
-        spacing: 3
+        anchors { left: tile.right; leftMargin: Theme.space.s3; right: parent.right; top: parent.top; topMargin: Math.max(0, (tile.height - implicitHeight) / 2) }
+        spacing: 2
         opacity: root.arrive
         transform: Translate { y: (1 - root.arrive) * 6 }
         Row {
@@ -97,51 +73,38 @@ Item {
                 Image { id: picImg; anchors.fill: parent; source: root.live ? "" : (root.info.image ?? ""); sourceSize: Qt.size(44, 44); fillMode: Image.PreserveAspectCrop; asynchronous: true }
             }
             LText {
-                width: parent.width - (x > 0 ? 28 : 0)
-                role: "bodyStrong"; text: root.title; textFormat: Text.PlainText
+                id: title
+                width: parent.width - (pic.shown ? 28 : 0)
+                role: "heading"; text: root.heading; textFormat: Text.PlainText
                 elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
             }
         }
         LText {
+            id: body
             visible: text !== ""
             width: parent.width
             role: "body"; color: Theme.textSecondary; textFormat: Text.PlainText
-            text: root.body
+            text: root.words
             wrapMode: Text.Wrap; maximumLineCount: root.live ? 5 : 4; elide: Text.ElideRight
         }
-        Item { width: 1; height: root.actions.length ? 4 : 0 }
+        Item { width: 1; height: root.actions.length ? 6 : 0 }
         Flow {
+            id: acts
             visible: root.actions.length > 0
             width: parent.width
-            spacing: 6
+            spacing: Theme.space.s2
             Repeater {
+                id: actsRow
+                // what they'd need on one line (a Flow's own implicit width follows its width)
+                readonly property real wide: { let w = 0; for (let i = 0; i < count; i++) w += (itemAt(i)?.width ?? 0) + (i ? Theme.space.s2 : 0); return w; }
                 model: root.actions
-                Act {
+                CardButton {
                     required property var modelData
                     required property int index
-                    icon: modelData.icon ?? ""; label: modelData.label ?? ""; primary: index === 0
+                    icon: modelData.icon ?? ""; label: modelData.label ?? ""; primary: index === 0; tone: root.tone
                     onClicked: { const a = modelData; if (!root.live) Island.dismiss(); a.run?.(); }
                 }
             }
         }
-    }
-
-    component Act: HoverTarget {
-        id: act
-        property string icon
-        property string label
-        property bool primary: false
-        width: actRow.implicitWidth + 20; height: 28
-        scale: pressed ? 0.95 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
-        Rectangle {
-            anchors.fill: parent; radius: height / 2; z: -1
-            color: act.primary ? Theme.withAlpha(root.tone, 0.18) : Theme.withAlpha(Theme.text, act.containsMouse ? 0.1 : 0.06)
-            border.width: 1; border.color: act.primary ? Theme.withAlpha(root.tone, 0.4) : Theme.border
-            Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
-        }
-        Row { id: actRow; anchors.centerIn: parent; spacing: 5
-              LIcon { visible: act.icon !== ""; icon: act.icon; size: 14; color: act.primary ? root.tone : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-              LText { role: "caption"; text: act.label; color: act.primary ? root.tone : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
     }
 }

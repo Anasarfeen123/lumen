@@ -29,12 +29,16 @@ Item {
                 color: Theme.withAlpha(Theme.text, 0.14)
                 clip: true
                 Rectangle {
+                    // animate the share, not the width: the track itself is still growing when the card arrives
+                    property real share: root.value >= 0 ? Math.min(1, root.value / 100) : 0.3
+                    Behavior on share { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
                     height: parent.height; radius: 1.5
                     color: Theme.accent
-                    width: root.value >= 0 ? parent.width * Math.min(1, root.value / 100) : parent.width * 0.3
-                    Behavior on width { enabled: root.value >= 0; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
+                    width: parent.width * share
                     // Unknown length: a slow sweep (it explains "working, no estimate")
-                    SequentialAnimation on x {
+                    x: root.value < 0 ? sweep : 0       // (an animation directly on x left it at its start value)
+                    property real sweep: 0
+                    SequentialAnimation on sweep {
                         running: root.value < 0 && !Theme.reducedMotion
                         loops: Animation.Infinite
                         NumberAnimation { from: -track.width * 0.3; to: track.width; duration: 1400; easing.type: Easing.InOutSine }

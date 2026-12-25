@@ -259,7 +259,7 @@ Scope {
             const m = Object.assign({}, usbSeen); m[e.DEVPATH] = { name, kind: k }; usbSeen = m;
             if (k.drive) return;                          // the drive's partition brings its own card
             const id = "usb:" + (e.ID_VENDOR_ID ?? "") + ":" + (e.ID_MODEL_ID ?? "") + ":" + (e.ID_SERIAL_SHORT ?? "");
-            if (firstTime(id)) Island.device(id, { icon: k.icon, title: name, badge: "New", detail: k.what + " · connected by USB", actions: [] });
+            if (firstTime(id)) Island.device(id, { icon: k.icon, title: name, detail: k.what + " · connected by USB", actions: [] });
             else Island.system(k.icon, name, "Connected");
             if (Island.ready) Sounds.play("plug");
         } else if (e.ACTION === "remove") {
@@ -290,7 +290,7 @@ Scope {
         Island.device(id, {
             icon: sd ? "sd_card" : "hard_drive",
             title: label || model || (sd ? "SD card" : "USB drive"),
-            badge: firstTime(id) ? "New" : "",
+            badge: "",
             detail: [sd ? "SD card" : "USB drive", size, (e.ID_FS_TYPE || "").toUpperCase()].filter(x => x).join(" · "),
             actions: [{ icon: "folder_open", label: "Open", cmd: [scripts, "open", e.DEVNAME] },
                       { icon: "eject", label: "Eject", cmd: [scripts, "eject", e.DEVNAME] }]
@@ -407,7 +407,7 @@ Scope {
             Island.device(id, {
                 icon: /^eDP|^LVDS|^DSI/.test(name) ? "laptop" : "desktop_windows",
                 title: title || "Display",
-                badge: firstTime(id) ? "New" : "",
+                badge: "",
                 detail: "Display connected · " + name,
                 actions: [{ icon: "tune", label: "Arrange", page: "display" }]
             });
@@ -416,6 +416,24 @@ Scope {
     }
 
     // Dev only (LUMEN_DEV): `ipc call deviceTest usb|kbd|drive|display` replays a fake udev/Hyprland event
+    // Dev only: cards that need a chat app or an empty battery to appear
+    IpcHandler {
+        target: "islandTest"
+        enabled: Quickshell.env("LUMEN_DEV") === "1"
+        function message(kind: string): void {
+            Island.push({ kind: "message", key: "test", priority: Island.priority.notification, duration: 5000,
+                          data: { key: "test", provider: "", title: "Riya", isGroup: false, avatar: "", text: "Table's booked for eight, see you there", unread: 2, kind, video: false, others: 1 } });
+        }
+        function critical(on: bool): void { Island.criticalDismissed = false; Island.criticalBattery = on; }
+        function warn(title: string, detail: string): void { Island.notice("warning", title, detail, "warning"); }
+        function glance(title: string, detail: string): void { Island.system("wifi", title, detail); }
+        function workspace(): void { Island.push({ kind: "workspace", priority: Island.priority.workspace, duration: 1500, data: { label: "3" } }); }
+        function halo(tone: string): void {
+            Island.push({ kind: "halo", key: "halo:test", priority: Island.priority.notification, duration: 6000,
+                          data: { key: "test", icon: "battery_alert", title: "Chromium is using a lot of battery", text: "It has kept a core busy for ten minutes.", tone,
+                                  actions: [{ label: "Close it", icon: "close" }, { label: "Battery saver", icon: "battery_saver" }, { label: "Not now", icon: "" }] } });
+        }
+    }
     IpcHandler {
         target: "deviceTest"
         enabled: Quickshell.env("LUMEN_DEV") === "1"

@@ -1,8 +1,7 @@
 pragma Singleton
 
-// Live audio spectrum from cava, for the island's background equalizer.
-// cava runs ONLY while something consumes it (`wanted`) — i.e. while music
-// plays and the idle island is on screen. ~1 % CPU at 30 fps.
+// Live audio spectrum from cava, for the music bars on the wallpaper.
+// cava runs ONLY while they're on screen and music plays. ~1 % CPU at 30 fps.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -11,7 +10,6 @@ import qs.components
 Singleton {
     id: root
 
-    property bool wanted: false
     property bool desktopWanted: false
     property var levels: []          // 0–1, mirrored stereo (symmetric)
     readonly property bool available: cavaCheck.found
@@ -44,7 +42,7 @@ Singleton {
     }
 
     SupervisedProcess {
-        wanted: (root.wanted || root.desktopWanted) && root.available && root.confReady && !LowPower.restVisualizer   // rests on a low battery
+        wanted: root.desktopWanted && root.available && root.confReady && !LowPower.restVisualizer   // rests on a low battery
         command: ["cava", "-p", root.configPath]
         stdout: SplitParser {
             onRead: line => {

@@ -3,7 +3,7 @@
 //   Bluetooth              only while a device is connected
 //   Speaker muted          only while muted (the mic: only on a call)
 //   Battery                icon + %, coloured only when low/critical
-//   Unread notifications  a small accent dot (opens the notification centre)
+//   Unread notifications  a bell (click it: the notification centre; elsewhere: controls)
 //   Caps Lock              a small "A" badge, only while it's on
 // Scroll adjusts volume. Click opens the sidebar.
 import QtQuick
@@ -40,7 +40,7 @@ GlassSurface {
             width: sysRow.implicitWidth + Theme.space.s3 * 2
             height: Theme.barHeight - Theme.space.s2
             anchors.verticalCenter: parent.verticalCenter
-            onClicked: Sidebar.toggle(Notifications.count > 0 && mouseX < Theme.space.s3 + 10 ? "notifications" : "controls")
+            onClicked: Sidebar.toggle(Notifications.count > 0 && mouseX < sysRow.x + bell.x + bell.width + Theme.space.s1 ? "notifications" : "controls")
             onWheel: wheel => volSteps.feed(wheel.angleDelta.y)
             ScrollSteps { id: volSteps; cooldown: 60; onStep: dir => Audio.nudge(dir > 0 ? 0.05 : -0.05) }
 
@@ -58,11 +58,12 @@ GlassSurface {
                     anchors.verticalCenter: parent.verticalCenter
                     LText { id: capsT; anchors.centerIn: parent; role: "caption"; font.weight: Font.Bold; color: Theme.accent; text: "A" }
                 }
-                Rectangle {
+                LIcon {
+                    id: bell
                     visible: Notifications.count > 0
-                    width: 6; height: 6; radius: 3
+                    icon: Notifications.dnd ? "notifications_off" : "notifications"
+                    size: Theme.size.iconSmall; fill: 1
                     color: Notifications.dnd ? Theme.textMuted : Theme.accent
-                    anchors.verticalCenter: parent.verticalCenter
                 }
                 LIcon {
                     icon: Network.icon

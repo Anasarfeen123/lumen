@@ -63,7 +63,7 @@ Item {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 role: "caption"
                 color: root.shown?.future ? Theme.accent : Theme.textMuted
-                text: root.shown ? root.ago(root.shown.time) + "   " + (Island.timelineIndex + 1) + " / " + root.items.length : ""
+                text: root.shown ? root.ago(root.shown.time) : ""
             }
         }
 

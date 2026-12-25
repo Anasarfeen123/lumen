@@ -28,8 +28,9 @@ GlassSurface {
             if ((ws.toplevels?.values?.length ?? 0) > 0) set[ws.id] = true;
         return set;
     }
-    // Always show at least 5 slots; grow to fit the highest workspace in use.
-    readonly property int count: Math.max(5, activeId, ...workspaces.map(ws => ws.id))
+    // The ones in use and one empty after them to go to; never fewer than three.
+    readonly property int highest: Math.max(activeId, ...Object.keys(occupied).map(Number))
+    readonly property int count: Math.max(3, activeId, Math.min(10, highest + (occupied[highest] ? 1 : 0)))
 
     readonly property bool icons: Persist.data.workspaceIcons ?? true
     readonly property int slot: icons ? 28 : 22           // slot pitch

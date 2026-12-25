@@ -12,25 +12,12 @@ Item {
     id: root
     required property var info
     readonly property var actions: info.actions ?? []
-    implicitWidth: Theme.island.expandedWidth - Theme.space.s4 * 2
+    readonly property bool fits: true
+    implicitWidth: tile.width + row.spacing + Math.max(mName.implicitWidth + 2 + (badge.visible ? badge.implicitWidth + 6 : 0), mDetail.implicitWidth + 2, acts.visible ? acts.implicitWidth : 0)
     implicitHeight: row.implicitHeight
 
-    component Act: HoverTarget {
-        id: act
-        property string icon
-        property string label
-        property bool primary: false
-        width: actRow.implicitWidth + 20; height: 28
-        Rectangle {
-            anchors.fill: parent; radius: height / 2; z: -1
-            color: act.primary ? Theme.withAlpha(Theme.accent, 0.18) : Theme.withAlpha(Theme.text, 0.06)
-            border.width: 1; border.color: act.primary ? Theme.withAlpha(Theme.accent, 0.4) : Theme.border
-        }
-        Row { id: actRow; anchors.centerIn: parent; spacing: 5
-              LIcon { icon: act.icon; size: 14; color: act.primary ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-              LText { role: "caption"; text: act.label; color: act.primary ? Theme.accent : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
-    }
-
+    Measure { id: mName; role: "heading"; of: root.info.title ?? "" }
+    Measure { id: mDetail; role: "body"; of: root.info.detail ?? "" }
     function run(a) {
         Island.dismiss();
         if (a.page) SettingsState.launch(a.page);
@@ -45,11 +32,10 @@ Item {
         // Glyph tile: the device's kind at a glance
         Rectangle {
             id: tile
-            width: 52; height: 52
-            radius: Theme.radius.md
-            color: Theme.withAlpha(Theme.accent, 0.14)
-            border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.3)
-            LIcon { anchors.centerIn: parent; icon: root.info.icon ?? "devices"; size: 26; fill: 1; color: Theme.accent }
+            width: 40; height: 40
+            radius: Theme.radius.sm
+            color: Theme.withAlpha(Theme.text, 0.06)
+            LIcon { anchors.centerIn: parent; icon: root.info.icon ?? "devices"; size: 22; fill: 1; color: Theme.text }
             // Arrives with a small settle, like something set down on a desk
             scale: 0.8
             Component.onCompleted: scale = 1
@@ -58,33 +44,25 @@ Item {
 
         Column {
             width: parent.width - tile.width - parent.spacing
-            spacing: 8
+            spacing: Theme.space.s2
             Column {
                 width: parent.width
                 Row {
                     spacing: 6
                     width: parent.width
-                    LText { id: name; role: "bodyStrong"; text: root.info.title ?? ""; elide: Text.ElideRight
+                    LText { id: name; role: "heading"; text: root.info.title ?? ""; elide: Text.ElideRight; textFormat: Text.PlainText
                             width: Math.min(implicitWidth, parent.width - (badge.visible ? badge.width + 6 : 0)) }
-                    Rectangle {
-                        id: badge
-                        visible: (root.info.badge ?? "") !== ""
-                        anchors.verticalCenter: name.verticalCenter
-                        width: badgeText.implicitWidth + 10; height: 16; radius: height / 2
-                        color: Theme.accent
-                        LText { id: badgeText; anchors.centerIn: parent; role: "caption"; font.weight: Font.DemiBold
-                                color: Theme.onAccent; text: root.info.badge ?? "" }
-                    }
+                    LText { id: badge; visible: text !== ""; anchors.baseline: name.baseline; role: "caption"; color: Theme.accent; text: root.info.badge ?? "" }
                 }
-                LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted; text: root.info.detail ?? "" }
+                LText { id: detail; width: parent.width; elide: Text.ElideRight; role: "body"; color: Theme.textSecondary; textFormat: Text.PlainText; text: root.info.detail ?? "" }
             }
-            Flow {
+            Row {
+                id: acts
                 visible: root.actions.length > 0
-                width: parent.width
-                spacing: 6
+                spacing: Theme.space.s2
                 Repeater {
                     model: root.actions
-                    Act { required property var modelData; required property int index
+                    CardButton { required property var modelData; required property int index
                           icon: modelData.icon; label: modelData.label; primary: index === 0
                           onClicked: root.run(modelData) }
                 }

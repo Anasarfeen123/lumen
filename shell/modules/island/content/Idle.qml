@@ -1,13 +1,11 @@
-// idle — the island at rest, with a little life in it:
+// idle — the island at rest:
 //
-//   ( ◉ )  23:45  · Fri 26  ⓘ     ◉ = context: spinning album-art vinyl while
-//                                     music plays · bolt when charging ·
-//                                     moon when Do Not Disturb is on
-//                                 ⓘ = a glance: a small confirmation, for a moment
+//   [art] 23:45 | Fri 26 ▂▅▃ ⓘ      left   the cover while music plays · bolt when
+//                                          charging · moon when Do Not Disturb is on
+//                                   right  small bars while music plays, and a glance:
+//                                          a confirmation, for a moment
 //
-// The clock rolls its digits when the minute changes (RollingClock). While
-// music plays, the island's background also carries the album-tinted
-// equalizer (Spectrum, placed by IslandWindow).
+// The clock rolls its digits when the minute changes (RollingClock).
 import QtQuick
 import Quickshell
 import qs.theme
@@ -38,19 +36,12 @@ Item {
             visible: width > 0
             Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
 
-            // Vinyl: the album art as a slowly turning disc
+            // Music: the cover, still (the bars after the date do the moving)
             Art {
-                id: vinyl
                 anchors.centerIn: parent
                 size: 20
-                radius: Theme.radius.sm
                 source: Media.artUrl
                 visible: root.context === "music"
-                RotationAnimation on rotation {
-                    running: vinyl.visible && !Theme.reducedMotion
-                    from: 0; to: 360; duration: 6000; loops: Animation.Infinite
-                }
-                Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: Theme.bg }
             }
             LIcon {
                 anchors.centerIn: parent
@@ -84,6 +75,11 @@ Item {
             visible: Persist.data.islandDate
             text: Qt.formatDateTime(clock.date, "ddd d")
             color: Theme.textSecondary
+        }
+
+        Equalizer {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.context === "music"
         }
 
         // A glance (Island.system): a small confirmation as an icon for a

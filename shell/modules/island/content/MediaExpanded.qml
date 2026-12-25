@@ -31,33 +31,7 @@ Item {
         onTriggered: Media.active?.positionChanged()
     }
 
-    // ── Art, with a record sliding out from behind it while it plays (scroll: this player's volume) ──
-    Item {
-        id: vinyl
-        anchors { left: art.left; verticalCenter: art.verticalCenter }
-        width: 58; height: 58
-        anchors.leftMargin: Media.playing && !Theme.reducedMotion ? 28 : 4
-        Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-        Rectangle {
-            id: disc
-            anchors.fill: parent
-            radius: width / 2
-            gradient: Gradient { orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#1c1d21" } GradientStop { position: 0.55; color: "#2a2b31" } GradientStop { position: 1; color: "#141518" } }
-            border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.18)
-            // grooves
-            Repeater { model: 4
-                Rectangle { required property int index; anchors.centerIn: parent
-                            width: disc.width * (0.86 - index * 0.13); height: width; radius: width / 2
-                            color: "transparent"; border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.1 + index * 0.03) } }
-            // the label, in the album's colour, with a sheen so the turn shows
-            Rectangle { anchors.centerIn: parent; width: disc.width * 0.34; height: width; radius: width / 2
-                        color: Media.hasTint ? Media.tint : Theme.accent
-                        Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: "#111214" } }
-            Rectangle { anchors.centerIn: parent; width: 2; height: disc.height * 0.94; color: Theme.withAlpha(Theme.onMedia, 0.16) }
-            RotationAnimation on rotation { running: Media.playing && root.visible && !Theme.reducedMotion; from: 0; to: 360; duration: 3600; loops: Animation.Infinite }
-        }
-    }
+    // ── Art (scroll: this player's volume) ──
     Art { id: art; source: Media.artUrl; size: 64 }
     MouseArea {
         anchors.fill: art
@@ -67,27 +41,6 @@ Item {
             if (!p?.volumeSupported || !p.canControl) return;
             p.volume = Math.max(0, Math.min(1, p.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05)));
             Island.system("volume_up", Media.playerName(p) + " · " + Math.round(p.volume * 100) + "%", "");
-        }
-    }
-
-    // a small live spectrum while it plays, top right
-    Binding { target: Visualizer; property: "wanted"; value: true; when: root.visible && Media.playing }
-    Row {
-        anchors { right: parent.right; top: parent.top; topMargin: -2 }
-        spacing: 2
-        opacity: Media.playing && Visualizer.levels.length > 0 ? 0.85 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
-        Repeater {
-            model: Math.min(10, Visualizer.levels.length)
-            Rectangle {
-                required property int index
-                anchors.bottom: parent.bottom
-                width: 3; radius: 1.5
-                height: 12
-                color: Media.hasTint ? Qt.lighter(Media.tint, 1.3) : Theme.accent
-                transform: Scale { origin.y: 12; yScale: Math.max(0.18, Visualizer.levels[Math.floor(index * Visualizer.levels.length / 20)] ?? 0)
-                                   Behavior on yScale { NumberAnimation { duration: 70 } } }
-            }
         }
     }
 
@@ -180,7 +133,7 @@ Item {
     }
 
     Column {
-        anchors { left: vinyl.right; leftMargin: Theme.space.s3; right: controls.left; rightMargin: Theme.space.s2; verticalCenter: art.verticalCenter }
+        anchors { left: art.right; leftMargin: Theme.space.s3; right: controls.left; rightMargin: Theme.space.s2; verticalCenter: art.verticalCenter }
         spacing: 2
         LText { width: parent.width; role: "heading"; text: Media.title || "Nothing playing"; elide: Text.ElideRight }
         LText { width: parent.width; role: "body"; color: Theme.textSecondary; text: Media.artist; elide: Text.ElideRight; visible: text !== "" }

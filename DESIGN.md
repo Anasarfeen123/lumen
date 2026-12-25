@@ -306,9 +306,9 @@ idle          ╭──────────────────╮
               ╰──────────────────╯
                  ↑ status dot (only when something needs you: recording, mic in use, DND)
 
-idle +        ╭──────────────────╮
-music         │ ▁▃▇▅▂ 14:32 ▂▅▇▃▁ │      live equalizer in the background, clock on top
-              ╰──────────────────╯
+idle +        ╭────────────────────────╮
+music         │ [art] 14:32 │ Fri 26 ▂▅▃│      the cover, still; small bars do the moving
+              ╰────────────────────────╯
 
 compact       ╭─────────────────────────────╮
 (event)       │ ▣  Song title — Artist  ıl│ │  ≤ 360 × 32, a few seconds, then back to idle
@@ -322,6 +322,12 @@ expanded      ╭─────────────────────
 ```
 
 Three sizes only: **idle → compact → expanded.** Every state below maps to one of them.
+
+**Cards share one layout:** a 40 px picture or glyph tile, a heading, one or two lines of body, then buttons
+(`CardButton`; the first one, the likely next step, is the only one in the accent). Where it came from sits at the
+right of the heading, muted. A card that sets `fits` is as wide as its content needs (260 px to `expandedWidth`),
+measured with `Measure`; only the player, the timeline and live answers are full width. A tile is tinted only for a
+warning or an error.
 
 ### 8.2 States & priority
 
@@ -344,23 +350,22 @@ ambient states disappear entirely and only real events come through.
 
 - A preempted event is re-queued if it's worth replaying (notification, system, screenshot).
   Queued events go stale after their duration + 4 s. OSD and workspace events are never queued.
-- **Music never takes over the island.** A track announces itself briefly, then the clock
-  returns with a **live audio equalizer in the island's background** (cava, ~1 % CPU, running only
-  while music plays and the idle island is visible).
+- **Music never takes over the island.** A track announces itself briefly, then the clock returns with the cover
+  beside it and small bars after the date.
 - The shell ignores state "changes" for the first 2 s after startup (services settling).
 
 ### 8.2.1 Interaction
 
 | Input | Result |
 |---|---|
-| Hover ≥ 300 ms | Peek: date, time and battery estimate, or the full player if media exists |
+| Hover ≥ 300 ms | Peek: date, weather, battery estimate and what's next, or the full player if media exists |
 | Pointer leaves (after 250 ms) | Collapse |
 | Left click | Act on what's shown (stop recording, open screenshot…) or pin open |
 | Middle click | Play/pause |
 | Right click | Dismiss the current event |
 | Scroll / Shift + scroll | Volume / brightness |
 | `Super + M` | Pin open with keyboard: Space play/pause, ←/→ previous/next, Esc close |
-| Unpin | Esc, click again, focus moves to a window, or 6 s with the pointer away |
+| Unpin | Esc, click elsewhere, focus moves to a window, or the pointer leaving it (opened with the keyboard, it stays until the pointer has been on it) |
 
 Pointing at the island pauses an event's timer. Brightness keys go through the shell
 (`qs ipc call brightness up|down`) so user changes show in the island and hypridle's dimming

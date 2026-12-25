@@ -65,8 +65,8 @@ PanelWindow {
     Item { id: emptyMask; width: 0; height: 0 }
 
     // Unpin rules (a Hyprland focus grab proved unreliable here):
-    //   Esc · click the island again · focus moves to a window · 6 s with the
-    //   pointer away
+    //   Esc · click the island again · focus moves to a window · the
+    //   pointer leaving it
     // An open island mustn't sit in your way:
     //  · opened by a click (pinned): closes 0.7 s after the pointer leaves it
     //  · a card it shows by itself (Halo, a notification, a message…): clicking
@@ -80,9 +80,17 @@ PanelWindow {
                 && Date.now() - Island.activeSince > 1000) Island.dismiss();
         }
     }
+    // (only once the pointer has been on it: opened with Super+M it stays until
+    // Esc, a click elsewhere or a window taking focus)
+    property bool visited: false
+    Connections {
+        target: Island
+        function onPinnedChanged() { win.visited = Island.pointerInside; }
+        function onPointerInsideChanged() { if (Island.pointerInside) win.visited = true; }
+    }
     Timer {
         interval: 700
-        running: Island.pinned && win.isFocused && !Island.pointerInside && !Island.timelineOpen
+        running: Island.pinned && win.visited && win.isFocused && !Island.pointerInside && !Island.timelineOpen
         onTriggered: Island.unpin()
     }
 
@@ -141,7 +149,8 @@ PanelWindow {
         readonly property int padX: bodyExpanded ? Theme.space.s4 : Theme.space.s4
         readonly property int padY: bodyExpanded ? Theme.space.s4 : 0
         readonly property real targetW: bodyExpanded
-            ? Theme.island.expandedWidth
+            // cards that say so (fits) are as wide as their content; the rest are full width
+            ? (loader.item?.fits ? Math.max(260, Math.min(Theme.island.expandedWidth, Math.ceil(loader.item.implicitWidth) + 2 * padX)) : Theme.island.expandedWidth)
             : Math.min(win.shown === "idlePeek" ? Theme.island.expandedWidth : Theme.island.maxCompactWidth,      // the peek may use the expanded width
                        Math.max(Theme.island.idleMinWidth, (loader.item?.implicitWidth ?? 0) + 2 * padX))
         readonly property real targetH: bodyExpanded
@@ -220,18 +229,12 @@ PanelWindow {
             active: win.shown === "mediaExpanded" && !win.hidden
         }
 
-        // (not while the bar's media chip shows the music moving: one equalizer is enough)
-        Spectrum {
-            anchors.fill: parent
-            active: Media.playing && win.shown === "idle" && !win.hidden && !Media.present
-        }
-
         Loader {
             id: loader
             anchors.centerIn: parent
             // Expanded content is laid out at its final width while the glass
             // catches up; glyphs never squeeze during the spring.
-            width: item ? (body.bodyExpanded ? Theme.island.expandedWidth - 2 * body.padX : item.implicitWidth) : 0
+            width: item ? (body.bodyExpanded ? body.targetW - 2 * body.padX : item.implicitWidth) : 0
             height: item?.implicitHeight ?? 0
             sourceComponent: win.componentFor(win.shown)
         }
@@ -270,7 +273,6 @@ PanelWindow {
 
     // Hover intent — ignore the pointer passing over on its way somewhere else
     Timer { id: enterTimer; interval: 300; onTriggered: { win.hoverIntent = true; if (win.isFocused) Island.hovered = true; } }
-    // Left Halo's ring but still on the island: now it may expand
     // Moving away closes the timeline (a moment's grace to come back)
     Timer { id: timelineLeave; interval: 900; onTriggered: if (Island.timelineOpen) Island.closeTimeline() }
     Timer { id: leaveTimer; interval: 250; onTriggered: { win.hoverIntent = false; if (win.isFocused) Island.hovered = false; } }
