@@ -42,58 +42,44 @@ PanelWindow {
         }
         Connections { target: win; function onShowingChanged() { if (win.showing) panel.forceActiveFocus(); } }
 
-        Rectangle {
+        Item {
             id: rail
-            x: Theme.space.s2; y: Theme.space.s2
-            width: win.width < 720 ? 60 : 176
-            height: parent.height - Theme.space.s2 * 2
-            radius: Theme.radius.md
-            color: Theme.withAlpha(Theme.bg, .35)
+            width: win.width < 720 ? 60 : 196
+            height: parent.height
+            Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.border }
             Column {
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space.s2 }
-                spacing: Theme.space.s2
-                Item {
-                    width: parent.width; height: Theme.space.s8 + Theme.space.s4
-                    LIcon { x: Theme.space.s3; anchors.verticalCenter: parent.verticalCenter; icon: "widgets"; size: Theme.size.title; color: Theme.accent }
-                    LText { visible: rail.width > 60; x: Theme.space.s3 + Theme.size.title + Theme.space.s2; anchors.verticalCenter: parent.verticalCenter; role: "heading"; text: "Tools" }
-                }
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space.s3; topMargin: Theme.space.s5 }
+                spacing: 2
+                LText { visible: rail.width > 60; role: "heading"; text: "Tools"; leftPadding: Theme.space.s3; bottomPadding: Theme.space.s4 }
                 Repeater {
                     model: DesktopTools.pages
-                    ToolButton {
+                    NavRow {
                         required property var modelData
                         width: parent.width
-                        glyph: modelData.icon
+                        icon: modelData.icon
                         label: rail.width > 60 ? modelData.name + (modelData.id === "operations" && FileOperations.remaining ? " · " + FileOperations.remaining : "") : ""
                         Accessible.name: modelData.name
-                        primary: DesktopTools.page === modelData.id
-                        onClicked: DesktopTools.show(modelData.id, DesktopTools.origin)
+                        on: DesktopTools.currentPage.id === modelData.id
+                        onActivated: DesktopTools.show(modelData.id, DesktopTools.origin)
                     }
                 }
             }
-            LText { visible: rail.width > 60; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space.s4 }
-                    role: "caption"; color: Theme.textMuted; text: "Ctrl + 1–6 to switch\nEsc to close"; lineHeight: 1.5 }
         }
-        Column {
-            id: heading
-            anchors { left: rail.right; right: closeButton.left; top: parent.top; leftMargin: Theme.space.s5; topMargin: Theme.space.s5 }
-            spacing: Theme.space.s1
-            LText { width: parent.width; role: "title"; text: DesktopTools.currentPage.name; elide: Text.ElideRight }
-            LText { width: parent.width; color: Theme.textSecondary; text: DesktopTools.currentPage.hint; elide: Text.ElideRight }
-        }
-        ToolButton { id: closeButton; anchors { top: parent.top; right: parent.right; margins: Theme.space.s4 } glyph: "close"; label: ""; Accessible.name: "Close tools"; onClicked: DesktopTools.hide() }
-        Rectangle { id: divider; height: 1; color: Theme.border; anchors { left: heading.left; right: parent.right; rightMargin: Theme.space.s5; top: heading.bottom; topMargin: Theme.space.s4 } }
+        LText { id: heading; anchors { left: rail.right; right: closeButton.left; top: parent.top; leftMargin: Theme.space.s5; topMargin: Theme.space.s5 }
+                role: "title"; text: DesktopTools.currentPage.name; elide: Text.ElideRight }
+        IconButton { id: closeButton; anchors { right: parent.right; rightMargin: Theme.space.s4; verticalCenter: heading.verticalCenter } icon: "close"; Accessible.name: "Close tools"; onActivated: DesktopTools.hide() }
         Loader {
             id: pageLoader
-            anchors { left: heading.left; right: divider.right; top: divider.bottom; topMargin: Theme.space.s4; bottom: feedback.top; bottomMargin: Theme.space.s3 }
+            anchors { left: heading.left; right: parent.right; rightMargin: Theme.space.s5; top: heading.bottom; topMargin: Theme.space.s4; bottom: feedback.top; bottomMargin: Theme.space.s3 }
             active: win.visible
             source: ({ screenshots: "ScreenshotPage.qml", folders: "FoldersPage.qml", operations: "OperationsPage.qml", storage: "StoragePage.qml", colours: "ColoursPage.qml", meeting: "MeetingPage.qml", usage: "UsagePage.qml" })[DesktopTools.page] ?? "ScreenshotPage.qml"
         }
         LText {
             id: feedback
-            anchors { left: heading.left; right: divider.right; bottom: parent.bottom; bottomMargin: Theme.space.s4 }
-            height: Math.max(implicitHeight, Theme.size.caption * 1.5)
+            anchors { left: heading.left; right: pageLoader.right; bottom: parent.bottom; bottomMargin: text ? Theme.space.s4 : Theme.space.s2 }
+            height: text ? implicitHeight : 0
             role: "caption"; color: Theme.textSecondary
-            text: DesktopTools.message || (DesktopTools.page === "operations" ? "Completed items stay in place if you cancel a batch." : "")
+            text: DesktopTools.message
             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; textFormat: Text.PlainText
         }
     }

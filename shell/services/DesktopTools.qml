@@ -22,16 +22,17 @@ Singleton {
     property string message: ""
     readonly property string home: Quickshell.env("HOME")
     readonly property string helper: Theme.lumenRoot + "/scripts/desktop-tools.py"
-    // Niche pages stay out of the list until turned on
-    readonly property var pages: allPages.filter(p => p.id !== "usage" || (Persist.data.aiUsageTools ?? false))
+    // Pages with nothing to show stay out of the list: AI usage until turned on, the queue until a job runs
+    readonly property var pages: allPages.filter(p => (p.id !== "usage" || (Persist.data.aiUsageTools ?? false))
+                                                        && (p.id !== "operations" || page === "operations" || FileOperations.jobs.length > 0))
     readonly property var allPages: [
-        { id: "screenshots", name: "Screenshots", icon: "screenshot_monitor", hint: "Capture, annotate and extract text" },
-        { id: "folders", name: "Folders", icon: "folder_open", hint: "Your folders, one glance away" },
-        { id: "operations", name: "File queue", icon: "swap_horiz", hint: "Background jobs, with real progress" },
-        { id: "storage", name: "Storage", icon: "hard_drive", hint: "See where your space goes" },
-        { id: "colours", name: "Colours", icon: "palette", hint: "Pick, keep and copy colours" },
-        { id: "usage", name: "AI usage", icon: "hourglass_top", hint: "Limits, reset times and local usage" },
-        { id: "meeting", name: "Meeting", icon: "video_call", hint: "Your call controls, together" }
+        { id: "screenshots", name: "Screenshots", icon: "screenshot_monitor" },
+        { id: "folders", name: "Folders", icon: "folder_open" },
+        { id: "operations", name: "File jobs", icon: "swap_horiz" },
+        { id: "storage", name: "Storage", icon: "hard_drive" },
+        { id: "colours", name: "Colours", icon: "palette" },
+        { id: "usage", name: "AI usage", icon: "hourglass_top" },
+        { id: "meeting", name: "Meeting", icon: "video_call" }
     ]
     readonly property var currentPage: pages.find(p => p.id === page) ?? pages[0]
     FileView {
@@ -71,7 +72,7 @@ Singleton {
 
     function show(which, source) {
         if (Lock.locked) return;
-        page = pages.some(p => p.id === which) ? which : "screenshots";
+        page = allPages.some(p => p.id === which && (which !== "usage" || (Persist.data.aiUsageTools ?? false))) ? which : "screenshots";
         origin = source ?? "center";
         message = "";
         Overview.hide(); Sidebar.hide(); Planner.open = false; DropZone.hide(); Ai.open = false;
@@ -103,7 +104,9 @@ Singleton {
         onResult: value => {
             if (value.error) { root.message = value.error; return; }
             root.shots = value.entries; root.shotsPath = value.path;
-            root.selectedShot = value.entries.find(e => e.path === root.selectedShot?.path) ?? value.entries[0] ?? null;
+            // one opened by name may live in another folder: keep it
+            const shown = root.selectedShot;
+            root.selectedShot = value.entries.find(e => e.path === shown?.path) ?? (shown && !shown.path.startsWith(value.path + "/") ? shown : value.entries[0] ?? null);
         }
     }
     function browse(value) {

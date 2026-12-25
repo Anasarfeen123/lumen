@@ -6,9 +6,9 @@ import qs.services
 Item {
     id: root
     Row {
-        id: header; width: parent.width; spacing: Theme.space.s2
-        LText { width: parent.width - clear.width - Theme.space.s2; height: clear.height; role: "bodyStrong"; text: FileOperations.remaining ? FileOperations.remaining + " in progress or waiting" : "All jobs settled" }
-        ToolButton { id: clear; label: "Clear finished"; glyph: "done_all"; onClicked: FileOperations.clearFinished() }
+        id: header; visible: FileOperations.jobs.length > 0; width: parent.width; spacing: Theme.space.s2
+        LText { width: parent.width - clear.width - Theme.space.s2; height: clear.height; role: "bodyStrong"; text: FileOperations.remaining ? FileOperations.remaining + " in progress or waiting" : "Everything is done" }
+        ToolButton { id: clear; label: "Clear finished"; onClicked: FileOperations.clearFinished() }
     }
     ListView {
         id: list
@@ -19,13 +19,13 @@ Item {
             required property var modelData
             readonly property bool active: ["queued", "running", "cancelling"].includes(modelData.status)
             width: list.width; height: content.implicitHeight + Theme.space.s4 * 2
-            radius: Theme.radius.md; color: Theme.surfaceElevated
+            radius: Theme.radius.md; color: Theme.withAlpha(Theme.text, .04)
             Column {
                 id: content
                 x: Theme.space.s4; y: Theme.space.s4; width: parent.width - Theme.space.s4 * 2; spacing: Theme.space.s2
                 Row {
                     width: parent.width; spacing: Theme.space.s2
-                    LIcon { icon: card.modelData.status === "failed" ? "error" : card.modelData.status === "done" ? "check_circle" : card.modelData.kind === "compress" ? "folder_zip" : "swap_horiz"; size: Theme.size.heading; color: card.modelData.status === "failed" ? Theme.error : card.modelData.status === "done" ? Theme.success : Theme.textSecondary }
+                    LIcon { icon: card.modelData.status === "failed" ? "error" : card.modelData.status === "done" ? "check_circle" : card.modelData.kind === "compress" ? "folder_zip" : "swap_horiz"; size: Theme.size.heading; color: card.modelData.status === "failed" ? Theme.error : Theme.textSecondary }
                     LText { width: parent.width - Theme.size.heading - Theme.space.s2; role: "bodyStrong"; text: ({ copy: "Copy", move: "Move", compress: "Compress" })[card.modelData.kind] + " · " + card.modelData.name; elide: Text.ElideMiddle; textFormat: Text.PlainText }
                 }
                 LText { width: parent.width; role: "caption"; color: Theme.textSecondary; text: "To " + card.modelData.destination; elide: Text.ElideMiddle; textFormat: Text.PlainText }
@@ -47,5 +47,5 @@ Item {
             }
         }
     }
-    EmptyState { anchors.centerIn: parent; width: Math.min(360, parent.width); visible: !FileOperations.jobs.length; icon: "swap_horiz"; title: "Room for your next job"; detail: "Add files to the shelf, then choose Copy, Move or ZIP in Folders. You can keep working while jobs run." }
+    EmptyState { anchors.centerIn: parent; width: Math.min(360, parent.width); visible: !FileOperations.jobs.length; icon: "swap_horiz"; title: "No files being copied" }
 }

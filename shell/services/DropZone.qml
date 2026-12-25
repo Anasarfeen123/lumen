@@ -81,7 +81,7 @@ Singleton {
             break;
         case "compress":
             FileOperations.enqueue("compress", paths, paths[0].replace(/\/[^/]+$/, "") || "/");
-            Island.system("folder_zip", "Compression queued", "View progress in File queue");
+            Island.system("folder_zip", "Compression queued", "See Tools, File jobs");
             break;
         case "send":
             if (!phone) return;
@@ -91,7 +91,7 @@ Singleton {
             break;
         case "move":
             FileOperations.enqueue("move", paths, "xdg:" + arg);
-            Island.system("drive_file_move", "Move queued", "View progress in File queue");
+            Island.system("drive_file_move", "Move queued", "See Tools, File jobs");
             break;
         case "open":
             Quickshell.execDetached([script, "open", arg].concat(paths));

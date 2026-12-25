@@ -21,12 +21,12 @@ Singleton {
     readonly property string webSearchUrl: "https://duckduckgo.com/?q=%s"
 
     readonly property var actions: [
-        { title: "Screenshot workbench", glyph: "screenshot_monitor", keys: "screenshots workbench history annotate crop blur captures", fn: () => DesktopTools.show("screenshots") },
-        { title: "Folder portals", glyph: "folder_open", keys: "folders portals pinned files shelf browse", fn: () => DesktopTools.show("folders") },
-        { title: "File operation queue", glyph: "swap_horiz", keys: "files operations queue copy move compress progress cancel jobs", fn: () => DesktopTools.show("operations") },
-        { title: "Storage explorer", glyph: "hard_drive", keys: "storage disk space large folders usage size explorer", fn: () => DesktopTools.show("storage") },
-        { title: "Colour clipboard", glyph: "palette", keys: "colour color clipboard palette hex rgb hsl swatches", fn: () => DesktopTools.show("colours") },
-        { title: "Meeting tray", glyph: "video_call", keys: "meeting tray call microphone camera devices notes", fn: () => DesktopTools.show("meeting") },
+        { title: "Screenshots", glyph: "screenshot_monitor", keys: "screenshots workbench history annotate crop blur captures", fn: () => DesktopTools.show("screenshots") },
+        { title: "Folders & shelf", glyph: "folder_open", keys: "folders portals pinned files shelf browse", fn: () => DesktopTools.show("folders") },
+        { title: "File jobs", glyph: "swap_horiz", keys: "files operations queue copy move compress progress cancel jobs", fn: () => DesktopTools.show("operations") },
+        { title: "Storage", glyph: "hard_drive", keys: "storage disk space large folders usage size explorer", fn: () => DesktopTools.show("storage") },
+        { title: "Saved colours", glyph: "palette", keys: "colour color clipboard palette hex rgb hsl swatches", fn: () => DesktopTools.show("colours") },
+        { title: "Meeting", glyph: "video_call", keys: "meeting tray call microphone camera devices notes", fn: () => DesktopTools.show("meeting") },
         { title: "Lock", glyph: "lock", keys: "lock screen", cmd: ["loginctl", "lock-session"] },
         { title: "Suspend", glyph: "bedtime", keys: "sleep suspend", cmd: ["systemctl", "suspend"] },
         { title: "Log out", glyph: "logout", keys: "logout log out exit sign out", cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"], destructive: true },
