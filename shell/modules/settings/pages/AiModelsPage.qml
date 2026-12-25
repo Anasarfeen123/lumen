@@ -25,86 +25,55 @@ Page {
         Persist.data.aiModel = id === "ollama" ? "auto" : "";
         Ai.refreshStatus();
     }
-    function ofGroup(g) { return Ai.providers.filter(p => p.group === g); }
 
     // ── Which provider ──
+    // The ones ready to use, the chosen one ticked; the rest wait in "Add another"
+    readonly property var ready: Ai.providers.filter(p => p.id === Ai.provider || Ai.isConfigured(p.id))
+    readonly property var others: Ai.providers.filter(p => !ready.includes(p))
     Group {
-        title: "Smart"
-        SetRow {
+        title: "Answers from"
+        ChoiceRow {
+            visible: Ai.smart || Ai.isConfigured("smart")
             icon: "alt_route"
             title: "A model for each question"
-            description: "Free cloud models" + (Ai.isConfigured("ollama") ? " and this computer" : "") + ", never a paid one. Free providers may use what you send to improve their models."
-            Button {
-                text: Ai.smart ? "In use" : (Ai.isConfigured("smart") ? "Use" : "Add a key first")
-                primary: Ai.smart
-                enabled: !Ai.smart && Ai.isConfigured("smart")
-                onActivated: page.choose("smart")
-            }
+            description: "Free models only. Free providers may use what you send to improve them."
+            chosen: Ai.smart
+            onPicked: page.choose("smart")
         }
         Repeater {
-            // today's use of each free provider
+            model: page.ready
+            delegate: ChoiceRow {
+                required property var modelData
+                icon: modelData.group === "cloud" ? "cloud" : modelData.group === "local" ? "memory" : "dns"
+                title: modelData.label
+                description: modelData.note.replace(/\.$/, "")
+                chosen: Ai.provider === modelData.id
+                onPicked: page.choose(modelData.id)
+            }
+        }
+        SetRow {
+            visible: page.others.length > 0
+            icon: "add"
+            title: "Add another"
+            LDropdown {
+                placeholder: "Choose a provider"
+                options: page.others.map(p => ({ id: p.id, label: p.label, detail: p.note.replace(/\.$/, "") }))
+                onPicked: id => page.choose(id)
+            }
+        }
+    }
+    Group {
+        title: "Used today"
+        visible: Ai.smart && AiRouter.summary().length > 0
+        Repeater {
             model: Ai.smart ? AiRouter.summary() : []
             delegate: SetRow {
                 required property var modelData
                 icon: modelData.resting ? "hourglass_top" : "data_usage"
                 title: modelData.label
-                description: modelData.resting ? "Resting: its free limit was reached. Back at " + modelData.until + "."
-                    : modelData.req + (modelData.rpd ? " of about " + modelData.rpd : "") + " requests today"
+                description: modelData.resting ? "Free limit reached. Back at " + modelData.until
+                    : modelData.req + (modelData.rpd ? " of about " + modelData.rpd : "") + " requests"
                       + (modelData.tpd ? " · " + Math.round(modelData.tok / 1000) + "k of about " + Math.round(modelData.tpd / 1000) + "k tokens" : "")
-            }
-        }
-    }
-    Group {
-        title: "On this computer"
-        Repeater {
-            model: page.ofGroup("local")
-            delegate: SetRow {
-                required property var modelData
-                icon: "memory"
-                title: modelData.label
-                description: modelData.note
-                Button {
-                    text: Ai.provider === modelData.id ? "In use" : (Ai.isConfigured(modelData.id) ? "Use" : "Set up")
-                    primary: Ai.provider === modelData.id
-                    enabled: Ai.provider !== modelData.id
-                    onActivated: page.choose(modelData.id)
-                }
-            }
-        }
-    }
-    Group {
-        title: "Cloud models"
-        Repeater {
-            model: page.ofGroup("cloud")
-            delegate: SetRow {
-                required property var modelData
-                icon: "cloud"
-                title: modelData.label
-                description: modelData.note + (Ai.isConfigured(modelData.id) ? " · key saved" : " · key at " + modelData.site)
-                Button {
-                    text: Ai.provider === modelData.id ? "In use" : (Ai.isConfigured(modelData.id) ? "Use" : "Set up")
-                    primary: Ai.provider === modelData.id
-                    enabled: Ai.provider !== modelData.id
-                    onActivated: page.choose(modelData.id)
-                }
-            }
-        }
-    }
-    Group {
-        title: "Your own server"
-        Repeater {
-            model: page.ofGroup("custom")
-            delegate: SetRow {
-                required property var modelData
-                icon: "dns"
-                title: modelData.label
-                description: modelData.note + (Ai.isConfigured(modelData.id) ? " · " + Ai.status.custom.url : "")
-                Button {
-                    text: Ai.provider === modelData.id ? "In use" : (Ai.isConfigured(modelData.id) ? "Use" : "Set up")
-                    primary: Ai.provider === modelData.id
-                    enabled: Ai.provider !== modelData.id
-                    onActivated: page.choose(modelData.id)
-                }
             }
         }
     }
@@ -218,39 +187,22 @@ Page {
         visible: (page.cloudChosenModels)
         SetRow {
             icon: "tune"
-            title: "Model"
-            description: (page.modelList.length ? (page.modelList.length + " available from " + page.info.label)
-                                               : "Halo will use " + (Ai.model || "the provider's default"))
-                        + (Ai.model ? " · now: " + Ai.model : "")
-            Row {
-                spacing: Theme.space.s2
-                Button {
-                    text: Ai._fetching[Ai.provider] ? "Fetching…" : (page.modelList.length ? "Refresh" : "Fetch models")
-                    enabled: !Ai._fetching[Ai.provider]
-                    onActivated: Ai.fetchModels(Ai.provider)
-                }
+            title: Ai.model || "The provider's own choice"
+            Button {
+                text: Ai._fetching[Ai.provider] ? "Loading…" : (page.modelList.length ? "Refresh" : "Choose a model")
+                enabled: !Ai._fetching[Ai.provider]
+                onActivated: Ai.fetchModels(Ai.provider)
             }
         }
         Repeater {
             model: page.modelList
-            delegate: SetRow {
+            delegate: ChoiceRow {
                 required property var modelData
                 minHeight: 44
-                icon: "memory"
-                title: modelData + (Ai.model === modelData ? "  ·  in use" : "")
-                Button {
-                    text: Ai.model === modelData ? "In use" : "Use"
-                    primary: Ai.model === modelData
-                    enabled: Ai.model !== modelData
-                    onActivated: Persist.data.aiModel = modelData
-                }
+                title: modelData
+                chosen: Ai.model === modelData
+                onPicked: Persist.data.aiModel = modelData
             }
-        }
-        SetRow {
-            visible: page.modelList.length === 0
-            icon: "info"
-            title: "No model list fetched"
-            description: "Until then Halo uses " + (Ai.model || "its default")
         }
     }
 
@@ -303,7 +255,7 @@ Page {
         SetRow {
             icon: Ai.status.ollama ? "check_circle" : "error"
             title: Ai.status.ollama ? "Ollama is running" : "Ollama isn't running"
-            description: Ai.status.ollama ? (Ai.status.ollamaModels ?? []).length + " installed. Answers never leave this computer." : "Install it (Fedora: sudo dnf install ollama), then: systemctl enable --now ollama"
+            description: Ai.status.ollama ? (Ai.status.ollamaModels ?? []).length + " installed" : "Install it (Fedora: sudo dnf install ollama), then: systemctl enable --now ollama"
             Button { text: "Check again"; onActivated: Ai.refreshStatus() }
         }
         SetRow {

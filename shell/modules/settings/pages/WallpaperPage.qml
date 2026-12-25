@@ -61,9 +61,9 @@ Page {
         }
     }
     Row {
+        visible: Persist.data.wallpaperByTime
         width: parent.width
         spacing: Theme.space.s3
-        opacity: Persist.data.wallpaperByTime ? 1 : 0.5
         Repeater {
             model: [{ id: "dawn", label: "Dawn", icon: "wb_twilight" }, { id: "day", label: "Day", icon: "sunny" },
                     { id: "dusk", label: "Dusk", icon: "routine" }, { id: "night", label: "Night", icon: "bedtime" }]

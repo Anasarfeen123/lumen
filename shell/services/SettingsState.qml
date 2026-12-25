@@ -25,7 +25,7 @@ Singleton {
         { id: "ai",            icon: "auto_awesome",  label: "Halo",            pages: ["ai", "ai-models"] },
         { id: "apps",          icon: "apps",          label: "Apps",            pages: ["apps", "notes", "whatsapp", "amazecc"] },
         { id: "security",      icon: "lock",          label: "Lock & security", pages: ["lock", "faceid", "security", "findmy"] },
-        { id: "system",        icon: "computer",      label: "System",          pages: ["system", "updates", "backup", "advanced", "about"] }
+        { id: "system",        icon: "computer",      label: "System",          pages: ["system", "updates", "backup", "advanced"] }
     ]
     readonly property var section: sections.find(s => s.pages.includes(page)) ?? sections[0]
     readonly property var visibleSections: {
@@ -38,7 +38,7 @@ Singleton {
         page = s.pages.find(p => ids.includes(p)) ?? s.pages[0];
     }
     // Pages that were folded into another: their old names still open the right one
-    readonly property var folded: ({ "ai-voice": "ai", "ai-abilities": "ai", "ai-day": "ai", connections: "network", input: "mouse" })
+    readonly property var folded: ({ "ai-voice": "ai", "ai-abilities": "ai", "ai-day": "ai", connections: "network", input: "mouse", about: "system" })
     onPageChanged: if (folded[page]) page = folded[page]
     Component.onCompleted: if (folded[page]) page = folded[page]
 
@@ -68,11 +68,10 @@ Singleton {
         { id: "faceid", icon: "face",                label: "Face ID",             keys: "face unlock gaze camera liveness anti photo calibrate strictness" },
         { id: "security", icon: "shield",              label: "Security",            keys: "security firewall ssh secure boot encryption selinux logins privacy" },
         { id: "findmy", icon: "travel_explore",      label: "Find my laptop",      keys: "find my laptop device lost stolen ring locate location lock remote phone theft ntfy" },
-        { id: "system", icon: "monitor_heart",       label: "System",              keys: "system inspector hardware cpu gpu nvidia amd memory ram disk storage battery temperature kernel" },
+        { id: "system", icon: "computer",            label: "About",               keys: "about version hyprland quickshell welcome tour system hardware cpu gpu nvidia amd memory ram disk storage battery temperature kernel" },
         { id: "updates", icon: "system_update",       label: "Updates",             keys: "update upgrade dnf flatpak packages security software" },
         { id: "backup", icon: "backup",              label: "Backup & recovery",   keys: "backup restore snapshot rsync drive usb external files recovery safe mode reset settings config" },
-        { id: "advanced", icon: "tune",                label: "Advanced",            keys: "advanced config files local.lua session.env logs journal verify doctor reset reload rebuild developer debug version" },
-        { id: "about", icon: "info",                label: "About",               keys: "version system hardware kernel hyprland" }
+        { id: "advanced", icon: "tune",                label: "Advanced",            keys: "advanced config files local.lua session.env logs journal verify doctor reset reload rebuild developer debug version" }
     ]
     property string search: ""
     readonly property var visiblePages: {

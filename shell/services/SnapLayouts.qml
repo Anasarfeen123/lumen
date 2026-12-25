@@ -27,7 +27,7 @@ Singleton {
         { label: "⅔ + ⅓", zones: [[0, 0, 2/3, 1], [2/3, 0, 1/3, 1]] },
         { label: "Quarters", zones: [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]] },
         { label: "Side + stack", zones: [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]] },
-        { label: "Centre · full", zones: [[.15, .08, .7, .84], [0, 0, 1, 1]] }
+        { label: "Full · centre", zones: [[0, 0, 1, 1], [.15, .08, .7, .84]] }
     ]
 
     function show() {

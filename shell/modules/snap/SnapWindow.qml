@@ -49,9 +49,7 @@ PanelWindow {
             id: head
             x: Theme.space.s4; y: Theme.space.s4
             spacing: Theme.space.s2
-            LIcon { icon: "dashboard_customize"; size: 18; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "bodyStrong"; text: "Place"; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "body"; color: Theme.textMuted; width: Math.min(implicitWidth, 300); elide: Text.ElideRight
+            LText { role: "bodyStrong"; width: Math.min(implicitWidth, 300); elide: Text.ElideRight
                     text: SnapLayouts.title; anchors.verticalCenter: parent.verticalCenter }
         }
 
@@ -66,22 +64,15 @@ PanelWindow {
                 Column {
                     id: lay
                     required property var modelData
-                    required property int index
-                    // where this layout's zones start in the 1–9 numbering
-                    readonly property int first: SnapLayouts.layouts.slice(0, index).reduce((n, l) => n + l.zones.length, 0)
                     spacing: 6
-                    Rectangle {
+                    Item {
                         width: 148; height: 88
-                        radius: Theme.radius.md
-                        color: Theme.withAlpha(Theme.text, 0.05)
-                        border.width: 1; border.color: Theme.border
                         Repeater {
                             model: lay.modelData.zones
                             MouseArea {
                                 id: zone
                                 required property var modelData
                                 required property int index
-                                readonly property int number: lay.first + index + 1
                                 x: 5 + modelData[0] * 138; y: 5 + modelData[1] * 78
                                 width: modelData[2] * 138 - 4; height: modelData[3] * 78 - 4
                                 hoverEnabled: true
@@ -92,13 +83,6 @@ PanelWindow {
                                     radius: Theme.radius.sm
                                     color: zone.containsMouse ? Theme.accent : Theme.withAlpha(Theme.text, 0.12)
                                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
-                                }
-                                LText {
-                                    anchors.centerIn: parent
-                                    visible: zone.number <= 9
-                                    role: "caption"
-                                    color: zone.containsMouse ? Theme.onAccent : Theme.textMuted
-                                    text: zone.number
                                 }
                             }
                         }

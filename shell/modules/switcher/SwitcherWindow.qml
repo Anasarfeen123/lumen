@@ -55,7 +55,7 @@ PanelWindow {
         radius: Theme.radius.lg
         anchors.centerIn: parent
         width: Math.min(strip.contentWidth, win.width * 0.86) + Theme.space.s4 * 2
-        height: win.cardH + Theme.space.s4 * 2 + hint.height + Theme.space.s2
+        height: win.cardH + Theme.space.s4 * 2
         opacity: win.showing ? 1 : 0
         scale: win.showing ? 1 : 0.96
         Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : (win.showing ? Theme.motion.normal : Theme.motion.micro) } }
@@ -83,6 +83,8 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool selected: index === Switcher.index
+                // Lumen's own windows (Settings, Notes…) all belong to "Quickshell": use their titles
+                readonly property bool own: /quickshell/i.test(modelData.cls ?? "")
                 readonly property var entry: DesktopEntries.heuristicLookup(modelData.cls ?? "")
                 width: win.cardW
                 height: win.cardH
@@ -129,9 +131,9 @@ PanelWindow {
                         anchors { left: parent.left; right: parent.right; top: shot.bottom; topMargin: Theme.space.s3; leftMargin: Theme.space.s3; rightMargin: Theme.space.s3 }
                         spacing: 1
                         LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"
-                                text: card.entry?.name || card.modelData.cls || "Window" }
+                                text: card.own ? card.modelData.title : card.entry?.name || card.modelData.cls || "Window" }
                         LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
-                                text: card.modelData.title + (card.modelData.workspace ? "  ·  " + card.modelData.workspace : "") }
+                                text: card.own ? "Workspace " + card.modelData.workspace : card.modelData.title }
                     }
                 }
                 MouseArea {
@@ -144,12 +146,5 @@ PanelWindow {
             }
         }
 
-        LText {
-            id: hint
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.space.s3 }
-            role: "caption"
-            color: Theme.textMuted
-            text: (Switcher.appMode ? "This app's windows  ·  " : "") + "Tab next  ·  Shift+Tab back  ·  Q close  ·  Esc cancel"
-        }
     }
 }

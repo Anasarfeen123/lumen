@@ -2,6 +2,7 @@
 // memory in use, for those who want it all the time (Settings → Bar & Island →
 // "Always"). Otherwise a chip appears when something strains (RibbonChips).
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.components
 import qs.services
@@ -19,7 +20,7 @@ HoverTarget {
     opacity: shown && history.length > 1 && Persist.data.barVitals === "always" ? 1 : 0
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
-    onClicked: SettingsState.launch("system")
+    onClicked: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-monitor", "performance"])
 
     Connections {
         target: Sysinfo

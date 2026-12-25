@@ -22,7 +22,9 @@ Page {
         onLoaded: { try { page.st = JSON.parse(text()); } catch (e) {} }
     }
     function call(fn) { Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "updates", fn]); }
-    Component.onCompleted: if (!(st.checkedAt > 0)) call("check")
+    // Also when it says "checking" or "installing": if the shell was reloaded in
+    // the middle, nobody is, and the shell ignores this when it really is busy
+    Component.onCompleted: if (!(st.checkedAt > 0) || st.checking || st.installing) call("check")
 
     // ── Lumen itself (scripts/lumen-self-update.sh, run detached: closing
     // Settings never interrupts it; its state file is the source of truth) ──
@@ -59,31 +61,12 @@ Page {
         return d.toDateString() === t.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : Qt.formatDate(d, "dddd, d MMMM");
     }
 
-    Rectangle {
-        width: parent.width
-        height: lumenCol.implicitHeight + Theme.space.s5 * 2
-        radius: Theme.radius.lg
-        color: page.behind > 0 || page.lsState === "updated" ? Theme.withAlpha(Theme.accent, 0.10) : Theme.withAlpha(Theme.text, 0.03)
-        border.width: 1
-        border.color: page.behind > 0 || page.lsState === "updated" ? Theme.withAlpha(Theme.accent, 0.35) : Theme.border
-        Column {
-            id: lumenCol
-            x: Theme.space.s5; y: Theme.space.s5
-            width: parent.width - Theme.space.s5 * 2
-            spacing: Theme.space.s3
-            Item {
-                width: parent.width
-                height: Math.max(lumenHead.implicitHeight, lumenBtns.implicitHeight)
-                Row {
-                    id: lumenHead
-                    spacing: Theme.space.s4
-                    anchors.verticalCenter: parent.verticalCenter
-                    LumenLogo { size: 40; anchors.verticalCenter: parent.verticalCenter }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        LText {
-                            role: "title"
-                            text: page.lsState === "checking" ? "Checking for Lumen updates…"
+    // ── Lumen ──
+    Group {
+        title: "Lumen"
+        SetRow {
+            leading: LumenLogo { size: 28 }
+            title: page.lsState === "checking" ? "Checking for Lumen updates…"
                                 : page.lsState === "validating" ? "Validating Lumen update…"
                                 : page.lsState === "updating" ? "Updating Lumen…"
                                 : page.lsState === "updated" ? "Lumen is updated"
@@ -92,56 +75,48 @@ Page {
                                 : page.lsState === "error" || page.lsState === "failed" ? "Lumen couldn't update"
                                 : page.behind > 0 ? page.behind + (page.behind === 1 ? " change" : " changes") + " to Lumen"
                                 : page.lsLoaded && page.ls.current ? "Lumen is up to date" : "Lumen"
-                        }
-                        LText {
-                            role: "caption"; color: Theme.textSecondary
-                            text: (page.ls.current ? page.ls.current + (page.ls.date ? " · " + Qt.formatDate(new Date(page.ls.date), "d MMM yyyy") : "") + " · " : "")
-                                + (page.ls.branch ? page.ls.branch + " · " : "")
-                                + (page.ls.checkedAt ? "checked " + page.ago(page.ls.checkedAt) : "not checked yet")
-                        }
-                    }
+            description: [page.ls.current ?? "", page.ls.date ? Qt.formatDate(new Date(page.ls.date), "d MMM yyyy") : "",
+                          page.ls.checkedAt ? "checked " + page.ago(page.ls.checkedAt) : ""].filter(x => x).join(" · ")
+            Row {
+                spacing: Theme.space.s2
+                Button { text: "Check now"; visible: page.lsState !== "updated"; enabled: !page.lsBusy; onActivated: page.lumen("check") }
+                Button {
+                    primary: true; icon: "download"; text: "Update"
+                    visible: page.behind > 0 && !page.ls.dirty && !page.ls.diverged && page.lsState !== "updated"
+                    enabled: !page.lsBusy
+                    onActivated: page.lumen("apply")
                 }
-                Row {
-                    id: lumenBtns
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    spacing: Theme.space.s2
-                    Button { icon: "refresh"; text: "Check now"; visible: page.lsState !== "updated"; enabled: !page.lsBusy; onActivated: page.lumen("check") }
-                    Button {
-                        primary: true; icon: "download"; text: "Update"
-                        visible: page.behind > 0 && !page.ls.dirty && !page.ls.diverged && page.lsState !== "updated"
-                        enabled: !page.lsBusy
-                        onActivated: page.lumen("apply")
-                    }
-                    Button {
-                        icon: "inventory_2"; text: "Stash & update"
-                        visible: page.behind > 0 && !!page.ls.dirty && !page.ls.diverged && page.lsState !== "updated"
-                        enabled: !page.lsBusy
-                        onActivated: page.lumen("stash-apply")
-                    }
-                    Button { primary: true; icon: "restart_alt"; text: "Reload Lumen now"; visible: page.lsState === "updated"
-                             onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "reload"]) }
-                    Button { icon: "restore"; text: "Recover previous version"; visible: !!page.ls.recoveryNeeded; enabled: !page.lsBusy
-                             onActivated: page.lumen("rollback") }
+                Button {
+                    icon: "inventory_2"; text: "Set aside & update"
+                    visible: page.behind > 0 && !!page.ls.dirty && !page.ls.diverged && page.lsState !== "updated"
+                    enabled: !page.lsBusy
+                    onActivated: page.lumen("stash-apply")
                 }
+                Button { primary: true; icon: "restart_alt"; text: "Reload Lumen now"; visible: page.lsState === "updated"
+                         onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "reload"]) }
+                Button { icon: "restore"; text: "Recover previous version"; visible: !!page.ls.recoveryNeeded; enabled: !page.lsBusy
+                         onActivated: page.lumen("rollback") }
             }
-
-            // Why it can't update right now
-            LText {
-                visible: text !== ""
-                width: parent.width; wrapMode: Text.Wrap
-                color: page.lsState === "offline" ? Theme.textSecondary : Theme.warning
-                text: page.ls.error ? page.ls.error
+        }
+        SetRow {
+            visible: title !== ""
+            icon: "info"
+            title: page.ls.error ? page.ls.error
                     : page.behind > 0 && page.ls.dirty ? "You have changes that aren't committed (" + (page.ls.dirtyFiles ?? []).slice(0, 4).join(", ") + ((page.ls.dirtyFiles ?? []).length > 4 ? "…" : "")
-                      + "). Commit them, or use Stash & update: they're set aside with git stash, and you get them back with “git stash pop” in " + Updates.lumenRepo.replace(Quickshell.env("HOME"), "~") + "."
+                      + "). Commit them, or use Set aside & update: they're set aside with git stash, and you get them back with “git stash pop” in " + Updates.lumenRepo.replace(Quickshell.env("HOME"), "~") + "."
                     : page.ls.diverged ? "Your copy has commits GitHub doesn't, and GitHub has new ones. Lumen won't merge or overwrite anything — update by hand with git."
                     : page.lsState === "updated" ? "Updated from " + (page.ls.from ?? "?") + " to " + page.ls.current + ". The theme was rebuilt; reload to use the new version."
                     : ""
-            }
-
+        }
+        Item {
+            visible: page.behind > 0 && page.lsState !== "updated"
+            width: parent.width
+            height: changes.implicitHeight + Theme.space.s4 * 2
             // What changed, newest first, grouped by day
             Column {
-                visible: page.behind > 0 && page.lsState !== "updated"
-                width: parent.width
+                id: changes
+                x: 52; y: Theme.space.s4
+                width: parent.width - 52 - Theme.space.s4
                 spacing: 2
                 Repeater {
                     model: page.ls.changes ?? []
@@ -176,60 +151,30 @@ Page {
                     text: "…and " + (page.behind - (page.ls.changes ?? []).length) + " more"
                 }
             }
-
-            Item {
-                width: parent.width; height: dailyRow.implicitHeight
-                Row {
-                    id: dailyRow
-                    spacing: Theme.space.s3
-                    LSwitch { checked: page.daily; onToggled: { page.daily = !checked; Quickshell.execDetached([Updates.selfUpdate, "set", "daily", page.daily ? "on" : "off"]); } }
-                    LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textSecondary
-                            text: "Check for Lumen updates daily · from " + (page.ls.remote ?? "its git remote").replace(/^https:\/\//, "") }
-                }
-            }
+        }
+        SetRow {
+            icon: "schedule"
+            title: "Check every day"
+            LSwitch { checked: page.daily; onToggled: { page.daily = !checked; Quickshell.execDetached([Updates.selfUpdate, "set", "daily", page.daily ? "on" : "off"]); } }
         }
     }
 
-    // ── Summary ──
-    Rectangle {
-        width: parent.width
-        height: 96
-        radius: Theme.radius.lg
-        color: page.st.count > 0 ? Theme.withAlpha(Theme.accent, 0.10) : Theme.withAlpha(Theme.success, 0.08)
-        border.width: 1
-        border.color: page.st.count > 0 ? Theme.withAlpha(Theme.accent, 0.35) : Theme.withAlpha(Theme.success, 0.3)
-        Row {
-            anchors { left: parent.left; leftMargin: Theme.space.s5; verticalCenter: parent.verticalCenter }
-            spacing: Theme.space.s4
-            LIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                icon: page.st.checking ? "progress_activity" : page.st.installing ? "downloading" : page.st.count > 0 ? "system_update" : "task_alt"
-                size: 40; fill: 1
-                color: page.st.count > 0 || page.st.installing ? Theme.accent : Theme.success
-                RotationAnimation on rotation { running: page.st.checking ?? false; from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
+    // ── System packages and apps ──
+    Group {
+        title: "System and apps"
+        SetRow {
+            icon: page.st.installing ? "downloading" : page.st.count > 0 ? "system_update" : "task_alt"
+            title: page.st.checking ? "Checking…"
+                : page.st.installing ? (page.st.phase === "apps" ? "Updating apps…" : "Updating the system…")
+                : page.st.count > 0 ? page.st.count + (page.st.count === 1 ? " update" : " updates")
+                : page.st.checkedAt > 0 ? "Up to date" : "Not checked yet"
+            description: [page.st.security > 0 ? page.st.security + " for security" : "", page.st.reboot ? "needs a restart" : "",
+                          page.st.checkedAt > 0 ? "checked " + page.ago(page.st.checkedAt) : ""].filter(x => x).join(" · ")
+            Row {
+                spacing: Theme.space.s2
+                Button { text: "Check now"; enabled: !page.st.checking && !page.st.installing; onActivated: page.call("check") }
+                Button { primary: true; icon: "download"; text: "Install all"; visible: page.st.count > 0; enabled: !page.st.installing; onActivated: page.call("install") }
             }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                LText {
-                    role: "title"
-                    text: page.st.checking ? "Checking…"
-                        : page.st.installing ? (page.st.phase === "apps" ? "Updating apps…" : "Updating the system…")
-                        : page.st.count > 0 ? page.st.count + (page.st.count === 1 ? " system update" : " system updates") + " available"
-                        : page.st.checkedAt > 0 ? "System is up to date" : "System & apps"
-                }
-                LText {
-                    role: "caption"; color: Theme.textSecondary
-                    text: (page.st.security > 0 ? page.st.security + " security · " : "")
-                        + (page.st.reboot ? "needs a restart · " : "")
-                        + (page.st.checkedAt > 0 ? "checked " + Qt.formatTime(new Date(page.st.checkedAt), Theme.timeFormatFull) : "not checked yet")
-                }
-            }
-        }
-        Row {
-            anchors { right: parent.right; rightMargin: Theme.space.s5; verticalCenter: parent.verticalCenter }
-            spacing: Theme.space.s2
-            Button { icon: "refresh"; text: "Check now"; enabled: !page.st.checking && !page.st.installing; onActivated: page.call("check") }
-            Button { primary: true; icon: "download"; text: "Install all"; visible: page.st.count > 0; enabled: !page.st.installing; onActivated: page.call("install") }
         }
     }
 
@@ -256,7 +201,7 @@ Page {
     }
 
     Group {
-        title: "System packages" + (page.st.dnf.length ? " · " + page.st.dnf.length : "")
+        title: page.st.dnf.length + " system packages"
         visible: page.st.dnf.length > 0
         Repeater {
             model: page.st.dnf
@@ -276,7 +221,7 @@ Page {
         }
     }
     Group {
-        title: "Apps (Flatpak)" + (page.st.flatpak.length ? " · " + page.st.flatpak.length : "")
+        title: page.st.flatpak.length + (page.st.flatpak.length === 1 ? " app" : " apps")
         visible: page.st.flatpak.length > 0
         Repeater {
             model: page.st.flatpak

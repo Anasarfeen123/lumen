@@ -29,7 +29,7 @@ Page {
     }
     function nice(a) {
         return ({ "brave-origin": "Brave Origin", "brave-browser": "Brave", "chromium-browser": "Chromium", "google-chrome-stable": "Chrome",
-                  "zen-browser": "Zen", "plasma-systemmonitor": "KDE Monitor", "lumen-monitor": "Lumen Monitor", "gnome-system-monitor": "GNOME Monitor",
+                  "zen-browser": "Zen", "librewolf": "LibreWolf", "plasma-systemmonitor": "KDE Monitor", "lumen-monitor": "Lumen Monitor", "gnome-system-monitor": "GNOME Monitor",
                   "missioncenter": "Mission Center", "gnome-text-editor": "Text Editor", "code": "VS Code", "codium": "VSCodium" })[a]
                ?? a.charAt(0).toUpperCase() + a.slice(1);
     }
@@ -41,12 +41,11 @@ Page {
             delegate: SetRow {
                 id: row
                 required property var modelData
-                readonly property var options: [{ id: "", label: "Automatic" }].concat(modelData.apps.filter(a => page.installed[a]).slice(0, 4).map(a => ({ id: a, label: page.nice(a) })))
+                readonly property var options: [{ id: "", label: "Automatic", detail: "The first one installed" }].concat(modelData.apps.filter(a => page.installed[a]).map(a => ({ id: a, label: page.nice(a) })))
                 icon: modelData.icon
                 title: modelData.title
-                description: modelData.keys + " · " + ((page.prefs["app_" + modelData.key] ?? "") === "" ? "Lumen picks the first one installed" : page.nice(page.prefs["app_" + modelData.key]))
-                Segmented {
-                    width: Math.min(500, row.options.reduce((w, o) => w + Math.max(84, o.label.length * 8 + 30), 0))
+                description: modelData.keys + ""
+                LDropdown {
                     options: row.options
                     current: page.prefs["app_" + modelData.key] ?? ""
                     onPicked: id => SettingsState.lumen(["set", "app_" + modelData.key, id])
@@ -60,8 +59,7 @@ Page {
             icon: "mail"
             title: "Email app"
             description: "For Halo's drafts and “open inbox”" + (Accounts.aerionInstalled ? "" : ". Aerion isn't installed: flatpak install flathub io.github.hkdb.Aerion")
-            Segmented {
-                width: 300
+            LDropdown {
                 options: [{ id: "auto", label: "Automatic" }].concat(Accounts.aerionInstalled ? [{ id: "aerion", label: "Aerion" }] : []).concat([{ id: "web", label: "Gmail (web)" }])
                 current: Persist.data.mailApp ?? "auto"
                 onPicked: id => Persist.data.mailApp = id
@@ -71,7 +69,7 @@ Page {
             visible: Accounts.aerionInstalled
             icon: "alternate_email"
             title: "Email links"
-            description: page.mailto === "io.github.hkdb.Aerion.desktop" ? "Aerion, everywhere (KDE too)" : (page.mailto ? page.mailto.replace(/\.desktop$/, "") : "Nothing yet") + " (shared with KDE)"
+            description: page.mailto === "io.github.hkdb.Aerion.desktop" ? "Aerion, everywhere (KDE too)" : page.mailto ? "Open in " + (DesktopEntries.byId(page.mailto.replace(/\.desktop$/, ""))?.name ?? page.nice(page.mailto.replace(/\.desktop$/, "").split(".").pop())) : "No app yet"
             Button { visible: page.mailto !== "io.github.hkdb.Aerion.desktop"; text: "Use Aerion"
                      onActivated: { setMailto.running = true; } }
         }

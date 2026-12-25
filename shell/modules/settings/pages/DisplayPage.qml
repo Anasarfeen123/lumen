@@ -112,7 +112,8 @@ Page {
                 }
             }
             LText { anchors { left: parent.left; bottom: parent.bottom; margins: 8 } role: "caption"; color: Theme.textMuted
-                    text: page.screens.length > 1 ? "Drag a screen to where it sits on your desk; edges snap together" : "Plug in another screen to arrange them" }
+                    visible: page.screens.length > 1
+                    text: "Drag a screen to where it sits on your desk" }
         }
         SetRow {
             readonly property var cur: page.screens[page.selected] ?? null
@@ -129,7 +130,7 @@ Page {
         SetRow {
             icon: "zoom_in"
             title: "Scale"
-            description: "Bigger text and controls; 1 is sharpest"
+            description: "Bigger text and controls"
             Segmented {
                 width: 260
                 options: [{ id: "1", label: "100%" }, { id: "1.25", label: "125%" }, { id: "1.5", label: "150%" }, { id: "2", label: "200%" }]
@@ -138,9 +139,10 @@ Page {
             }
         }
         SetRow {
+            visible: page.dirty || page.keepLeft > 0
             icon: page.keepLeft > 0 ? "timer" : "check"
             title: page.keepLeft > 0 ? "Keep these settings?" : "Apply"
-            description: page.keepLeft > 0 ? "Going back in " + page.keepLeft + " s" : page.dirty ? "Changes take effect right away; you get 15 seconds to keep them" : "Nothing changed"
+            description: page.keepLeft > 0 ? "Going back in " + page.keepLeft + " s" : "You get 15 seconds to keep the changes"
             Row {
                 spacing: Theme.space.s2
                 Repeater {

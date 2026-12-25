@@ -116,6 +116,7 @@ Page {
     Group {
         title: "Accent"
         SetRow {
+            icon: "palette"
             title: "Accent colour"
             description: curAccent === "wallpaper" ? "Following your wallpaper" : ""
             Row {

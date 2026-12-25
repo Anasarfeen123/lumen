@@ -182,7 +182,7 @@ FloatingWindow {
                 property string shown: SettingsState.page
                 sourceComponent: ({
                     appearance: appearanceC, wallpaper: wallpaperC, bar: barC, display: displayC,
-                    sound: soundC, faceid: faceC, power: powerC, keyboard: keyboardC, about: aboutC,
+                    sound: soundC, faceid: faceC, power: powerC, keyboard: keyboardC,
                     windows: windowsC, notifications: notificationsC, network: networkC, bluetooth: bluetoothC, lock: lockC, ai: aiC, "ai-models": aiModelsC, accounts: accountsC, updates: updatesC, system: systemC, security: securityC, phone: phoneC, whatsapp: whatsappC, findmy: findmyC, amazecc: amazeccC, notes: notesC, mouse: mouseC, apps: appsC, advanced: advancedC, backup: backupC
                 })[shown] ?? appearanceC
 
@@ -211,7 +211,6 @@ FloatingWindow {
     Component { id: faceC; FaceIdPage {} }
     Component { id: powerC; PowerPage {} }
     Component { id: keyboardC; KeyboardPage {} }
-    Component { id: aboutC; AboutPage {} }
     Component { id: windowsC; WindowsPage {} }
     Component { id: notificationsC; NotificationsPage {} }
     Component { id: networkC; NetworkPage {} }

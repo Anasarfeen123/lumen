@@ -78,8 +78,9 @@ Page {
         }
         SetRow {
             icon: "insights"
+            visible: !!Battery.usualText
             title: "Usual battery life"
-            description: Battery.usualText ? "A full charge usually lasts about " + Battery.usualText : "Lumen learns this as you use the battery"
+            description: "About " + Battery.usualText + " on a full charge"
         }
         SetRow {
             icon: "health_and_safety"

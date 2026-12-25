@@ -13,6 +13,7 @@ os=$(. /etc/os-release; echo "${PRETTY_NAME:-Linux}")
 uptime_s=$(cut -d. -f1 /proc/uptime)
 hypr=$(Hyprland --version 2>/dev/null | head -1 | awk '{print $2}')
 qsv=$(qs --version 2>/dev/null | awk '{print $2}')
+mem_total=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
 swap_total=$(awk '/SwapTotal/ {print $2}' /proc/meminfo); swap_free=$(awk '/SwapFree/ {print $2}' /proc/meminfo)
 
 # GPUs: every DRM card with its vendor; AMD busy/VRAM/temp from sysfs
@@ -35,7 +36,8 @@ disks=$(df -B1 --output=source,fstype,size,used,target -x tmpfs -x devtmpfs -x e
 
 jq -n -c --arg cpu "$cpu_model" --argjson threads "$threads" --argjson cores "$cores" --argjson maxmhz "${maxmhz:-0}" --argjson curmhz "${curmhz:-0}" \
     --arg kernel "$kernel" --arg host "$host" --arg os "$os" --argjson uptime "$uptime_s" --arg hypr "$hypr" --arg qs "$qsv" \
-    --argjson swapTotal "${swap_total:-0}" --argjson swapFree "${swap_free:-0}" --argjson gpus "$gpus" --argjson disks "$disks" \
+    --argjson memTotal "${mem_total:-0}" --argjson swapTotal "${swap_total:-0}" --argjson swapFree "${swap_free:-0}" --argjson gpus "$gpus" --argjson disks "$disks" \
     '{cpu: {model: $cpu, threads: $threads, cores: $cores, maxMhz: $maxmhz, curMhz: $curmhz},
       system: {kernel: $kernel, host: $host, os: $os, uptime: $uptime, hyprland: $hypr, quickshell: $qs},
+      mem: {total: ($memTotal * 1024)},
       swap: {total: ($swapTotal * 1024), used: (($swapTotal - $swapFree) * 1024)}, gpus: $gpus, disks: $disks}'

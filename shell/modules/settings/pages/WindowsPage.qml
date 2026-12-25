@@ -108,6 +108,5 @@ Page {
                 }
             }
         }
-        SetRow { visible: page.snapshots.length === 0; icon: "info"; title: "No snapshots yet"; description: "Also from search: type “save study”, later “restore study” — or `lumen snapshot restore study`" }
     }
 }

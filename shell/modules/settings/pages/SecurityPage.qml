@@ -33,27 +33,13 @@ Page {
                                     encryption: "lock", selinux: "policy", logins: "person_alert", firmware: "memory" })
     readonly property int warnings: items.filter(i => i.state === "warn").length + (updates.security > 0 ? 1 : 0)
 
-    // Summary
-    Rectangle {
-        width: parent.width
-        height: 88
-        radius: Theme.radius.lg
-        readonly property bool ok: page.warnings === 0
-        color: ok ? Theme.withAlpha(Theme.success, 0.08) : Theme.withAlpha(Theme.warning, 0.08)
-        border.width: 1; border.color: ok ? Theme.withAlpha(Theme.success, 0.3) : Theme.withAlpha(Theme.warning, 0.3)
-        Row {
-            anchors { left: parent.left; leftMargin: Theme.space.s5; verticalCenter: parent.verticalCenter }
-            spacing: Theme.space.s4
-            LIcon { icon: parent.parent.ok ? "verified_user" : "shield"; size: 38; fill: 1
-                    color: parent.parent.ok ? Theme.success : Theme.warning; anchors.verticalCenter: parent.verticalCenter }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                LText { role: "title"; text: page.items.length === 0 ? "Checking…" : parent.parent.parent.ok ? "Looking good" : page.warnings + (page.warnings === 1 ? " suggestion" : " suggestions") }
-                LText { role: "caption"; color: Theme.textSecondary; text: "Checked just now · read-only" }
-            }
+    Group {
+        SetRow {
+            readonly property bool waiting: page.items.length === 0
+            icon: waiting ? "hourglass_top" : page.warnings === 0 ? "verified_user" : "shield"
+            title: waiting ? "Checking…" : page.warnings === 0 ? "Looking good" : page.warnings + (page.warnings === 1 ? " suggestion" : " suggestions")
+            Button { text: check.running ? "Checking…" : "Check again"; enabled: !check.running; onActivated: check.running = true }
         }
-        Button { anchors { right: parent.right; rightMargin: Theme.space.s5; verticalCenter: parent.verticalCenter }
-                 icon: "refresh"; text: "Check again"; onActivated: check.running = true }
     }
 
     Group {
@@ -79,8 +65,8 @@ Page {
         SetRow {
             icon: "system_update"
             title: "Updates"
-            description: (page.updates.count ?? 0) === 0 ? "Up to date" : "Install from Settings → Updates"
-            Button { text: (page.updates.count ?? 0) === 0 ? "Open" : (page.updates.count + (page.updates.security > 0 ? " · " + page.updates.security + " security" : "") ); onActivated: SettingsState.page = "updates" }
+            description: (page.updates.count ?? 0) === 0 ? "Up to date" : page.updates.count + " waiting" + (page.updates.security > 0 ? ", " + page.updates.security + " for security" : "")
+            Button { text: "Open"; onActivated: SettingsState.page = "updates" }
         }
     }
 
@@ -88,8 +74,5 @@ Page {
         title: "Lumen"
         SetRow { icon: "lock"; title: "Screen lock"; description: "After " + ((Theme.tokens.idle ?? {}).lock === "never" ? "— (never on its own)" : ((Theme.tokens.idle ?? {}).lock ?? "5") + " minutes idle, and always before sleep")
                  Button { text: "Change"; onActivated: SettingsState.page = "power" } }
-        SetRow { icon: "face"; title: "Face ID"; description: "Unlocks the lock screen only — never sudo, logins or admin prompts. Your password always works." }
-        SetRow { icon: "notifications"; title: "Notifications on the lock screen"; description: "A count and app names only — never what they say" }
-        SetRow { icon: "auto_awesome"; title: "AI"; description: Ai.provider === "off" ? "Off — nothing is sent anywhere" : Ai.provider === "ollama" ? "Local (Ollama) — nothing leaves this computer" : "Claude — only what you send, when you press Enter" }
     }
 }

@@ -729,7 +729,7 @@ PanelWindow {
                     LText { visible: ScreenTime.enabled && weekCard.todayData !== null; role: "panelCaption"; color: Theme.textMuted
                             text: ScreenTime.fmt(weekCard.todayData?.total ?? 0) + " today" + (weekCard.w.avg > 0 ? " · avg " + ScreenTime.fmt(weekCard.w.avg) : "")
                             anchors.verticalCenter: parent.verticalCenter },
-                    HoverTarget { width: 24; height: 24; onClicked: { weekCard.menu = !weekCard.menu; weekCard.confirmClear = false; }
+                    HoverTarget { visible: ScreenTime.enabled; width: 24; height: 24; onClicked: { weekCard.menu = !weekCard.menu; weekCard.confirmClear = false; }
                                   LIcon { anchors.centerIn: parent; icon: "more_horiz"; size: 16; color: Theme.textMuted } }
                 ]
                 Column {
@@ -738,7 +738,7 @@ PanelWindow {
 
                     // Settings, behind ⋯
                     Row {
-                        visible: weekCard.menu
+                        visible: weekCard.menu || !ScreenTime.enabled
                         spacing: Theme.space.s2
                         HoverTarget {
                             width: recRow.implicitWidth + 18; height: 26; radius: height / 2
@@ -749,6 +749,7 @@ PanelWindow {
                                   LText { role: "panelCaption"; text: ScreenTime.enabled ? "Stop recording" : "Record screen time"; anchors.verticalCenter: parent.verticalCenter } }
                         }
                         HoverTarget {
+                            visible: ScreenTime.enabled
                             width: clrRow.implicitWidth + 18; height: 26; radius: height / 2
                             onClicked: { if (weekCard.confirmClear) { ScreenTime.clearHistory(); weekCard.confirmClear = false; weekCard.menu = false; } else weekCard.confirmClear = true; }
                             Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: weekCard.confirmClear ? Theme.withAlpha(Theme.error, 0.14) : "transparent"; border.width: 1; border.color: weekCard.confirmClear ? Theme.withAlpha(Theme.error, 0.4) : Theme.border }
@@ -758,16 +759,10 @@ PanelWindow {
                         }
                     }
                     LText {
-                        visible: weekCard.menu
+                        visible: weekCard.menu || !ScreenTime.enabled
                         width: parent.width; wrapMode: Text.Wrap
                         role: "panelCaption"; color: Theme.textMuted
-                        text: "Which app is in front, counted while you're active. Stored only on this computer (~/.local/state/lumen/screentime), kept 60 days."
-                    }
-
-                    LText {
-                        visible: !ScreenTime.enabled && !weekCard.menu
-                        role: "panelCaption"; color: Theme.textMuted
-                        text: "Screen time is off. ⋯ to turn it on."
+                        text: "Counts which app is in front. Stays on this computer for 60 days."
                     }
 
                     // 7 small bars, today accented; the focused part of each day is brighter

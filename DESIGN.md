@@ -878,3 +878,6 @@ Overview, Exposé, snap layouts, the cheatsheet, planner, side panel, Halo, Mess
 menu and bar menus claim `SurfaceState` when they open, and whichever was open closes. A new surface must do the
 same. Esc closes a surface in one press if you haven't typed or gone deeper.
 
+
+- Live figures (CPU, memory, GPU) belong to Monitor; Settings → System only says what the computer is.
+- One of several (AI provider, model) is a `ChoiceRow`: press the row, the chosen one is ticked. More than four options is an `LDropdown`, not a `Segmented`.

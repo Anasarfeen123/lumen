@@ -217,7 +217,7 @@ Item {
             // Only when something is actually straining
             readonly property bool hot: root.cpuStrained || Sysinfo.cpuTemp > 88 || (Sysinfo.memTotal > 0 && Sysinfo.memUsed / Sysinfo.memTotal > 0.9)
             want: hot && (Persist.data.barVitals ?? "busy") === "busy"      // "always": Vitals already shows it
-            onClicked: SettingsState.launch("system")
+            onClicked: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-monitor", "performance"])
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "speed"; size: 15; color: Theme.warning }
             LText {
                 anchors.verticalCenter: parent.verticalCenter

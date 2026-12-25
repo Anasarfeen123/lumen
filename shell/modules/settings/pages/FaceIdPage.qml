@@ -15,6 +15,7 @@ import ".."
 Page {
     id: page
 
+    property bool probed: false       // nothing is "missing" until we have looked
     property bool installed: false
     property bool running: false
     property var faces: []            // enrolled face names
@@ -44,6 +45,7 @@ Page {
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n");
+                page.probed = true;
                 page.installed = lines.includes("installed");
                 page.running = lines.includes("running");
                 page.diagnostics = lines.includes("diagnostics");
@@ -125,28 +127,14 @@ Page {
         onExited: code => page.testResult = code === 0 ? "ok" : "fail"
     }
 
-    // ── Status ──
+    // ── Only when something is missing ──
     Group {
-        title: "Status"
+        visible: page.probed && (!page.installed || !page.running)
         SetRow {
-            icon: page.installed ? "check_circle" : "cancel"
-            title: "Gaze"
-            description: page.installed ? "Installed" : "Not installed — sudo dnf install gaze gaze-hyprlock"
-        }
-        SetRow {
-            icon: page.running ? "check_circle" : "error"
-            title: "Face service (gazed)"
-            description: page.running ? "Running" : "Stopped — run this once in a terminal:  sudo systemctl enable --now gazed"
-            Button {
-                visible: !page.running && page.installed
-                icon: "content_copy"; text: "Copy command"
-                onActivated: Quickshell.execDetached(["wl-copy", "sudo systemctl enable --now gazed"])
-            }
-        }
-        SetRow {
-            icon: page.faces.length > 0 ? "check_circle" : "radio_button_unchecked"
-            title: "Your face"
-            description: page.faces.length > 0 ? page.faces.length + (page.faces.length === 1 ? " look enrolled" : " looks enrolled") : "Not set up yet"
+            icon: "error"
+            title: page.installed ? "The face service is stopped" : "Gaze isn't installed"
+            description: page.installed ? "sudo systemctl enable --now gazed" : "sudo dnf install gaze gaze-hyprlock"
+            Button { icon: "content_copy"; text: "Copy command"; onActivated: Quickshell.execDetached(["wl-copy", parent.parent.description]) }
         }
     }
 
@@ -263,26 +251,12 @@ Page {
             description: "Logs scores for Calibrate. Turn off when done."
             LSwitch { checked: page.diagnostics; enabled: !page.applying; onToggled: page.adminSet(["debug", checked ? "off" : "on"]) }
         }
-        SetRow {
-            icon: "admin_panel_settings"
-            title: "Changes ask for your admin password"
-            description: "These edit /etc/gaze/config.toml; the original is kept"
-        }
     }
 
-    // ── Tips ──
     Group {
-        title: "Tips"
-        visible: page.faces.length > 0
-        SetRow { icon: "keyboard"; title: "On battery, press F2"; description: "To save power, the camera only starts automatically on AC. On battery, press F2 on the lock screen." }
-    }
-
-    // ── How it's protected ──
-    Group {
-        title: "How it works"
-        SetRow { icon: "lock"; title: "Lock screen only"; description: "Never used for sudo, admin prompts or logging in. Your password always works." }
-        SetRow { icon: "videocam"; title: "Starts when you're there"; description: "On AC: after you touch a key or the pointer, or open the lid — not in the first seconds after you lock. On battery: only when you press F2." }
-        SetRow { icon: "shield"; title: "Anti-photo check"; description: "Gaze checks liveness. On a normal webcam (no infrared), a good video or mask could still fool it — keep it for convenience, not high security." }
-        SetRow { icon: "memory"; title: "Stays on this laptop"; description: "Face data never leaves the machine." }
+        title: "Good to know"
+        SetRow { icon: "lock"; title: "Lock screen only"; description: "Never for sudo, admin prompts or logging in. Your password always works." }
+        SetRow { icon: "keyboard"; title: "On battery, press F2"; description: "Plugged in, the camera starts when you touch a key or open the lid" }
+        SetRow { icon: "shield"; title: "For convenience, not high security"; description: "On a normal webcam a good video or mask could still fool it. Face data stays on this laptop." }
     }
 }

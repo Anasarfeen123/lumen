@@ -88,14 +88,7 @@ PanelWindow {
             spacing: Theme.space.s3
 
             // Shield
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 56; height: 56; radius: Theme.radius.lg
-                color: Theme.withAlpha(Theme.accent, 0.16)
-                border.width: 1
-                border.color: Theme.withAlpha(Theme.accent, 0.35)
-                LIcon { anchors.centerIn: parent; icon: "admin_panel_settings"; size: 30; fill: 1; color: Theme.accent }
-            }
+            LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "admin_panel_settings"; size: 36; fill: 1; color: Theme.textSecondary }
             LText {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter

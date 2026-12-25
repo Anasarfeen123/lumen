@@ -43,8 +43,10 @@ PanelWindow {
     WlrLayershell.keyboardFocus: showing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: Region { item: showing ? catcher : null }
 
+    property bool attaching: false          // the + in the prompt box: what Halo may look at
+
     onShowingChanged: {
-        if (!showing) { modelMenu.visible = false; return; }
+        if (!showing) { modelMenu.visible = false; attaching = false; return; }
         Qt.callLater(() => { if (win.showing) prompt.forceActiveFocus(Qt.PopupFocusReason); });
         if (!Voice.canListen) Voice.refresh();    // whisper.cpp may have been set up since
     }
@@ -241,29 +243,25 @@ PanelWindow {
             }
 
             // ── Not set up ──
-            Rectangle {
+            Item {
                 visible: !Ai.configured
                 width: parent.width
-                height: setupCol.implicitHeight + Theme.space.s4 * 2
-                radius: Theme.radius.md
-                color: Theme.withAlpha(Theme.accent, 0.08)
-                border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.3)
+                height: setupCol.implicitHeight + Theme.space.s2
                 Column {
                     id: setupCol
-                    x: Theme.space.s4; y: Theme.space.s4
-                    width: parent.width - Theme.space.s4 * 2
+                    width: parent.width
                     spacing: Theme.space.s2
                     LText { role: "bodyStrong"
                             text: Ai.provider === "off" ? "Choose where Halo's answers come from"
                                 : Ai.provider === "ollama" ? (Ai.status.ollama ? "No local model yet" : "Ollama isn't running")
-                                : "Add your Anthropic API key" }
+                                : "Add your " + Ai.providerLabel + " key" }
                     LText { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary
-                            text: Ai.provider === "ollama" ? (Ai.status.ollama ? "Download one in Settings → Halo — Gemma 3 4B is a good start, and it can read your screen."
+                            text: Ai.provider === "ollama" ? (Ai.status.ollama ? "Gemma 3 4B is a good start, and it can read your screen."
                                                                                : "Start it with “systemctl start ollama”, or pick Claude instead.")
-                                : "Local models via Ollama keep everything on this machine; Claude needs your own API key. Halo never sends anything until you set one up." }
+                                : "A model on this computer keeps everything here; a cloud one needs your own key." }
                     Row {
                         spacing: Theme.space.s2
-                        PillButton { primary: true; text: "Open Halo settings"; onClicked: { Ai.open = false; SettingsState.launch("ai"); } }
+                        PillButton { primary: true; text: "Set up"; onClicked: { Ai.open = false; SettingsState.launch("ai-models"); } }
                         PillButton { visible: Ai.provider === "ollama"; text: "Check again"; onClicked: Ai.refreshStatus() }
                     }
                 }
@@ -275,45 +273,49 @@ PanelWindow {
                 width: parent.width
                 spacing: Theme.space.s3
                 topPadding: Theme.space.s2
-                Row {
-                    width: parent.width
-                    spacing: Theme.space.s4
-                    Column {
-                        width: parent.width
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
-                        LText {
-                            width: parent.width; wrapMode: Text.Wrap
-                            font.pixelSize: Theme.size.title; font.weight: Font.DemiBold
-                            text: Halo.greeting().replace(/[.!]$/, "") + ". What can I help with?"
-                        }
-                        LText {
-                            width: parent.width; wrapMode: Text.Wrap; color: Theme.textMuted
-                            text: Voice.listening ? "Listening — I'll stop when you pause."
-                                : Ai.selection ? (n => "You've selected " + n + (n === 1 ? " word — ask about it" : " words — ask about them") + ", or pick a skill.")(Ai.selection.trim().split(/\s+/).length)
-                                : "Ask anything, or tell me to do something — “dark mode on”, “click Download”, “remind me at 9 to…” — or type / for skills."
-                        }
-                    }
+                LText {
+                    width: parent.width; wrapMode: Text.Wrap
+                    font.pixelSize: Theme.size.title; font.weight: Font.DemiBold
+                    text: Halo.greeting().replace(/[.!]$/, "")
                 }
-                // What Halo can do right now, model or not
-                Flow {
+                // Where to start: about what you've selected, else about your day
+                Grid {
                     width: parent.width
-                    spacing: 6
+                    columns: 2
+                    columnSpacing: Theme.space.s2
+                    readonly property bool late: new Date().getHours() >= 17
+                    readonly property var skills: (Ai.selection ? ["explain", "summarize", "fix", "translate"] : [Ai.vision ? "screen" : "", Ai.projectDir ? "commit" : ""])
+                        .filter(x => x && Ai.configured).map(x => Ai.skills.find(s => s.id === x)).filter(x => x)
+                        .map(x => ({ icon: x.icon, label: Ai.selection ? x.label + " the selection" : x.id === "screen" ? "What's on my screen?" : x.label, q: "/" + x.id }))
                     Repeater {
-                        model: [
-                            { icon: "inbox", label: "What did I miss?", q: "what did I miss" },
-                            { icon: new Date().getHours() >= 17 ? "nights_stay" : "wb_sunny", label: new Date().getHours() >= 17 ? "Wrap up my day" : "Brief me", q: new Date().getHours() >= 17 ? "wrap up my day" : "brief me" },
-                            { icon: "stethoscope", label: "How's my computer?", q: "how's my computer" },
-                        // (Talk is the mic in the box below; Circle to search has its own key and tool)
-                        ].concat(Ai.configured && Ai.projectDir ? [{ icon: "commit", label: "Commit message", q: "/commit" }] : [])
-                         .concat(HaloCollege.on && Amazecc.next ? [{ icon: "school", label: "Next class", q: "what's my next class" }] : [])
-                         .concat(Halo.reminders.length ? [{ icon: "alarm", label: Halo.reminders.length === 1 ? "1 reminder" : Halo.reminders.length + " reminders", reminders: true }] : [])
-                        delegate: ActionPill {
+                        model: Ai.selection && Ai.configured
+                            ? parent.skills.map(k => k.q === "/fix" ? Object.assign(k, { label: "Fix the writing" }) : k)
+                            : [{ icon: "inbox", label: "What did I miss?", q: "what did I miss" },
+                               { icon: parent.late ? "nights_stay" : "wb_sunny", label: parent.late ? "Wrap up my day" : "Brief me", q: parent.late ? "wrap up my day" : "brief me" },
+                               { icon: "stethoscope", label: "How's my computer?", q: "how's my computer" }]
+                              .concat(parent.skills)
+                              .concat(HaloCollege.on && Amazecc.next ? [{ icon: "school", label: "Next class", q: "what's my next class" }] : [])
+                              .concat(Halo.reminders.length ? [{ icon: "alarm", label: Halo.reminders.length === 1 ? "1 reminder" : Halo.reminders.length + " reminders", reminders: true }] : [])
+                        delegate: HoverTarget {
+                            id: start
                             required property var modelData
-                            outlined: true
-                            icon: modelData.icon; text: modelData.label
-                            onClicked: modelData.reminders ? Ai.note({ icon: "alarm", title: "Your reminders", text: Halo.reminders.map(r => "• " + Halo.whenText(r.at) + " — " + r.text).join("\n") })
-                                     : Ai.send(modelData.q)
+                            width: (parent.width - Theme.space.s2) / 2; height: 40
+                            radius: Theme.radius.sm
+                            activeFocusOnTab: true
+                            highlighted: activeFocus
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.label
+                            function go() {
+                                if (modelData.reminders) Ai.note({ icon: "alarm", title: "Your reminders", text: Halo.reminders.map(r => "• " + Halo.whenText(r.at) + " — " + r.text).join("\n") });
+                                else Ai.send(modelData.q);
+                            }
+                            onClicked: go()
+                            Keys.onReturnPressed: go()
+                            Keys.onEnterPressed: go()
+                            Keys.onSpacePressed: go()
+                            LIcon { id: startIco; x: Theme.space.s2; anchors.verticalCenter: parent.verticalCenter; icon: start.modelData.icon; size: 18; color: Theme.textSecondary }
+                            LText { anchors { left: startIco.right; leftMargin: Theme.space.s3; right: parent.right; verticalCenter: parent.verticalCenter }
+                                    elide: Text.ElideRight; text: start.modelData.label }
                         }
                     }
                 }
@@ -331,11 +333,9 @@ PanelWindow {
                             required property var modelData
                             width: parent.width
                             height: nCol.implicitHeight + Theme.space.s3 * 2
-                            radius: Theme.radius.md
-                            color: Theme.withAlpha(Theme.surfaceElevated, 0.6)
-                            border.width: 1; border.color: modelData.tone === "concerned" ? Theme.withAlpha(Theme.warning, 0.35) : Theme.border
+                            color: "transparent"
                             LIcon { id: nIco; x: Theme.space.s3; y: Theme.space.s3 + 1; icon: noticed.modelData.icon ?? "auto_awesome"; size: 18; fill: 1
-                                    color: noticed.modelData.tone === "concerned" ? Theme.warning : Theme.accent }
+                                    color: noticed.modelData.tone === "concerned" ? Theme.warning : Theme.textSecondary }
                             Column {
                                 id: nCol
                                 anchors { left: nIco.right; leftMargin: Theme.space.s3; right: parent.right; rightMargin: Theme.space.s3; top: parent.top; topMargin: Theme.space.s3 }
@@ -357,38 +357,6 @@ PanelWindow {
                                         delegate: ActionPill { required property var modelData; outlined: true; icon: modelData.icon ?? ""; text: modelData.label
                                                                onClicked: { const key = noticed.modelData.key; modelData.run?.(); Halo.forget(key); } }
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-                Grid {
-                    visible: Ai.configured
-                    width: parent.width
-                    columns: 3
-                    columnSpacing: Theme.space.s2; rowSpacing: Theme.space.s2
-                    Repeater {
-                        model: ["explain", "summarize", "fix", "diagnose", Ai.vision ? "screen" : "cmd", Ai.projectDir ? "commit" : "translate"]
-                        delegate: HoverTarget {
-                            id: card
-                            required property string modelData
-                            readonly property var sk: Ai.skills.find(s => s.id === modelData)
-                            width: (parent.width - Theme.space.s2 * 2) / 3; height: 64
-                            radius: Theme.radius.md
-                            onClicked: {
-                                if (["cmd", "translate"].includes(sk.id)) { prompt.text = "/" + sk.id + " "; prompt.cursorPosition = prompt.length; prompt.forceActiveFocus(); }
-                                else Ai.send("/" + sk.id);
-                            }
-                            Rectangle { anchors.fill: parent; radius: parent.radius; z: -1; color: Theme.withAlpha(Theme.surfaceElevated, 0.6); border.width: 1; border.color: card.containsMouse ? Theme.withAlpha(Theme.accent, 0.45) : Theme.border }
-                            Row {
-                                anchors { left: parent.left; leftMargin: Theme.space.s3; right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                                spacing: Theme.space.s3
-                                LIcon { icon: card.sk?.icon ?? ""; size: 20; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                                Column {
-                                    width: parent.width - 20 - Theme.space.s3
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    LText { role: "bodyStrong"; text: card.sk?.label ?? ""; width: parent.width; elide: Text.ElideRight }
-                                    LText { role: "caption"; color: Theme.textMuted; text: card.sk?.hint ?? ""; width: parent.width; elide: Text.ElideRight }
                                 }
                             }
                         }
@@ -750,17 +718,17 @@ PanelWindow {
             Flow {
                 width: parent.width
                 spacing: Theme.space.s2
-                visible: Ai.configured
+                visible: Ai.configured && (win.attaching || Ai.selection !== "" || Ai.useClipboard || Ai.useScreen || Ai.useWindow || Ai.useSystem || Ai.useProject || Ai.files.length > 0 || Ai.pickerOpen)
                 ContextChip { visible: Ai.selection !== "" && Ai.messages.length === 0; kind: "selection"; on: Ai.useSelection
                               label: "Selection · " + Ai.selection.split(/\s+/).length + " words"; onClicked: Ai.useSelection = !Ai.useSelection }
-                ContextChip { kind: "clipboard"; on: Ai.useClipboard; onClicked: Ai.useClipboard = !Ai.useClipboard }
-                ContextChip { kind: "screen"; on: Ai.useScreen; enabled: Ai.vision; opacity: enabled ? 1 : 0.45
+                ContextChip { visible: win.attaching || on; kind: "clipboard"; on: Ai.useClipboard; onClicked: Ai.useClipboard = !Ai.useClipboard }
+                ContextChip { visible: win.attaching || on; kind: "screen"; on: Ai.useScreen; enabled: Ai.vision; opacity: enabled ? 1 : 0.45
                               label: Ai.vision ? "Screen" : "Screen · needs a vision model"; onClicked: Ai.useScreen = !Ai.useScreen }
-                ContextChip { kind: "window"; on: Ai.useWindow; onClicked: Ai.useWindow = !Ai.useWindow }
-                ContextChip { kind: "system"; on: Ai.useSystem; onClicked: Ai.useSystem = !Ai.useSystem }
-                ContextChip { visible: Ai.projectDir !== ""; kind: "project"; on: Ai.useProject
+                ContextChip { visible: win.attaching || on; kind: "window"; on: Ai.useWindow; onClicked: Ai.useWindow = !Ai.useWindow }
+                ContextChip { visible: win.attaching || on; kind: "system"; on: Ai.useSystem; onClicked: Ai.useSystem = !Ai.useSystem }
+                ContextChip { visible: Ai.projectDir !== "" && (win.attaching || on); kind: "project"; on: Ai.useProject
                               label: "Project · " + Ai.projectDir.replace(/.*\//, ""); onClicked: Ai.useProject = !Ai.useProject }
-                ContextChip { kind: "file"; on: Ai.files.length > 0 || Ai.pickerOpen
+                ContextChip { visible: win.attaching || on; kind: "file"; on: Ai.files.length > 0 || Ai.pickerOpen
                               label: Ai.files.length ? "Files · " + Ai.files.length : "Files"
                               onClicked: { Ai.pickerOpen = !Ai.pickerOpen; if (Ai.pickerOpen) Ai.loadDownloads(); } }
             }
@@ -885,7 +853,7 @@ PanelWindow {
                 border.color: prompt.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
                 property int histIdx: -1
                 QQC.ScrollView {
-                    anchors { left: parent.left; right: micBtn.visible ? micBtn.left : sendBtn.left; top: parent.top; bottom: parent.bottom; leftMargin: Theme.space.s4; topMargin: 12; bottomMargin: 8 }
+                    anchors { left: addBtn.visible ? addBtn.right : parent.left; right: micBtn.visible ? micBtn.left : sendBtn.left; top: parent.top; bottom: parent.bottom; leftMargin: addBtn.visible ? Theme.space.s1 : Theme.space.s4; topMargin: 12; bottomMargin: 8 }
                     QQC.TextArea {
                         id: prompt
                         wrapMode: TextEdit.Wrap
@@ -931,6 +899,22 @@ PanelWindow {
                             else if (event.key === Qt.Key_R && ctrl) { Ai.retry(); event.accepted = true; }
                         }
                     }
+                }
+                // Let Halo see something: the clipboard, the screen, files…
+                HoverTarget {
+                    id: addBtn
+                    visible: Ai.configured
+                    anchors { left: parent.left; leftMargin: 7; verticalCenter: parent.verticalCenter }
+                    width: 32; height: 32; radius: height / 2
+                    activeFocusOnTab: true
+                    highlighted: activeFocus
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Add something for " + Halo.name + " to look at"
+                    onClicked: win.attaching = !win.attaching
+                    Keys.onReturnPressed: win.attaching = !win.attaching
+                    Keys.onSpacePressed: win.attaching = !win.attaching
+                    LIcon { anchors.centerIn: parent; icon: "add"; size: 20; color: Theme.textSecondary
+                            rotation: win.attaching ? 45 : 0; Behavior on rotation { NumberAnimation { duration: Theme.motion.normal } } }
                 }
                 // Talk instead of typing (whisper.cpp, on this computer)
                 HoverTarget {
@@ -982,12 +966,6 @@ PanelWindow {
                         }
                     }
                 }
-            }
-            LText {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                role: "caption"; color: Theme.textMuted
-                text: "Enter to send · / for skills · Ctrl+L new chat" + (Ai.local ? " · nothing leaves this computer" : "")
             }
         }
     }

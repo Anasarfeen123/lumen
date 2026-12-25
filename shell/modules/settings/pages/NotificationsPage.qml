@@ -60,9 +60,8 @@ Page {
             description: ({ off: "Everything can reach you", dnd: "Only urgent alerts", work: "Quiet, except apps you allow below",
                             deep: "25-min focus rounds, quiet, dimmed wallpaper", study: "50/10 rounds, quiet, agenda at hand",
                             game: "Effects off, notifications held", sleep: "Quiet and warm light" })[page.focusMode] ?? ""
-            Segmented {
-                width: 470
-                options: [{ id: "off", label: "Off" }, { id: "dnd", label: "DND" }, { id: "deep", label: "Deep" }, { id: "study", label: "Study" },
+            LDropdown {
+                options: [{ id: "off", label: "Off" }, { id: "dnd", label: "Do Not Disturb" }, { id: "deep", label: "Deep" }, { id: "study", label: "Study" },
                           { id: "work", label: "Work" }, { id: "game", label: "Game" }, { id: "sleep", label: "Sleep" }]
                 current: page.focusMode
                 onPicked: id => page.setFocus(id)
@@ -106,13 +105,13 @@ Page {
         SetRow {
             icon: "music_note"
             title: "Sound"
-            description: "A soft chime on arrival (UI sounds must be on — Appearance)"
+            description: "A soft chime on arrival"
             LSwitch { checked: Persist.data.uiSounds; onToggled: Persist.data.uiSounds = !checked }
         }
         SetRow {
             icon: "do_not_disturb_on"
             title: "Urgent alerts through Do Not Disturb"
-            description: "On: apps that mark an alert critical can break through Do Not Disturb"
+            description: "When an app marks an alert critical"
             LSwitch { checked: Persist.data.dndCritical; onToggled: Persist.data.dndCritical = !checked }
         }
         SetRow {
@@ -129,6 +128,7 @@ Page {
         Repeater {
             model: page.apps
             delegate: SetRow {
+                id: appRow
                 required property var modelData
                 title: modelData.name
                 readonly property bool allowed: (Persist.data.focusAllow ?? []).includes(modelData.name)
@@ -154,11 +154,11 @@ Page {
 
     Group {
         title: "History"
+        visible: Notifications.count > 0
         SetRow {
             icon: "history"
             title: Notifications.count + (Notifications.count === 1 ? " notification" : " notifications")
-            description: "Clear everything in the control centre"
-            Button { text: "Clear all"; enabled: Notifications.count > 0; onActivated: Notifications.clearAll() }
+            Button { text: "Clear all"; onActivated: Notifications.clearAll() }
         }
     }
 }

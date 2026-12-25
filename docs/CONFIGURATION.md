@@ -4,7 +4,7 @@ Almost everything is in **Settings** (<kbd>Super</kbd>+<kbd>I</kbd>). This page 
 
 ## Settings
 
-Twenty pages in five groups (Personalise, Connections, Devices, Focus & privacy, System), and the search box finds any setting by name or keyword ("gaps", "sunset", "charge"). Changes apply immediately to the shell, windows, terminal and lock screen, and they're saved when you make them.
+Eleven sections, some with tabs (Personalise, Connections, Devices, Focus & privacy, System), and the search box finds any setting by name or keyword ("gaps", "sunset", "charge"). Changes apply immediately to the shell, windows, terminal and lock screen, and they're saved when you make them.
 
 **Settings → Advanced** opens Lumen's files (and creates `local.lua` / `session.env` from a template), runs a read-only health check (Hyprland config errors, theme contrast, the install link, missing programs, Ollama), opens the startup, shell and journal logs, and resets preferences by moving the file aside, never deleting it.
 

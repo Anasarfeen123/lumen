@@ -12,6 +12,7 @@ HoverTarget {
     height: 38
     radius: Theme.radius.sm
     highlighted: on || activeFocus
+    hoverColor: Theme.withAlpha(Theme.text, 0.12)      // shows on glass in Light too
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: label

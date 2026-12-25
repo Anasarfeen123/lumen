@@ -105,7 +105,7 @@ Singleton {
         { title: "Notifications", glyph: "notifications", keys: "notifications history", fn: () => Sidebar.show("notifications") },
         { title: "Planner", glyph: "event_note", keys: "planner calendar agenda todo notes weather", fn: () => { Planner.open = true; } },
         { title: "Lumen Halo", glyph: "auto_awesome", keys: "halo ai assistant ask chat claude ollama", fn: () => Ai.show() },
-        { title: "System inspector", glyph: "monitor_heart", keys: "system inspector cpu gpu memory ram disk temperature hardware stats", fn: () => SettingsState.launch("system") },
+        { title: "About this computer", glyph: "monitor_heart", keys: "system inspector cpu gpu memory ram disk temperature hardware stats", fn: () => SettingsState.launch("system") },
         { title: "Security", glyph: "shield", keys: "security firewall updates ssh secure boot encryption", fn: () => SettingsState.launch("security") },
         { title: "Find my phone", glyph: "phone_in_talk", keys: "find my phone ring locate lost link", fn: () => Link.connected ? Link.ring() : SettingsState.launch("phone") },
         { title: "Send a file to my phone", glyph: "upload_file", keys: "send file phone share transfer link", fn: () => Link.connected ? Link.pickAndSend() : SettingsState.launch("phone") },
