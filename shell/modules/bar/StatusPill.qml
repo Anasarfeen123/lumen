@@ -45,7 +45,7 @@ GlassSurface {
             onClicked: Sidebar.toggle(Notifications.count > 0 && mouseX < sysRow.x + bell.x + bell.width + Theme.space.s1 ? "notifications" : "controls")
             onWheel: wheel => volSteps.feed(wheel.angleDelta.y)
             // a moment's rest, so passing over it doesn't make the bar move
-            property bool telling: true
+            property bool telling: false
             onContainsMouseChanged: if (!containsMouse) telling = false
             Timer { running: sys.containsMouse && !sys.telling; interval: 350; onTriggered: sys.telling = true }
             component More: Item {
@@ -101,7 +101,7 @@ GlassSurface {
                     size: Theme.size.iconSmall
                     color: Network.connected ? Theme.textSecondary : Theme.textMuted
                 }
-                More { text: "Hostel-5G" }
+                More { text: Network.ssid }
                 LIcon {
                     visible: Bluetooth.hasConnection
                     icon: Bluetooth.icon
@@ -120,9 +120,9 @@ GlassSurface {
                     size: Theme.size.iconSmall
                     color: Theme.textMuted
                 }
-More {
-                    text: !Battery.available ? "" : Battery.charging && false ? Battery.formatDuration(Battery.timeToFull) + " to full"
-                        : "3h 10m left"
+                More {
+                    text: !Battery.available ? "" : Battery.charging ? Battery.formatDuration(Battery.timeToFull) + " to full"
+                        : Battery.pluggedIn || Battery.forecastText === "" ? "" : Battery.forecastText + " left"
                 }
                 // The battery: its level fills the shape, the number sits in it
                 Item {
@@ -141,7 +141,7 @@ More {
                         Behavior on width { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
                         Rectangle {
                             height: parent.height
-                            width: parent.width * Math.max(0, Math.min(1, 0.42))
+                            width: parent.width * Math.max(0, Math.min(1, Battery.percentage))
                             color: Theme.withAlpha(batt.tone, batt.plain ? 0.24 : 0.4)
                             Behavior on width { NumberAnimation { duration: Theme.motion.large } }
                         }
@@ -149,7 +149,7 @@ More {
                             id: battRow
                             anchors.centerIn: parent
                             LIcon { visible: Battery.charging; icon: "bolt"; size: 12; fill: 1; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: "caption"; font.weight: Font.Bold; font.letterSpacing: 0; text: Math.round(0.42 * 100); anchors.verticalCenter: parent.verticalCenter }
+                            LText { role: "caption"; font.weight: Font.Bold; font.letterSpacing: 0; text: Math.round(Battery.percentage * 100); anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                     Rectangle { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 2; height: 6; radius: 1; color: Theme.withAlpha(batt.tone, 0.45) }

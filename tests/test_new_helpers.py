@@ -62,6 +62,17 @@ class SoundPresetTest(unittest.TestCase):
         self.assertEqual(sorted(set(menu) - {'off'}), sorted(ids))
 
 
+class BarTest(unittest.TestCase):
+    """The bar once shipped with a made-up battery level, left over from taking pictures."""
+
+    def test_status_shows_live_values(self):
+        source = (ROOT / 'shell/modules/bar/StatusPill.qml').read_text()
+        for live in ('Math.round(Battery.percentage * 100)', 'Battery.forecastText', 'Network.ssid'):
+            self.assertIn(live, source)
+        self.assertNotRegex(source, r'More \{\s*text: "[^"]')
+        self.assertNotRegex(source, r'&& false|\|\| true')
+
+
 class LegibilityTest(unittest.TestCase):
     """Panels are read over whatever is behind them, a white page included."""
 
