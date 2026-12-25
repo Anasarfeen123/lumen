@@ -79,6 +79,7 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 </table>
 
 ### And lately
+- **Terminal and editor:** a Neovim with Zed's keys, colours and panels, with Claude Code and Codex beside the code. Only inside Lumen; your own config stays as it is. [How it works](docs/EDITOR.md)
 - **Desktop tools:** every screenshot and recording in one place (trim, GIF, mark up), a temporary file shelf, a cancellable file queue, a storage explorer, named colour swatches and a meeting tray. [How to use them](docs/TOOLS.md).
 - **The Ribbon:** with windows open the island stretches into one bar: your windows, now playing, your next event, a call on air, battery time left, and **Peek** (hover for live previews with CPU and memory).
 - **WhatsApp** (experimental, needs setup), through your own WhatsApp Web session: messages in the island and Ribbon, quick reply (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>), "Send to WhatsApp", and Halo drafts ("tell Arya I'll send the build tonight"). Lumen never sends; you press Enter.

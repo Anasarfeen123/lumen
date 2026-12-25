@@ -149,6 +149,12 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Captures** (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>PrtSc</kbd>): every picture and recording. Play a recording, drag its ends to trim, make a GIF, copy, move to the Bin.
 - **Colour picker:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>.
 
+## Terminal and editor
+
+- **Neovim that works like Zed**, only inside Lumen: Zed's keys, One Dark, panels, autosave, language servers fetched when needed. Your own Neovim config stays as it is. [Keys and details](EDITOR.md)
+- **Claude Code and Codex built in:** a panel for each, send the selected lines, see Claude's edits as a diff, and files they change reload by themselves.
+- **kitty:** Claude or Codex in a split with one shortcut, tabs that show who's waiting for you, scrollback you can search, a notification when a long command ends.
+
 ## Calm and focus
 
 - **Focus modes**, each with a checklist of exactly what it does:

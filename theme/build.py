@@ -407,7 +407,7 @@ def emit_kitty(t: dict) -> str:
              f"active_border_color #{c['accent']}", f"inactive_border_color #{c['surface_hover']}",
              f"active_tab_background #{c['surface_hover']}", f"active_tab_foreground #{c['text']}",
              f"inactive_tab_background #{c['bg']}", f"inactive_tab_foreground #{c['text_muted']}",
-             f"tab_bar_background #{c['bg']}",
+             "tab_bar_background none",
              f"mark1_background #{c['accent']}", f"mark1_foreground #{c['on_accent']}",
              f"background_opacity {opacity}"]
     for i, name in enumerate(order):
