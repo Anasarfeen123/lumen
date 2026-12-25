@@ -191,8 +191,8 @@ FloatingWindow {
     Component { id: campusC; CampusPage {} }
     Component { id: studyC; StudyPage { onGo: p => win.page = p } }
     Component { id: papersC; PapersPage { course: win.pageArg } }
-    Component { id: lecturesC; LecturesPage { course: win.pageArg } }
-    Component { id: cardsC; CardsPage { course: win.pageArg } }
+    Component { id: lecturesC; LecturesPage { course: win.pageArg || (Study.courses[0]?.code ?? "") } }
+    Component { id: cardsC; CardsPage { course: win.pageArg || (Study.courses[0]?.code ?? "") } }
     Component { id: findC; FindPage { query: win.pageArg } }
     Component { id: eventsC; EventsPage {} }
 }

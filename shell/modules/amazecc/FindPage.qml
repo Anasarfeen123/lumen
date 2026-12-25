@@ -45,23 +45,16 @@ AppPage {
         Component.onCompleted: { input.forceActiveFocus(); if (page.query) { text = page.query; page.search(page.query); } }
     }
     LText { visible: page.status !== ""; role: "caption"; color: Theme.textMuted; text: page.status }
-    LDropdown {
-        width: 340
-        readonly property var withFolder: Study.courses.filter(c => c.folder).map(c => ({ title: c.title, f: c.folder.replace(/^.*\//, "") }))
-        options: [{ id: "", label: "Every course" }].concat(withFolder.map(c => ({ id: c.f, label: c.title, detail: page.results.length ? page.results.filter(r => r.course === c.f).length + " found" : "" })))
-        current: page.course; onPicked: id => page.course = id
-    }
     Flow {
         width: parent.width; spacing: Theme.space.s2
-        Repeater {
-            model: [{ id: "", t: "Any file" }, { id: "pdf", t: "PDFs" }, { id: "papers", t: "Question papers" }, { id: "notes", t: "Notes" }, { id: "slides", t: "Slides" }, { id: "photos", t: "Photos" }]
-            CollegeButton { required property var modelData; text: modelData.t; selected: page.kind === modelData.id; onActivated: page.kind = modelData.id }
+        LDropdown {
+            width: 340
+            readonly property var withFolder: Study.courses.filter(c => c.folder).map(c => ({ title: c.title, f: c.folder.replace(/^.*\//, "") }))
+            options: [{ id: "", label: "Every course" }].concat(withFolder.map(c => ({ id: c.f, label: c.title, detail: page.results.length ? page.results.filter(r => r.course === c.f).length + " found" : "" })))
+            current: page.course; onPicked: id => page.course = id
         }
-        Item { width: Theme.space.s4; height: 1 }
-        Repeater {
-            model: [{ id: "", t: "Name or text" }, { id: "name", t: "In the name" }, { id: "text", t: "Inside" }]
-            CollegeButton { required property var modelData; text: modelData.t; selected: page.where === modelData.id; onActivated: page.where = modelData.id }
-        }
+        LDropdown { width: 170; options: [{ id: "", label: "Any file" }, { id: "pdf", label: "PDFs" }, { id: "papers", label: "Question papers" }, { id: "notes", label: "Notes" }, { id: "slides", label: "Slides" }, { id: "photos", label: "Photos" }]; current: page.kind; onPicked: id => page.kind = id }
+        LDropdown { width: 170; options: [{ id: "", label: "Name or text" }, { id: "name", label: "In the name" }, { id: "text", label: "Inside" }]; current: page.where; onPicked: id => page.where = id }
     }
     LText { visible: field.text.length >= 2 && !page.busy && page.shown.length === 0; color: Theme.textMuted; text: page.results.length ? "Nothing with these filters." : "Nothing found." }
     LText { visible: page.shown.length > 0; role: "caption"; color: Theme.textMuted; text: page.shown.length + (page.shown.length === 1 ? " file" : " files") }

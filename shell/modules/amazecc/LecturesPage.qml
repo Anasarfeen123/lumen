@@ -26,7 +26,7 @@ AppPage {
     readonly property var missedTopics: [].concat(...Study.missed.filter(m => m.code === course).map(m => m.topics))
     readonly property var modules: c?.modules ?? ({})
     title: "Lectures"
-    subtitle: c ? (allRows.length ? allRows.filter(r => r.date <= today).length + " of " + allRows.length + " classes covered" : (plan[course]?.missing ?? "No lecture plan yet")) : ""
+    subtitle: allRows.length ? allRows.filter(r => r.date <= today).length + " of " + allRows.length + " classes covered" : ""
     readonly property string today: Qt.formatDate(new Date(), "yyyy-MM-dd")
     onCourseChanged: findSyllabi()
     onCChanged: findSyllabi()                // (the course list loads a moment after the page)

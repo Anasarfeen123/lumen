@@ -22,7 +22,7 @@ AppPage {
     property bool topicsBusy: false
     property string note: ""
     title: "Past papers"
-    subtitle: all.length ? all.length + " papers · " + all.filter(p => p.done).length + " practised" : ""
+    subtitle: all.length ? all.length + (all.length === 1 ? " paper · " : " papers · ") + all.filter(p => p.done).length + " practised" : ""
     readonly property string fetched: {
         const t = Study.overview.pyqFetchedAt ?? 0, m = Math.round((Date.now() - t) / 60000);
         return !t ? "never" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
@@ -79,9 +79,9 @@ AppPage {
         onDropped: d => page.add(d.urls.map(u => u.toString()))
     }
 
-    // search and filters (nothing to filter: none of it)
+    // search and filters (a handful of papers needs none of it)
     Flow {
-        visible: page.all.length > 0
+        visible: page.all.length > 5 || page.filtered
         width: parent.width; spacing: Theme.space.s2
         LField { id: search; width: 280; icon: "search"; placeholder: "Search papers"; clearOnAccept: false
                  input.onTextEdited: page.query = text; onAccepted: t => page.query = t }

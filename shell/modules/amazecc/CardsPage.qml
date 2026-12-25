@@ -44,7 +44,7 @@ AppPage {
             LText { visible: !page.card; width: parent.width; wrapMode: Text.Wrap; role: "heading"; horizontalAlignment: Text.AlignHCenter; topPadding: 60
                     text: page.deck.total === 0 ? "No cards yet" : "All done for now 🎉" }
             LText { visible: !page.card; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; horizontalAlignment: Text.AlignHCenter
-                    text: page.deck.total === 0 ? "Cards come from \"**Term:** meaning\" lines and headed sections in this course's Revision & Cheat Sheets (Markdown). Or ask Halo to quiz you."
+                    text: page.deck.total === 0 ? "Write “**Term:** meaning” in this course's cheat sheets, or add a card here."
                                                 : "Cards you got right come back in a few days; the ones you missed, sooner." }
             LText { visible: !!page.card; role: "caption"; color: Theme.textMuted; text: page.card ? "Card " + (page.i + 1) + " of " + page.deck.cards.length + " · from " + page.card.src.replace(/^.*\//, "") : "" }
             LText { visible: !!page.card; width: parent.width; wrapMode: Text.Wrap; role: "heading"; font.pixelSize: Theme.size.title; text: (page.card?.q ?? "").replace(/\$/g, "") }
