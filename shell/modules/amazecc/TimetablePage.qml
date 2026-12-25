@@ -10,7 +10,7 @@ import qs.services
 AppPage {
     id: page
     title: "Timetable"
-    subtitle: (Amazecc.todayInfo?.order ? "Today follows " + Amazecc.dayNames[Amazecc.todayInfo.order] + "'s timetable · " : "") + "Click a class for details"
+    subtitle: (Amazecc.todayInfo?.order ? "Today follows " + Amazecc.dayNames[Amazecc.todayInfo.order] + "'s timetable" : "")
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     readonly property var week: Amazecc.data.week ?? {}

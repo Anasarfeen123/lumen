@@ -11,7 +11,6 @@ import qs.services
 AppPage {
     id: page
     title: "Campus"
-    subtitle: "Circulars, your proctor, fees, the library and ODs"
     readonly property var ex: Amazecc.extra ?? {}
 
     Row {
@@ -69,7 +68,7 @@ AppPage {
             Column {
                 width: parent.width
                 spacing: 3
-                LText { text: odCard.od ? odCard.od.count + (odCard.od.count === 1 ? " OD" : " ODs") : "–"; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; color: Theme.accent }
+                LText { text: odCard.od ? odCard.od.count + (odCard.od.count === 1 ? " OD" : " ODs") : "–"; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; color: Theme.text }
                 LText { role: "caption"; color: Theme.textMuted; text: "this semester" }
                 Repeater {
                     model: (odCard.od?.records ?? []).slice().reverse().slice(0, 2)

@@ -9,6 +9,10 @@ import amazecc as api
 import amazecc_campus as campus
 
 class CollegeTest(unittest.TestCase):
+    def test_course_title_drops_code_and_type(self):
+        for raw,want in [('BACSE203 - Computer Networks\n\t\t\t ( Embedded Theory )','Computer Networks'),('BASTS102 - Qualitative Skills Practice II ( Soft Skill )','Qualitative Skills Practice II'),
+                         ('Database Systems','Database Systems'),('Calculus (Honours)','Calculus (Honours)'),('Object-Oriented Programming','Object-Oriented Programming'),(None,'')]:
+            with self.subTest(raw=raw):self.assertEqual(api.course_title(raw),want)
     def test_room_ranges_and_single_rooms(self):
         for room,ranges,expected in [('A-301','116 – 405',True),('D1-301','116-405, 600-700',True),('105','101, 105, 109',True),('406','116 - 405',False),('','1-9999',False),('101','1001-1200',False)]:
             with self.subTest(room=room,ranges=ranges):self.assertEqual(campus.room_matches(room,ranges),expected)

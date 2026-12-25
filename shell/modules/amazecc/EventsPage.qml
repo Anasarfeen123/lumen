@@ -14,7 +14,6 @@ AppPage {
     property string query: ""
     property string when: ""                 // "" | week | month | free
     title: "Events & buses"
-    subtitle: events.length + " upcoming events"
     Component.onCompleted: {
         Study.run(["events"], r => { if (r.ok) { page.events = r.events; Study.events = r.events; } });
         Study.run(["buses"], r => { if (r.ok) page.buses = r.buses; });
@@ -24,19 +23,14 @@ AppPage {
     Card {
         width: parent.width; title: "Events"; icon: "event"
         Column {
-            width: parent.width; spacing: Theme.space.s2
-            Flow {
-                width: parent.width; spacing: Theme.space.s2
-                CollegeButton { text: "All"; selected: page.kind === ""; onActivated: page.kind = "" }
-                Repeater { model: page.kinds; CollegeButton { required property string modelData; text: modelData; selected: page.kind === modelData; onActivated: page.kind = modelData } }
-            }
+            width: parent.width; spacing: Theme.space.s3
             Row {
                 spacing: Theme.space.s2
-                LField { width: 300; icon: "search"; placeholder: "Search events: AI, workshop, auditorium…"; clearOnAccept: false; input.onTextEdited: page.query = text }
-                Repeater {
-                    model: [{ id: "", t: "Any time" }, { id: "week", t: "This week" }, { id: "month", t: "This month" }, { id: "free", t: "Free" }]
-                    CollegeButton { required property var modelData; anchors.verticalCenter: parent.verticalCenter; text: modelData.t; selected: page.when === modelData.id; onActivated: page.when = modelData.id }
-                }
+                bottomPadding: Theme.space.s2
+                LField { width: 280; icon: "search"; placeholder: "Search events"; clearOnAccept: false; input.onTextEdited: page.query = text }
+                LDropdown { width: 200; options: [{ id: "", label: "Every kind" }].concat(page.kinds.map(k => ({ id: k, label: k }))); current: page.kind; onPicked: id => page.kind = id }
+                LDropdown { width: 150; options: [{ id: "", label: "Any time" }, { id: "week", label: "This week" }, { id: "month", label: "This month" }, { id: "free", label: "Free" }]
+                            current: page.when; onPicked: id => page.when = id }
             }
             LText { visible: page.events.length === 0; color: Theme.textMuted; text: "No upcoming events (or the API couldn't be reached)." }
             Repeater {
@@ -50,7 +44,7 @@ AppPage {
                     width: parent.width; spacing: Theme.space.s3
                     Column {
                         width: 58
-                        LText { role: "caption"; color: Theme.accent; font.weight: Font.DemiBold; text: Qt.formatDate(new Date(modelData.date + "T12:00"), "MMM").toUpperCase() }
+                        LText { role: "caption"; color: Theme.textSecondary; text: Qt.formatDate(new Date(modelData.date + "T12:00"), "MMM") }
                         LText { role: "heading"; text: Qt.formatDate(new Date(modelData.date + "T12:00"), "d") }
                     }
                     Column {

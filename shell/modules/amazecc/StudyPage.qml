@@ -11,8 +11,7 @@ import qs.services
 AppPage {
     id: page
     title: "Study"
-    subtitle: Study.courses.length ? Study.courses.length + " courses · " + Study.papers.filter(p => p.exists).length + " past papers in your folders"
-                                   : "Your courses appear here after AmazeCC's first sync"
+    subtitle: Study.courses.length ? "" : "Your courses appear here after AmazeCC's first sync"
     signal go(string page)
     SystemClock { id: clock; precision: SystemClock.Minutes }
     Component.onCompleted: Study.refresh()
@@ -48,10 +47,10 @@ AppPage {
     // ── what's coming ──
     readonly property var soon: { clock.date; return Amazecc.exams.filter(e => (e.end ?? e.when) > Date.now()).slice(0, 6); }
     Card {
+        visible: page.soon.length > 0
         width: parent.width; title: "Coming up"; icon: "event_upcoming"
         Column {
             width: parent.width; spacing: Theme.space.s2
-            LText { visible: page.soon.length === 0; color: Theme.textMuted; text: "No exams on VTOP's schedule." }
             Repeater {
                 model: page.soon
                 Item {
@@ -62,7 +61,7 @@ AppPage {
                     width: parent.width; height: 52
                     Column {
                         width: 74; anchors.verticalCenter: parent.verticalCenter
-                        LText { role: "heading"; color: ex.days <= 2 ? Theme.warning : Theme.accent; text: ex.days === 0 ? "Today" : ex.days === 1 ? "Tomorrow" : ex.days + " days" }
+                        LText { role: "heading"; color: ex.days <= 3 ? Theme.warning : Theme.text; text: ex.days === 0 ? "Today" : ex.days === 1 ? "Tomorrow" : ex.days + " days" }
                         LText { role: "caption"; color: Theme.textMuted; text: Qt.formatDate(new Date(ex.modelData.when), "ddd d MMM") }
                     }
                     Column {
@@ -70,13 +69,13 @@ AppPage {
                         LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; text: ex.modelData.kind + " · " + ex.modelData.title }
                         LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
                                 text: [ex.modelData.time, ex.modelData.venue, ex.modelData.seat ? "seat " + ex.modelData.seat : "",
-                                       ex.ps.length ? ex.ps.filter(p => p.done).length + "/" + ex.ps.length + " past papers done" : "no past papers found"].filter(x => x).join(" · ") }
+                                       ex.ps.length ? ex.ps.filter(p => p.done).length + "/" + ex.ps.length + " past papers done" : ""].filter(x => x).join(" · ") }
                     }
                     Row {
                         id: btns; spacing: Theme.space.s2
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        CollegeButton { visible: ex.ps.length > 0; text: "Papers"; icon: "quiz"; onActivated: page.go("papers:" + ex.modelData.code) }
-                        CollegeButton { text: "Revise 45 min"; icon: "timer"; onActivated: Study.startSession(ex.modelData.code, 45) }
+                        CollegeButton { visible: ex.ps.length > 0; text: "Past papers"; onActivated: page.go("papers:" + ex.modelData.code) }
+                        CollegeButton { text: "Revise 45 min"; onActivated: Study.startSession(ex.modelData.code, 45) }
                     }
                 }
             }
@@ -92,26 +91,30 @@ AppPage {
             readonly property var g: page.goal(modelData.code)
             width: parent.width
             title: modelData.title
+            gap: 0
             icon: "menu_book"
-            headerRight: LText { role: "caption"; color: Theme.textMuted; text: cc.modelData.code + " · " + page.teacher(cc.modelData.faculty) }
+            headerRight: [
+                CollegeButton { visible: cc.modelData.papers > 0; text: "Past papers"; onActivated: page.go("papers:" + cc.modelData.code) },
+                CollegeButton { visible: !!cc.modelData.folder; text: "Folder"; onActivated: Quickshell.execDetached(["xdg-open", cc.modelData.folder]) },
+                CollegeButton { text: "Revise 45 min"; onActivated: Study.startSession(cc.modelData.code, 45) }
+            ]
             Column {
-                width: parent.width; spacing: Theme.space.s2
-                // the numbers
-                Flow {
-                    width: parent.width; spacing: Theme.space.s4
-                    Repeater {
-                        model: [
-                            { icon: "quiz", text: cc.modelData.papers ? cc.modelData.papersDone + " / " + cc.modelData.papers + " papers done" : "No past papers yet" },
-                            { icon: "event_note", text: cc.modelData.lectures ? cc.modelData.lecturesDone + " / " + cc.modelData.lectures + " lectures covered" : "No lecture plan on VTOP" },
-                            { icon: "timer", text: cc.modelData.weekMinutes ? Math.round(cc.modelData.weekMinutes) + " min studied this week" : "Not studied this week" }
-                        ].concat(page.att(cc.modelData.code).map(a => ({ icon: "how_to_reg", tone: a.pct < 75 ? "bad" : a.pct < 76 ? "warn" : "",
-                                 text: (a.kind === "lab" ? "Lab " : "Theory ") + a.pct + "%" + (a.left > 0 ? " · " + (a.needAll ? "attend every class" : "can miss " + a.canMiss + " of " + a.left) : "") })))
-                        Row {
-                            required property var modelData
-                            spacing: 5
-                            LIcon { icon: parent.modelData.icon; size: 15; color: parent.modelData.tone === "bad" ? Theme.error : parent.modelData.tone === "warn" ? Theme.warning : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: "caption"; color: parent.modelData.tone === "bad" ? Theme.error : Theme.textSecondary; text: parent.modelData.text; anchors.verticalCenter: parent.verticalCenter }
-                        }
+                width: parent.width; spacing: 2
+                LText { role: "caption"; color: Theme.textMuted; text: [cc.modelData.code, page.teacher(cc.modelData.faculty)].filter(x => x).join(" · ") }
+                // what there is to say, on one line
+                readonly property var att: page.att(cc.modelData.code).filter(a => a.pct !== null && a.pct !== undefined && a.pct < Amazecc.cfg.threshold + 5)     // only what needs care
+                LText {
+                    visible: text !== ""; width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary
+                    text: [cc.modelData.papers ? cc.modelData.papersDone + " of " + cc.modelData.papers + " papers done" : "",
+                           cc.modelData.lectures ? cc.modelData.lecturesDone + " of " + cc.modelData.lectures + " lectures covered" : "",
+                           cc.modelData.weekMinutes ? Math.round(cc.modelData.weekMinutes) + " min this week" : ""].filter(x => x).join(" · ")
+                }
+                Repeater {
+                    model: parent.att
+                    LText {
+                        required property var modelData
+                        color: modelData.pct < Amazecc.cfg.threshold ? Theme.error : Theme.warning
+                        text: (modelData.kind === "lab" ? "Lab attendance " : "Attendance ") + modelData.pct + "%" + (modelData.left > 0 ? " · " + (modelData.needAll ? "attend every class" : "can miss " + modelData.canMiss + " of " + modelData.left) : "")
                     }
                 }
                 LText { visible: !!cc.modelData.lastTopic; width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted; text: "Last class: " + cc.modelData.lastTopic }
@@ -131,14 +134,6 @@ AppPage {
                                     text: modelData.grade + " " + (modelData.reachable ? modelData.need + "/100" : "out of reach") }
                         }
                     }
-                }
-                Flow {
-                    width: parent.width; spacing: Theme.space.s2
-                    CollegeButton { visible: !!cc.modelData.folder; text: "Open folder"; icon: "folder_open"; onActivated: Quickshell.execDetached(["xdg-open", cc.modelData.folder]) }
-                    CollegeButton { visible: cc.modelData.papers > 0; text: "Past papers"; icon: "quiz"; onActivated: page.go("papers:" + cc.modelData.code) }
-                    CollegeButton { text: "Lectures"; icon: "event_note"; onActivated: page.go("lectures:" + cc.modelData.code) }
-                    CollegeButton { text: "Flashcards"; icon: "style"; onActivated: page.go("cards:" + cc.modelData.code) }
-                    CollegeButton { text: "Revise 45 min"; icon: "timer"; onActivated: Study.startSession(cc.modelData.code, 45) }
                 }
             }
         }

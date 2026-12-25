@@ -1044,7 +1044,8 @@ def cmd_backup():
         r["logAt"] = int(os.path.getmtime(log) * 1000)
         r["logTail"] = open(log, errors="replace").read()[-400:]
         r["logFailed"] = bool(re.search(r"(?i)\b(error|fatal|failed|rejected)\b", r["logTail"]))
-    r["stale"] = r.get("lastCommit", 0) < (time.time() - 30 * 3600) * 1000
+    # (nothing changed since the last one: nothing to back up, so not late)
+    r["stale"] = r.get("pending", 0) > 0 and r.get("lastCommit", 0) < (time.time() - 30 * 3600) * 1000
     out(r)
 
 

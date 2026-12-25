@@ -26,7 +26,7 @@ Item {
             PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: (ring.width - ring.thickness) / 2; radiusY: radiusX; startAngle: 0; sweepAngle: 360 }
         }
         ShapePath {
-            strokeColor: ring.color; strokeWidth: ring.thickness; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+            strokeColor: ring.value > 0 ? ring.color : "transparent"; strokeWidth: ring.thickness; fillColor: "transparent"; capStyle: ShapePath.RoundCap
             PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: (ring.width - ring.thickness) / 2; radiusY: radiusX
                            startAngle: -90; sweepAngle: 360 * Math.max(0.001, Math.min(1, ring.shown)) }
         }

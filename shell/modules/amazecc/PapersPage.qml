@@ -22,7 +22,7 @@ AppPage {
     property bool topicsBusy: false
     property string note: ""
     title: "Past papers"
-    subtitle: Study.papers.filter(p => p.exists).length + " papers · " + Study.papers.filter(p => p.exists && p.done).length + " practised · collections checked " + fetched
+    subtitle: all.length ? all.length + " papers · " + all.filter(p => p.done).length + " practised" : ""
     readonly property string fetched: {
         const t = Study.overview.pyqFetchedAt ?? 0, m = Math.round((Date.now() - t) / 60000);
         return !t ? "never" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
@@ -79,67 +79,31 @@ AppPage {
         onDropped: d => page.add(d.urls.map(u => u.toString()))
     }
 
-    // search
-    Row {
+    // search and filters (nothing to filter: none of it)
+    Flow {
+        visible: page.all.length > 0
         width: parent.width; spacing: Theme.space.s2
-        LField { id: search; width: Math.min(460, parent.width - 160); icon: "search"; placeholder: "Search: 2025, slot B2, FAT, ExamCooker, a file name…"; clearOnAccept: false
+        LField { id: search; width: 280; icon: "search"; placeholder: "Search papers"; clearOnAccept: false
                  input.onTextEdited: page.query = text; onAccepted: t => page.query = t }
-        CollegeButton { visible: page.filtered; text: "Clear filters"; icon: "filter_alt_off"; onActivated: page.clear() }
+        CoursePicker { width: 240; any: "Every course"; current: page.course; onPicked: id => page.course = id
+                       detail: c => page.count("course", c.code) + " papers" }
+        Pick { any: "Any exam"; field: "exam"; values: ["CAT 1", "CAT 2", "FAT", "Other"].map(e => ({ id: e, label: e })); current: page.exam; onPicked: id => page.exam = id }
+        Pick { any: "Any year"; field: "year"; values: page.years.map(y => ({ id: y, label: y })); current: page.year; onPicked: id => page.year = id }
+        Pick { any: "Any source"; field: "source"; width: 150; current: page.source; onPicked: id => page.source = id
+               values: [{ id: "mine", label: "Your folders" }, { id: "MIC", label: "MIC / vhelp" }, { id: "ExamCooker", label: "ExamCooker" }, { id: "GitHub", label: "GitHub" }] }
+        Pick { any: "All papers"; field: "status"; width: 150; values: [{ id: "todo", label: "To practise" }, { id: "done", label: "Practised" }]; current: page.status; onPicked: id => page.status = id }
+        LDropdown { width: 150; options: [{ id: "newest", label: "Newest first" }, { id: "oldest", label: "Oldest first" }, { id: "exam", label: "By exam" }]; current: page.sort; onPicked: id => page.sort = id }
+        CollegeButton { height: 34; text: "With answer key"; selected: page.keysOnly; onActivated: page.keysOnly = !page.keysOnly }
+        CollegeButton { height: 34; visible: page.filtered; text: "Clear"; icon: "close"; onActivated: page.clear() }
+    }
+    component Pick: LDropdown {
+        property string any: ""
+        property string field: ""
+        property var values: []
+        width: 130
+        options: [{ id: "", label: any }].concat(values.map(v => Object.assign({}, v, field === "year" ? {} : { detail: page.count(field, v.id) + " papers" })))
     }
     LText { visible: page.note !== ""; width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.accent; text: page.note }
-
-    // filters — every subject is here, with how many papers it has
-    component Label: LText { role: "caption"; color: Theme.textMuted; width: 64; topPadding: 9 }
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Label { text: "Subject" }
-        CollegeButton { text: "All · " + page.count("course", ""); selected: page.course === ""; onActivated: page.course = "" }
-        Repeater {
-            model: Study.courses
-            CollegeButton { required property var modelData; text: modelData.title.replace(/^Fundamentals of /, "").replace(/ Practice I$/, "") + " · " + page.count("course", modelData.code)
-                            selected: page.course === modelData.code; onActivated: page.course = modelData.code }
-        }
-    }
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Label { text: "Exam" }
-        Repeater {
-            model: ["", "CAT 1", "CAT 2", "FAT", "Other"]
-            CollegeButton { required property string modelData; text: (modelData || "Any") + " · " + page.count("exam", modelData); selected: page.exam === modelData; onActivated: page.exam = modelData }
-        }
-    }
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Label { text: "Year" }
-        CollegeButton { text: "Any"; selected: page.year === ""; onActivated: page.year = "" }
-        Repeater {
-            model: page.years
-            CollegeButton { required property string modelData; text: modelData; selected: page.year === modelData; onActivated: page.year = page.year === modelData ? "" : modelData }
-        }
-    }
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Label { text: "From" }
-        Repeater {
-            model: [{ id: "", t: "Anywhere" }, { id: "mine", t: "Your folders" }, { id: "MIC", t: "MIC / vhelp" }, { id: "ExamCooker", t: "ExamCooker" }, { id: "GitHub", t: "GitHub" }]
-            CollegeButton { required property var modelData; text: modelData.t + " · " + page.count("source", modelData.id); selected: page.source === modelData.id; onActivated: page.source = modelData.id }
-        }
-    }
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Label { text: "Show" }
-        Repeater {
-            model: [{ id: "", t: "All" }, { id: "todo", t: "To practise" }, { id: "done", t: "Practised" }]
-            CollegeButton { required property var modelData; text: modelData.t + " · " + page.count("status", modelData.id); selected: page.status === modelData.id; onActivated: page.status = modelData.id }
-        }
-        CollegeButton { text: "With answer key"; icon: "key"; selected: page.keysOnly; onActivated: page.keysOnly = !page.keysOnly }
-        Item { width: Theme.space.s4; height: 1 }
-        Label { text: "Sort" }
-        Repeater {
-            model: [{ id: "newest", t: "Newest" }, { id: "oldest", t: "Oldest" }, { id: "exam", t: "By exam" }]
-            CollegeButton { required property var modelData; text: modelData.t; selected: page.sort === modelData.id; onActivated: page.sort = modelData.id }
-        }
-    }
 
     // which topics come up (one subject)
     Card {
@@ -178,7 +142,7 @@ AppPage {
     // the papers, grouped by subject
     LText { visible: page.list.length === 0; width: parent.width; wrapMode: Text.Wrap; color: Theme.textMuted
             text: page.filtered ? "Nothing matches these filters." : page.course ? "No papers for this subject in any collection yet — Lumen checks every day. Add your own with Add papers, or drop files here."
-                                : "No papers yet — Check collections." }
+                                : "No past papers yet. Check the collections, or drop your own files here." }
     Repeater {
         model: [...new Set(page.list.map(p => p.code))]
         Card {
@@ -188,7 +152,7 @@ AppPage {
             width: parent.width
             title: Study.courses.find(c => c.code === modelData)?.title ?? modelData
             icon: "description"
-            headerRight: LText { role: "caption"; color: Theme.textMuted; text: grp.rows.length + " papers · " + grp.rows.filter(p => p.done).length + " practised" }
+            headerRight: LText { role: "caption"; color: Theme.textMuted; text: grp.rows.filter(p => p.done).length + " of " + grp.rows.length + " practised" }
             Column {
                 width: parent.width; spacing: 2
                 Repeater {

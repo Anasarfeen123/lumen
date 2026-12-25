@@ -131,19 +131,10 @@ FloatingWindow {
                             onOnChanged: if (on) { nav.current = navRow; Qt.callLater(() => nav.reveal(navRow)); }
                             Component.onCompleted: if (on) nav.current = navRow
 
-                            HoverTarget {
+                            NavRow {
                                 width: navRow.width
-                                height: 38
-                                radius: Theme.radius.sm
-                                highlighted: navRow.on
-                                onClicked: SettingsState.openSection(navRow.modelData)
-
-                                Row {
-                                    anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                                    spacing: Theme.space.s3
-                                    LIcon { icon: navRow.modelData.icon; size: Theme.size.iconSmall; fill: navRow.on ? 1 : 0; color: navRow.on ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                                    LText { role: navRow.on ? "bodyStrong" : "body"; text: navRow.modelData.label; color: navRow.on ? Theme.text : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                                }
+                                icon: navRow.modelData.icon; label: navRow.modelData.label; on: navRow.on
+                                onActivated: SettingsState.openSection(navRow.modelData)
                             }
                         }
                     }
@@ -172,23 +163,11 @@ FloatingWindow {
                 anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: Theme.space.s6; leftMargin: Theme.space.s8; rightMargin: Theme.space.s8 }
                 spacing: Theme.space.s3
                 LText { role: "panelTitle"; text: SettingsState.section.label }
-                Row {
-                    id: tabRow
-                    visible: SettingsState.section.pages.length > 1
+                SectionTabs {
                     x: -Theme.space.s3
-                    Repeater {
-                        model: SettingsState.section.pages.length > 1 ? SettingsState.section.pages.map(id => SettingsState.pages.find(p => p.id === id)) : []
-                        delegate: HoverTarget {
-                            id: tab
-                            required property var modelData
-                            readonly property bool on: SettingsState.page === modelData.id
-                            width: tabText.implicitWidth + Theme.space.s3 * 2; height: 36; radius: Theme.radius.sm
-                            Accessible.name: modelData.label
-                            onClicked: SettingsState.page = modelData.id
-                            LText { id: tabText; anchors.centerIn: parent; role: tab.on ? "bodyStrong" : "body"; text: tab.modelData.label; color: tab.on ? Theme.text : Theme.textSecondary }
-                            Rectangle { visible: tab.on; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } width: tabText.implicitWidth; height: 2; radius: 1; color: Theme.accent }
-                        }
-                    }
+                    tabs: SettingsState.section.pages.map(id => SettingsState.pages.find(p => p.id === id))
+                    current: SettingsState.page
+                    onPicked: id => SettingsState.page = id
                 }
             }
             Rectangle {

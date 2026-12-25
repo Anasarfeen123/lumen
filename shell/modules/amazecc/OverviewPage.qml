@@ -11,7 +11,7 @@ AppPage {
     signal go(string page)
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property int hour: clock.date.getHours()
-    title: (hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening") + (Amazecc.username ? "" : "")
+    title: (hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening")
     subtitle: Amazecc.headline || Qt.formatDate(clock.date, "dddd, d MMMM")
 
     readonly property var ex: Amazecc.extra ?? {}
@@ -33,13 +33,13 @@ AppPage {
         Stat {
             width: parent.w
             onClicked: page.go("attendance")
-            Ring { value: page.avg / 100; label: Math.round(page.avg) + "%"; width: 78; height: 78; anchors.verticalCenter: parent.verticalCenter
+            Ring { value: page.avg / 100; label: page.counted.length ? Math.round(page.avg) + "%" : "–"; width: 78; height: 78; anchors.verticalCenter: parent.verticalCenter
                    color: page.avg < Amazecc.cfg.threshold ? Theme.error : page.avg < Amazecc.cfg.threshold + 5 ? Theme.warning : Theme.accent }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 LText { role: "bodyStrong"; text: "Attendance" }
                 LText { role: "caption"; color: Amazecc.attention.length ? Theme.warning : Theme.textMuted
-                        text: Amazecc.attention.length ? Amazecc.attention.length + " need care" : "All above " + Amazecc.cfg.threshold + "%" }
+                        text: !page.counted.length ? "No classes yet" : Amazecc.attention.length ? Amazecc.attention.length + " need care" : "All above " + Amazecc.cfg.threshold + "%" }
             }
         }
         Stat {
@@ -47,7 +47,7 @@ AppPage {
             onClicked: page.go("grades")
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                LText { text: Amazecc.gradesHidden ? "•.••" : page.ex.cgpa?.cgpa ?? "–"; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; color: Theme.accent; font.features: ({ "tnum": 1 }) }
+                LText { text: Amazecc.gradesHidden ? "•.••" : page.ex.cgpa?.cgpa ?? "–"; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -76,12 +76,12 @@ AppPage {
     // ── the day ──
     Row {
         width: parent.width
-        spacing: Theme.space.s4
+        spacing: Theme.space.s8
         Card {
-            width: (parent.width - parent.spacing) * 0.58
-            title: page.day.label + "'s classes"
+            width: Amazecc.attention.length ? (parent.width - parent.spacing) * 0.58 : parent.width
+            title: page.day.label === "Today" || page.day.label === "Tomorrow" ? page.day.label : page.day.label + "'s classes"
             icon: "schedule"
-            headerRight: LText { role: "caption"; color: Theme.textMuted; text: page.day.list.length + (page.day.list.length === 1 ? " class" : " classes") }
+            headerRight: LText { visible: page.day.list.length > 0; role: "caption"; color: Theme.textMuted; text: page.day.list.length + (page.day.list.length === 1 ? " class" : " classes") }
             Column {
                 width: parent.width
                 spacing: 2
@@ -109,14 +109,13 @@ AppPage {
             }
         }
         Card {
+            visible: Amazecc.attention.length > 0
             width: (parent.width - parent.spacing) * 0.42
             title: "Needs care"
             icon: "warning"
             Column {
                 width: parent.width
                 spacing: Theme.space.s2
-                LText { visible: Amazecc.attention.length === 0; width: parent.width; wrapMode: Text.Wrap; color: Theme.textMuted
-                        text: "Every course is comfortably above " + Amazecc.cfg.threshold + "%." }
                 Repeater {
                     model: Amazecc.attention.slice(0, 5)
                     delegate: Row {
@@ -145,7 +144,7 @@ AppPage {
         title: "Latest circulars"
         icon: "campaign"
         headerRight: HoverTarget { width: allLbl.implicitWidth + 16; height: 24; onClicked: page.go("campus")
-                                   LText { id: allLbl; anchors.centerIn: parent; role: "caption"; color: Theme.accent; text: "All →" } }
+                                   LText { id: allLbl; anchors.centerIn: parent; role: "caption"; color: Theme.accent; text: "All" } }
         Column {
             width: parent.width
             Repeater {
@@ -171,7 +170,5 @@ AppPage {
                     border.width: 1; border.color: st.containsMouse ? Theme.borderStrong : Theme.border
                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
         Row { id: statRow; anchors { fill: parent; margins: Theme.space.s4 } spacing: Theme.space.s3 }
-        LIcon { anchors { right: parent.right; top: parent.top; margins: Theme.space.s3 } icon: "arrow_outward"; size: 15; color: Theme.textMuted; opacity: st.containsMouse ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } } }
     }
 }

@@ -18,7 +18,7 @@ AppPage {
     readonly property var card: deck.cards[i] ?? null
     readonly property var c: Study.courses.find(x => x.code === course) ?? null
     title: "Flashcards"
-    subtitle: c ? c.title + " · " + deck.total + " cards from your cheat sheets · " + Math.max(0, deck.due - i) + " due now" : ""
+    subtitle: deck.total ? deck.total + " cards · " + Math.max(0, deck.due - i) + " due now" : ""
     onCourseChanged: load()
     Component.onCompleted: load()
     function load() { i = 0; shown = false; if (course) Study.run(["cards", course], r => { if (r.ok) page.deck = r; else page.deck = { cards: [], total: 0, due: 0, error: r.error }; }); }
@@ -29,13 +29,7 @@ AppPage {
         i++;
     }
 
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Repeater {
-            model: Study.courses
-            CollegeButton { required property var modelData; text: modelData.title.replace(/^Fundamentals of /, ""); selected: page.course === modelData.code; onActivated: page.course = modelData.code }
-        }
-    }
+    CoursePicker { current: page.course; onPicked: id => page.course = id }
 
     // the card
     Rectangle {

@@ -8,7 +8,6 @@ import qs.services
 AppPage {
     id: page
     title: "Grades"
-    subtitle: "Published results, assessment details and scenarios for what comes next"
     headerRight: CollegeButton { text: Amazecc.extrasSyncing ? "Refreshing…" : "Refresh grades"; icon: "sync"; enabled: Amazecc.hasLogin && !Amazecc.extrasSyncing; onActivated: Amazecc.syncExtras() }
     readonly property var ex: Amazecc.extra ?? {}
     readonly property var dist: ex.cgpa?.grades ?? {}

@@ -8,7 +8,7 @@ import qs.services
 AppPage {
     id: page
     title: "Marks"
-    subtitle: "Weighted marks so far, and what the FAT needs (absolute grading; relative grading can move the cut-offs)"
+    subtitle: Amazecc.marks.length ? "Relative grading can move the cut-offs" : ""
 
     Repeater {
         model: Amazecc.marks
@@ -57,18 +57,15 @@ AppPage {
                     }
                 }
                 // what the FAT needs
-                Rectangle {
+                Item {
                     visible: !!mc.t
-                    width: parent.width; height: needRow.implicitHeight + Theme.space.s3 * 2
-                    radius: Theme.radius.md
-                    color: Theme.withAlpha(Theme.accent, 0.08)
-                    border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.25)
+                    width: parent.width; height: needRow.implicitHeight + Theme.space.s2
                     Row {
                         id: needRow
-                        x: Theme.space.s3; y: Theme.space.s3
+                        y: Theme.space.s2
                         spacing: Theme.space.s5
-                        LText { anchors.verticalCenter: parent.verticalCenter; role: "bodyStrong"; color: Theme.accent
-                                text: mc.t?.done ? "Total " + Amazecc.fmt(mc.t.total) + " / 100" : "FAT needs (of 100)" }
+                        LText { anchors.verticalCenter: parent.verticalCenter; color: Theme.textSecondary
+                                text: mc.t?.done ? "Total " + Amazecc.fmt(mc.t.total) + " / 100" : "In the FAT, out of 100" }
                         Repeater {
                             model: mc.t && !mc.t.done ? Amazecc.grades.filter(([g]) => mc.t.needFull[g] <= 100) : []
                             Column {

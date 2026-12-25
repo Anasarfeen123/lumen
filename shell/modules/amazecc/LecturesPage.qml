@@ -26,7 +26,7 @@ AppPage {
     readonly property var missedTopics: [].concat(...Study.missed.filter(m => m.code === course).map(m => m.topics))
     readonly property var modules: c?.modules ?? ({})
     title: "Lectures"
-    subtitle: c ? c.title + " · " + (allRows.length ? allRows.filter(r => r.date <= today).length + " of " + allRows.length + " classes covered" : (plan[course]?.missing ?? "No lecture plan yet")) : ""
+    subtitle: c ? (allRows.length ? allRows.filter(r => r.date <= today).length + " of " + allRows.length + " classes covered" : (plan[course]?.missing ?? "No lecture plan yet")) : ""
     readonly property string today: Qt.formatDate(new Date(), "yyyy-MM-dd")
     onCourseChanged: findSyllabi()
     onCChanged: findSyllabi()                // (the course list loads a moment after the page)
@@ -51,13 +51,7 @@ AppPage {
         CollegeButton { text: "Update from VTOP"; icon: "sync"; onActivated: Study.run(["lectures", "sync"], () => page.load()) }
     ]
 
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        Repeater {
-            model: Study.courses
-            CollegeButton { required property var modelData; text: modelData.title.replace(/^Fundamentals of /, ""); selected: page.course === modelData.code; onActivated: page.course = modelData.code }
-        }
-    }
+    CoursePicker { current: page.course; onPicked: id => page.course = id }
 
     // syllabus + modules
     Card {

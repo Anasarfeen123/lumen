@@ -9,7 +9,7 @@ import qs.services
 AppPage {
     id: page
     title: "Attendance"
-    subtitle: "Minimum " + Amazecc.cfg.threshold + "% · theory and lab are counted separately"
+    subtitle: "You need " + Amazecc.cfg.threshold + "% in each"
     SystemClock { id: clock; precision: SystemClock.Minutes }
     property var skipDay: null
     readonly property var impact: skipDay ? Amazecc.skipImpact(skipDay) : []
@@ -17,6 +17,7 @@ AppPage {
 
     // What if I skip …
     Row {
+        visible: Amazecc.courses.some(c => c.total)
         spacing: Theme.space.s2
         LText { anchors.verticalCenter: parent.verticalCenter; role: "bodyStrong"; text: "What if I skip"; rightPadding: Theme.space.s1 }
         Repeater {
@@ -41,11 +42,14 @@ AppPage {
         }
     }
 
+    LText { visible: !Amazecc.courses.some(c => c.total); color: Theme.textMuted; text: "No classes counted yet this semester." }
+
     Grid {
+        visible: Amazecc.courses.some(c => c.total)
         width: parent.width
         columns: width > 900 ? 3 : 2
-        columnSpacing: Theme.space.s4
-        rowSpacing: Theme.space.s4
+        columnSpacing: Theme.space.s6
+        rowSpacing: Theme.space.s6
         Repeater {
             model: Amazecc.courses.slice().sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101))
             Card {
@@ -53,29 +57,28 @@ AppPage {
                 required property var modelData
                 readonly property var hit: page.impactOf(modelData)
                 readonly property real shownPct: hit ? hit.after : (modelData.pct ?? 0)
-                readonly property string tone: shownPct < Amazecc.cfg.threshold ? "error" : shownPct < Amazecc.cfg.threshold + 5 ? "warning" : "normal"
+                readonly property string tone: !modelData.total ? "none" : shownPct < Amazecc.cfg.threshold ? "error" : shownPct < Amazecc.cfg.threshold + 5 ? "warning" : "normal"
                 width: (parent.width - parent.columnSpacing * (parent.columns - 1)) / parent.columns
-                border.color: hit ? Theme.withAlpha(Theme.warning, 0.5) : Theme.border
                 Row {
                     width: parent.width
                     spacing: Theme.space.s4
                     Ring {
-                        width: 86; height: 86
+                        width: 64; height: 64; thickness: 5
                         value: cc.shownPct / 100
                         label: cc.modelData.total ? (cc.hit ? cc.hit.after.toFixed(1) : Math.round(cc.modelData.pct)) + "%" : "–"
-                        labelSize: 17
+                        labelSize: 15
                         color: cc.tone === "error" ? Theme.error : cc.tone === "warning" ? Theme.warning : Theme.accent
                     }
                     Column {
-                        width: parent.width - 86 - parent.spacing
+                        width: parent.width - 64 - parent.spacing
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 3
                         LText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; role: "bodyStrong"; text: Amazecc.courseName(cc.modelData) }
-                        LText { role: "caption"; color: Theme.textMuted; text: cc.modelData.code + (cc.modelData.total ? " · " + cc.modelData.attended + " of " + cc.modelData.total : "") }
+                        LText { role: "caption"; color: Theme.textMuted; visible: !!cc.modelData.total; text: (cc.modelData.total ?  cc.modelData.attended + " of " + cc.modelData.total + " classes" : "") }
                         LText {
                             width: parent.width; wrapMode: Text.Wrap; role: "caption"
-                            color: cc.tone === "error" ? Theme.error : cc.tone === "warning" ? Theme.warning : Theme.success
-                            text: !cc.modelData.total ? "No classes counted yet"
+                            color: cc.tone === "error" ? Theme.error : cc.tone === "warning" ? Theme.warning : Theme.textSecondary
+                            text: !cc.modelData.total ? "No classes yet"
                                   : cc.hit ? "Skipping " + cc.hit.n + (cc.hit.n === 1 ? " class" : " classes") + ": " + cc.hit.before + "% → " + cc.hit.after.toFixed(1) + "%"
                                   : cc.modelData.pct < Amazecc.cfg.threshold ? "Attend the next " + Amazecc.needed(cc.modelData)
                                   : Amazecc.skippable(cc.modelData) === 0 ? "Don't miss the next one" : "Can miss " + Amazecc.skippable(cc.modelData)

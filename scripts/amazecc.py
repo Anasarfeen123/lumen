@@ -217,6 +217,14 @@ def ms(day, minutes):
     return int(t.timestamp() * 1000)
 
 
+def course_title(raw):
+    """VTOP's course name alone. Some semesters it sends the code and the type in
+    it too: "BACSE203 - Computer Networks\\n\\t ( Embedded Theory )"."""
+    t = re.sub(r"\s+", " ", raw or "").strip()
+    t = re.sub(r"^[A-Z]{3,6}\d{3}[A-Z]?\s*-\s*", "", t)
+    return re.sub(r"\s*\(\s*(?:Embedded|Theory|Lab|Soft|Project|Online|Elective)\b[^()]*\)$", "", t, flags=re.I).strip()
+
+
 def build_week(courses, slots):
     """Per weekday: classes in order, a course's back-to-back slots merged (L1+L2 = one lab)."""
     week = {}
@@ -271,7 +279,7 @@ def build_courses(attendance, timetable=None):
         courses.append({
             "id": a.get("classId") or code_raw,
             "code": re.sub(r"\((T|L)\)$", "", code_raw).strip(),
-            "title": (a.get("courseTitle") or "").strip(),
+            "title": course_title(a.get("courseTitle")),
             "kind": course_kind(code_raw, a.get("courseType"), a.get("slotName")),
             "type": (a.get("courseType") or "").strip(),
             "slots": [s.strip() for s in slot_part.split("+") if s.strip()],
@@ -302,7 +310,7 @@ def build_marks(marks_res):
         marks.append({
             "id": c.get("classNbr") or "",
             "code": (c.get("courseCode") or "").strip(),
-            "title": (c.get("courseTitle") or "").strip(),
+            "title": course_title(c.get("courseTitle")),
             "kind": "lab" if "lab" in (c.get("courseType") or "").lower() else "theory",
             "assessments": assessments,
         })
@@ -324,7 +332,7 @@ def build_exams(schedule_res):
             exams.append({
                 "kind": kind.strip(),
                 "code": (e.get("courseCode") or "").strip(),
-                "title": (e.get("courseTitle") or "").strip(),
+                "title": course_title(e.get("courseTitle")),
                 "date": day.isoformat(),
                 "when": ms(day, start) if start is not None else ms(day, 0),
                 "end": ms(day, end) if end is not None else None,

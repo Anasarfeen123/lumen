@@ -23,7 +23,7 @@ AppPage {
     readonly property var shown: results.filter(r => (!course || r.course === course) && (!where || r.kind === where)
         && (!kind || (kind === "papers" ? /Exams & Question Papers/.test(r.path) : kindOf(r) === kind)))
     title: "Find notes"
-    subtitle: "Everything in ~/Academics — names and contents" + (indexed ? " · " + indexed + " documents read" : "")
+    subtitle: indexed ? indexed + " documents in ~/Academics" : "Searches ~/Academics"
     function search(q) {
         if (q.trim().length < 2) { results = []; return; }
         busy = true;
@@ -45,15 +45,11 @@ AppPage {
         Component.onCompleted: { input.forceActiveFocus(); if (page.query) { text = page.query; page.search(page.query); } }
     }
     LText { visible: page.status !== ""; role: "caption"; color: Theme.textMuted; text: page.status }
-    Flow {
-        width: parent.width; spacing: Theme.space.s2
-        CollegeButton { text: "Every subject"; selected: page.course === ""; onActivated: page.course = "" }
-        Repeater {
-            model: Study.courses.filter(c => c.folder)
-            CollegeButton { required property var modelData; readonly property string f: modelData.folder.replace(/^.*\//, "")
-                            text: modelData.title.replace(/^Fundamentals of /, "").replace(/ Practice I$/, "") + (page.results.length ? " · " + page.results.filter(r => r.course === f).length : "")
-                            selected: page.course === f; onActivated: page.course = f }
-        }
+    LDropdown {
+        width: 340
+        readonly property var withFolder: Study.courses.filter(c => c.folder).map(c => ({ title: c.title, f: c.folder.replace(/^.*\//, "") }))
+        options: [{ id: "", label: "Every course" }].concat(withFolder.map(c => ({ id: c.f, label: c.title, detail: page.results.length ? page.results.filter(r => r.course === c.f).length + " found" : "" })))
+        current: page.course; onPicked: id => page.course = id
     }
     Flow {
         width: parent.width; spacing: Theme.space.s2

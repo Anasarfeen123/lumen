@@ -1,8 +1,8 @@
 // The AmazeCC app window (shell/amazecc.qml): your college at a glance and in
 // depth, from the same data Halo, the planner and the lock screen use
 // (services/Amazecc.qml — VTOP through your own amazecc-api).
-//   sidebar   Overview · Timetable · Attendance · Marks · Exams · Grades · Campus
-//             your account and semester, when it last synced, Sync
+//   sidebar   six sections, like Settings; a section's pages are its tabs.
+//             At the foot: your account, when it last synced, and Sync
 //   Ctrl+Tab changes page · Ctrl+R sync · Esc or Ctrl+W closes
 import QtQuick
 import Quickshell
@@ -21,24 +21,21 @@ FloatingWindow {
     visible: true
     onVisibleChanged: if (!visible) Qt.quit()
 
-    readonly property var pages: [
-        { id: "overview",   icon: "space_dashboard", label: "Overview" },
-        { id: "timetable",  icon: "calendar_view_week", label: "Timetable" },
-        { id: "attendance", icon: "how_to_reg",      label: "Attendance" },
-        { id: "marks",      icon: "grading",         label: "Marks" },
-        { id: "exams",      icon: "edit_note",       label: "Exams" },
-        { id: "grades",     icon: "school",          label: "Grades" },
-        { id: "laundry", icon: "local_laundry_service", label: "Laundry" },
-        { id: "mess", icon: "restaurant", label: "Mess menu" },
-        { id: "campus",     icon: "account_balance", label: "Campus" },
+    readonly property var sections: [
+        { id: "overview",   icon: "space_dashboard",    label: "Overview",   pages: [{ id: "overview", label: "Overview" }] },
+        { id: "timetable",  icon: "calendar_view_week", label: "Timetable",  pages: [{ id: "timetable", label: "Timetable" }] },
+        { id: "attendance", icon: "how_to_reg",         label: "Attendance", pages: [{ id: "attendance", label: "Attendance" }] },
+        { id: "results",    icon: "grading",            label: "Exams & marks",
+          pages: [{ id: "exams", label: "Exams" }, { id: "marks", label: "Marks" }, { id: "grades", label: "Grades" }] },
         // your studies (services/Study.qml · scripts/study.py)
-        { id: "study",      icon: "auto_stories",    label: "Study",         group: "Study" },
-        { id: "papers",     icon: "quiz",            label: "Past papers" },
-        { id: "lectures",   icon: "event_note",      label: "Lectures" },
-        { id: "cards",      icon: "style",           label: "Flashcards" },
-        { id: "find",       icon: "manage_search",   label: "Find notes" },
-        { id: "events",     icon: "event",           label: "Events & buses" }
+        { id: "study",      icon: "auto_stories",       label: "Study",
+          pages: [{ id: "study", label: "Courses" }, { id: "papers", label: "Past papers" }, { id: "lectures", label: "Lectures" }, { id: "cards", label: "Flashcards" }, { id: "find", label: "Find notes" }] },
+        { id: "campus",     icon: "account_balance",    label: "Campus",
+          pages: [{ id: "campus", label: "Notices & fees" }, { id: "mess", label: "Mess menu" }, { id: "laundry", label: "Laundry" }, { id: "events", label: "Events & buses" }] }
     ]
+    readonly property var pages: [].concat(...sections.map(s => s.pages))
+    readonly property var section: sections.find(s => s.pages.some(p => p.id === pageId)) ?? sections[0]
+    readonly property bool syncing: Amazecc.syncing || Amazecc.extrasSyncing || syncAsked
     // "papers:BACSE202" opens a page on one course
     readonly property string pageId: page.split(":")[0]
     readonly property string pageArg: page.split(":")[1] ?? ""
@@ -81,11 +78,7 @@ FloatingWindow {
                     spacing: Theme.space.s2
                     leftPadding: Theme.space.s2
                     bottomPadding: Theme.space.s5
-                    Rectangle {
-                        width: 32; height: 32; radius: Theme.radius.sm
-                        color: Theme.withAlpha(Theme.accent, 0.18)
-                        LIcon { anchors.centerIn: parent; icon: "school"; size: 19; fill: 1; color: Theme.accent }
-                    }
+                    LIcon { icon: "school"; size: 26; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         LText { role: "heading"; text: "AmazeCC" }
@@ -93,64 +86,35 @@ FloatingWindow {
                     }
                 }
                 Repeater {
-                    model: win.pages
-                    delegate: Column {
-                    required property var modelData
-                    width: parent.width
-                    // a group's name above its first page
-                    LText { visible: !!modelData.group; leftPadding: Theme.space.s3; topPadding: Theme.space.s3; bottomPadding: Theme.space.s1
-                            role: "caption"; color: Theme.textMuted; text: (modelData.group ?? "").toUpperCase() }
-                    HoverTarget {
-                        readonly property var modelData: parent.modelData
-                        readonly property bool on: win.pageId === modelData.id
-                        width: parent.width; height: 34
-                        radius: Theme.radius.sm
-                        highlighted: on
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: modelData.label
-                        Keys.onReturnPressed: win.page = modelData.id
-                        Keys.onSpacePressed: win.page = modelData.id
-                        onClicked: win.page = modelData.id
-                        Rectangle { visible: parent.on; anchors { left: parent.left; verticalCenter: parent.verticalCenter } width: 3; height: 18; radius: 2; color: Theme.accent }
-                        Row {
-                            anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                            spacing: Theme.space.s3
-                            LIcon { icon: modelData.icon; size: Theme.size.iconSmall; fill: parent.parent.on ? 1 : 0; color: parent.parent.on ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: parent.parent.on ? "bodyStrong" : "body"; text: modelData.label; color: parent.parent.on ? Theme.text : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                        }
-                    }
+                    model: win.sections
+                    delegate: NavRow {
+                        required property var modelData
+                        width: parent.width
+                        icon: modelData.icon; label: modelData.label; on: win.section.id === modelData.id
+                        onActivated: if (!on) win.page = modelData.pages[0].id
                     }
                 }
             }
 
             // you, and the sync
-            Column {
+            Item {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.space.s4 }
-                spacing: Theme.space.s2
-                Rectangle { width: parent.width; height: 1; color: Theme.border }
-                Row {
-                    spacing: Theme.space.s2
-                    topPadding: Theme.space.s1
-                    LIcon { icon: "account_circle"; size: 20; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        LText { role: "bodyStrong"; text: Amazecc.username || "Not signed in" }
-                        LText { role: "caption"; color: Amazecc.error ? Theme.error : Amazecc.stale ? Theme.warning : Theme.textMuted
-                                text: Amazecc.syncing || Amazecc.extrasSyncing || win.syncAsked ? "Syncing…" : Amazecc.error ? "Couldn't sync" : (Amazecc.stale ? "Out of date · " : "Updated ") + win.ago }
-                    }
+                height: 40
+                Column {
+                    anchors { left: parent.left; leftMargin: Theme.space.s3; right: syncBtn.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+                    LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; text: Amazecc.username || "Not signed in" }
+                    LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Amazecc.error && !win.syncing ? Theme.error : Amazecc.stale && !win.syncing ? Theme.warning : Theme.textMuted
+                            text: win.syncing ? "Syncing…" : Amazecc.error ? "Couldn't sync" : (Amazecc.stale ? "Out of date · " : "Updated ") + win.ago }
                 }
-                HoverTarget {
-                    width: parent.width; height: 34; radius: height / 2
-                    enabled: Amazecc.hasLogin && !win.syncAsked
-                    onClicked: win.syncNow()
-                    Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.accent, 0.14); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
-                    Row {
-                        anchors.centerIn: parent; spacing: 6
-                        LIcon { icon: "sync"; size: 16; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter
-                                RotationAnimation on rotation { running: Amazecc.syncing || win.syncAsked; loops: Animation.Infinite; from: 360; to: 0; duration: 1100 } }
-                        LText { role: "bodyStrong"; color: Theme.accent; text: "Sync now"; anchors.verticalCenter: parent.verticalCenter }
-                    }
+                IconButton {
+                    id: syncBtn
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    icon: "sync"
+                    enabled: Amazecc.hasLogin && !win.syncing
+                    opacity: Amazecc.hasLogin ? 1 : 0.4
+                    Accessible.name: "Sync now"
+                    onActivated: win.syncNow()
+                    RotationAnimation on rotation { running: win.syncing && !Theme.reducedMotion; loops: Animation.Infinite; from: 360; to: 0; duration: 1100; onStopped: syncBtn.rotation = 0 }
                 }
             }
         }
@@ -162,14 +126,14 @@ FloatingWindow {
             clip: true
 
             readonly property bool publicPage: ["laundry", "mess", "find", "events"].includes(win.pageId)
-            readonly property bool available: publicPage || Amazecc.ready || (["grades", "campus"].includes(win.page) && !!Amazecc.extra.updated)
+            readonly property bool available: publicPage || Amazecc.ready || (["grades", "campus"].includes(win.pageId) && !!Amazecc.extra.updated)
             // Not connected: one clear way in
             Column {
                 visible: !content.available
                 anchors.centerIn: parent
                 spacing: Theme.space.s3
                 width: 420
-                LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "link"; size: 40; color: Theme.accent }
+                LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "link"; size: 40; color: Theme.textMuted }
                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "title"; text: Amazecc.hasLogin ? "Waiting for the first sync" : "Connect VTOP" }
                 LText { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.textSecondary
                         text: Amazecc.hasLogin ? "Your timetable, attendance and marks appear here once AmazeCC has synced (about half a minute)."
@@ -185,10 +149,26 @@ FloatingWindow {
                 }
             }
 
+            // A section of several pages: its name and tabs, the page scrolls under them
+            Column {
+                id: head
+                visible: win.section.pages.length > 1 && content.available
+                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: Theme.space.s6; leftMargin: Theme.space.s8; rightMargin: Theme.space.s8 }
+                spacing: Theme.space.s3
+                LText { role: "panelTitle"; text: win.section.label }
+                Item {
+                    width: Math.min(1120, parent.width); height: 36
+                    SectionTabs { x: -Theme.space.s3; tabs: win.section.pages; current: win.pageId; onPicked: id => win.page = id }
+                    Item { id: slot; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: childrenRect.width; height: childrenRect.height }
+                }
+            }
+
             PageTransition { id: pageMotion; key: win.page; active: win.visible }
             Loader {
                 id: pageLoader
-                anchors.fill: parent
+                anchors { fill: parent; topMargin: head.visible ? head.y + head.height : 0 }
+                readonly property bool tabbed: head.visible        // AppPage: the title is already up there…
+                readonly property Item slot: slot                  // …and its buttons go beside the tabs
                 visible: content.available
                 opacity: pageMotion.reveal
                 enabled: win.page === pageMotion.presentedKey
