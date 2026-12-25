@@ -11,7 +11,6 @@ set -u
 dir=${1:?usage: shell-supervisor.sh <shell dir>}
 note=${XDG_RUNTIME_DIR:-/tmp}/lumen-shell-restarted
 crashes=""          # epoch seconds of recent crashes
-pause=1
 
 alive() { hyprctl -j version >/dev/null 2>&1; }
 
@@ -45,6 +44,5 @@ while :; do
         exit 1
     fi
     printf '%s %s\n' "$now" "$status" > "$note"
-    sleep "$pause"
-    pause=$((pause * 2))
+    sleep $((1 << (n - 1)))                  # from recent crashes only: last week's don't slow this one
 done
