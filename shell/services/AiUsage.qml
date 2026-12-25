@@ -44,16 +44,21 @@ Singleton {
     }
     FileView {
         path: Persist.dir + "/claude-rate-limits.json"; watchChanges: true; printErrors: false
-        onFileChanged: claudeChanged.restart()
+        onFileChanged: if (root.enabled && !claudeChanged.running) claudeChanged.start()
     }
-    Timer { id: claudeChanged; interval: 1000; onTriggered: root.refresh() }
-    function refresh() { if (!scan.running) { error = ""; scan.running = true; } }
+    // Claude's status line rewrites that file every second or two while it works.
+    // A scan reads megabytes of logs, so at most one a minute (it used to follow
+    // every write: hundreds of gigabytes a day).
+    Timer { id: claudeChanged; interval: root.scannedAt ? 60000 : 1000; onTriggered: root.refresh() }
+    property real scannedAt: 0
+    function refresh() { if (!scan.running) { error = ""; scannedAt = Date.now(); scan.running = true; } }
     Process {
         id: scan
         command: ["python3", root.helper, "snapshot"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.data = JSON.parse(text); }
+                // (the data itself arrives through the file it writes)
+                try { JSON.parse(text); }
                 catch(e) { root.error = "Could not read usage. Your previous snapshot is retained."; }
             }
         }

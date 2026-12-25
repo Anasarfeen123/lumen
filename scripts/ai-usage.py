@@ -31,12 +31,23 @@ def timestamp(value):
         return dt.datetime.fromisoformat(str(value).replace('Z','+00:00')).timestamp()*1000
     except (ValueError,TypeError,OverflowError):return None
 
+def codex_files(root):
+    files=[]
+    for folder in (Path(root)/'sessions',Path(root)/'archived_sessions'):
+        if folder.exists():files.extend(folder.rglob('*.jsonl'))
+    return files
+
+def codex_changed(root,since):
+    """Has any Codex log been written since then? (Cheap: no file is read.)"""
+    for path in codex_files(root):
+        try:
+            if path.stat().st_mtime*1000>=since:return True
+        except OSError:continue
+    return False
+
 def codex_windows(root,now):
     found={}
-    folders=[Path(root)/'sessions',Path(root)/'archived_sessions']
-    files=[]
-    for folder in folders:
-        if folder.exists():files.extend(folder.rglob('*.jsonl'))
+    files=codex_files(root)
     def modified(path):
         try:return path.stat().st_mtime
         except OSError:return 0
@@ -92,7 +103,10 @@ def claude_windows(report,now):
 def snapshot():
     now=int(time.time()*1000);binary=ccusage_path()
     previous=read(STATE/'ai-usage.json',{})
-    windows=codex_windows(os.environ.get('CODEX_HOME') or Path.home()/'.codex',now)
+    home=os.environ.get('CODEX_HOME') or Path.home()/'.codex';scanned=previous.get('codexScanned',0)
+    # Nothing new in the logs: what was found last time still stands
+    if scanned and scanned<=now and not codex_changed(home,scanned-2000):windows=[w for w in previous.get('windows',[]) if w.get('provider')=='Codex' and not w.get('manual')]
+    else:windows=codex_windows(home,now);scanned=now
     # Keep an observed window until after its deadline, even if its source
     # rollout rotates or is archived between polls.
     for old in previous.get('windows',[]):
@@ -121,7 +135,7 @@ def snapshot():
         reset=value.get('resetAt',0)
         if reset<now-86400000:continue
         windows.append(dict(id='manual:'+provider,provider=provider,label='Your reminder',usedPercent=None,resetAt=reset,observedAt=value.get('updated',now),estimated=False,manual=True,source='Set by you'))
-    result=dict(updated=now,ccusageInstalled=bool(binary),ccusageVersion='20.0.47',windows=sorted(windows,key=lambda w:w['resetAt']),weeklyReport=cached.get('weeklyReport'),weeklyUpdated=cached.get('weeklyUpdated',0),report=cached.get('report'),reportUpdated=cached.get('reportUpdated',cached.get('updated',0)))
+    result=dict(updated=now,codexScanned=scanned,ccusageInstalled=bool(binary),ccusageVersion='20.0.47',windows=sorted(windows,key=lambda w:w['resetAt']),weeklyReport=cached.get('weeklyReport'),weeklyUpdated=cached.get('weeklyUpdated',0),report=cached.get('report'),reportUpdated=cached.get('reportUpdated',cached.get('updated',0)))
     write(STATE/'ai-usage.json',result)
     print(json.dumps(result))
 
