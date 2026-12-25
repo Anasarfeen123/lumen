@@ -1,6 +1,10 @@
 #!/bin/sh
 # screen-record.sh — start/stop screen recording; the island shows it live.
-#   screen-record.sh toggle [region|screen] [--audio]
+#   screen-record.sh toggle [region|screen] [computer|mic]
+#                                region opens the capture overlay (slurp without the shell)
+#   screen-record.sh area <geometry> [computer|mic]     from the overlay
+#   computer: what's playing · mic: your microphone · neither: silent
+#   (--audio is the old name for computer; it used to record the microphone)
 #   screen-record.sh pause       pause, or resume (the island: right-click)
 #   screen-record.sh stop
 # Pausing closes the current segment; resuming records the same area into the
@@ -55,7 +59,7 @@ pause() {
         IFS='|' read -r TARGET_FLAG TARGET AUDIO < "$TARGETREC"
         part="${file%.mp4}.part$(($(wc -l < "$PARTS") + 1)).mp4"
         echo "$part" >> "$PARTS"
-        if dev=$(amd_render) && launch "$part" -c av1_vaapi -d "$dev" || launch "$part"; then
+        if dev=$(amd_render) && launch "$part" -c av1_vaapi -d "$dev" -F "$(fitted)" || launch "$part"; then
             rm -f "$PAUSED"; island recordingPaused false
         else
             island event error "Couldn't resume recording" "wf-recorder exited"
@@ -75,14 +79,41 @@ amd_render() {
     return 1
 }
 
+# The GPU's AV1 encoder works in blocks of 64×16 pixels and fills the rest of the last ones
+# with black, so an 800×460 area came out as 832×464 with bars. Scale to the nearest size
+# that fits instead (832×480: 0.3 % off in shape, which nobody can see).
+fitted() {
+    case $TARGET_FLAG in
+        -g) size=${TARGET#* } ;;
+        *)  size=$(hyprctl monitors -j | jq -r --arg o "$TARGET" '.[] | select(.name == $o) | "\(.width)x\(.height)"') ;;
+    esac
+    # a scaled monitor records real pixels, not points
+    ratio=1
+    [ "$TARGET_FLAG" = -g ] && ratio=$(hyprctl monitors -j | jq -r --arg p "${TARGET% *}" '($p | split(",") | map(tonumber)) as [$x, $y]
+        | [.[] | select($x >= .x and $x < .x + .width / .scale and $y >= .y and $y < .y + .height / .scale) | .scale][0] // 1')
+    echo "$size $ratio" | awk '{ split($1, s, "x"); w = s[1] * $2; h = s[2] * $2; best = 9
+        for (W = 64 * int((w + 63) / 64); W <= w * 1.25 + 64; W += 64) {
+            H = 16 * int(h * W / w / 16 + 0.5); if (H < 16) H = 16
+            e = (H / W) / (h / w); if (e < 1) e = 1 / e
+            c = e - 1 + 0.02 * (W / w - 1)
+            if (c < best) { best = c; bw = W; bh = H }
+        }
+        print "scale_vaapi=w=" bw ":h=" bh ":format=nv12:out_range=full" }'
+}
+
 # launch <file> <encoder-args…> — the target (-g/-o) comes from $TARGET_FLAG/$TARGET
 launch() {
     out=$1; shift
-    if [ -n "$AUDIO" ]; then
-        wf-recorder "$TARGET_FLAG" "$TARGET" --audio "$@" -f "$out" >/dev/null 2>&1 &
-    else
-        wf-recorder "$TARGET_FLAG" "$TARGET" "$@" -f "$out" >/dev/null 2>&1 &
-    fi
+    # asked for afresh on every part, so headphones plugged in while paused are followed
+    from=
+    case $AUDIO in
+        mic)      from=$(pactl get-default-source 2>/dev/null) || from= ;;
+        computer) from=$(pactl get-default-sink 2>/dev/null) && from=$from.monitor || from= ;;
+    esac
+    # no sound server or device: a silent recording is better than none
+    if [ -n "$from" ]; then set -- --audio="$from" "$@"
+    elif [ -n "$AUDIO" ]; then island event warning "Recording without sound" "No sound device was found"; fi
+    wf-recorder "$TARGET_FLAG" "$TARGET" "$@" -f "$out" >/dev/null 2>&1 &
     echo $! > "$PIDFILE"
     sleep 0.4
     running
@@ -90,13 +121,15 @@ launch() {
 
 start() {
     mode=${1:-screen}
-    AUDIO=; [ "${2:-}" = --audio ] && AUDIO=1
+    case ${2:-} in mic) AUDIO=mic ;; computer|--audio) AUDIO=computer ;; *) AUDIO= ;; esac
+    if [ "$mode" = region ] && "$LUMEN_ROOT/bin/lumen-shell-ipc" capture start video >/dev/null 2>&1; then exit 0; fi
     vids=$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")
     dir="$vids/Recordings"; mkdir -p "$dir"
     file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
 
     case $mode in
         region) TARGET_FLAG=-g; TARGET=$(slurp -d) || exit 0 ;;
+        area)   TARGET_FLAG=-g; TARGET=$3 ;;
         screen) TARGET_FLAG=-o; TARGET=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name') ;;
         *) echo "usage: screen-record.sh toggle [region|screen] [--audio]" >&2; exit 2 ;;
     esac
@@ -105,7 +138,7 @@ start() {
     printf '%s\n' "$file" > "$PARTS"
     printf '%s|%s|%s\n' "$TARGET_FLAG" "$TARGET" "$AUDIO" > "$TARGETREC"
     rm -f "$PAUSED"
-    if dev=$(amd_render) && launch "$file" -c av1_vaapi -d "$dev"; then
+    if dev=$(amd_render) && launch "$file" -c av1_vaapi -d "$dev" -F "$(fitted)"; then
         island recording true
     elif launch "$file"; then          # software fallback
         island recording true
@@ -115,8 +148,9 @@ start() {
 }
 
 case ${1:-} in
+    area)   running || [ -e "$PAUSED" ] || start area "${3:-}" "$2" ;;
     toggle) if running || [ -e "$PAUSED" ]; then stop; else start "${2:-screen}" "${3:-}"; fi ;;
     pause)  pause ;;
     stop)   stop ;;
-    *)      sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *)      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

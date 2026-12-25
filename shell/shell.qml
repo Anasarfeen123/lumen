@@ -28,6 +28,7 @@ import qs.modules.dropzone
 import qs.modules.inbox
 import qs.modules.welcome
 import qs.modules.lens
+import qs.modules.capture
 import qs.modules.pip
 import qs.modules.findmy
 import qs.modules.snap
@@ -232,6 +233,28 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         delegate: LensWindow {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    // Pictures and recordings of the screen
+    Variants {
+        model: Quickshell.screens
+        delegate: CaptureWindow {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    Variants {
+        model: Quickshell.screens
+        delegate: RecordingFrame {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    Variants {
+        model: Quickshell.screens
+        delegate: MarkupWindow {
             required property var modelData
             screen: modelData
         }

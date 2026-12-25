@@ -1,14 +1,27 @@
 #!/bin/sh
 # screenshot.sh — capture the screen, a region, or the focused window.
 #   screenshot.sh screen | region | window | edit | scroll
-#   edit: pick a region, then annotate it in swappy (arrows, text, blur…)
+#   region, edit and scroll open the capture overlay (services/Capture.qml); slurp
+#           stands in when the shell isn't running
+#   edit:   straight into the markup editor
 #   scroll: pick a region, then scroll it yourself; run `scroll` again (the same
 #           key) to finish — one long image (scripts/scrollshot.py)
+# From the overlay: `area <geometry>` (after a countdown), `scroll-area <geometry>`,
+# `saved <file>` (already on disk: copy it and say so).
 # Saves to $XDG_PICTURES_DIR/Screenshots and copies the image to the clipboard.
 # The island shows a confirmation; a notification also goes to history.
 set -eu
 
 mode=${1:-screen}
+LUMEN_ROOT=${LUMEN_ROOT:-$HOME/.config/lumen}
+overlay() { "$LUMEN_ROOT/bin/lumen-shell-ipc" capture start "$1" >/dev/null 2>&1; }
+run=${XDG_RUNTIME_DIR:-/tmp}/lumen-scrollshot.pid
+case $mode in
+    region) overlay photo && exit 0 ;;
+    edit) overlay edit && exit 0 ;;
+    scroll) if ! { [ -s "$run" ] && kill -0 "$(cat "$run")" 2>/dev/null; }; then overlay scroll && exit 0; fi ;;
+    scroll-area) mode=scroll ;;
+esac
 pics=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")
 dir="$pics/Screenshots"
 mkdir -p "$dir"
@@ -31,22 +44,23 @@ case $mode in
         geom=$(hyprctl activewindow -j | jq -r 'if .at then "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])" else empty end')
         [ -n "$geom" ] || exit 0
         grim -g "$geom" "$file" ;;
+    area) grim -g "$2" "$file" ;;
+    saved) file=$2 ;;
     scroll)
-        run=${XDG_RUNTIME_DIR:-/tmp}/lumen-scrollshot.pid
         ipc() { "${LUMEN_ROOT:-$HOME/.config/lumen}/bin/lumen-shell-ipc" island "$@" >/dev/null 2>&1 || true; }
         # The same key again: finish the one in progress
         if [ -s "$run" ] && kill -0 "$(cat "$run")" 2>/dev/null; then kill -TERM "$(cat "$run")"; exit 0; fi
-        tokens=${LUMEN_ROOT:-$HOME/.config/lumen}/generated/tokens.json
-        bg=$(jq -r '.colors.bg' "$tokens" 2>/dev/null || echo 0d1014)
-        accent=$(jq -r '.colors.accent' "$tokens" 2>/dev/null || echo 52d1e9)
-        geom=$(slurp -d -b "${bg}88" -c "${accent}ff" -w 2) || exit 0
-        ipc progress scrollshot "Scrolling screenshot" -1 "Scroll slowly · Ctrl+Super+Shift+S again to finish"
+        if [ -n "${2:-}" ]; then geom=$2; else
+            tokens=$LUMEN_ROOT/generated/tokens.json
+            geom=$(slurp -d -b "$(jq -r '.colors.bg' "$tokens" 2>/dev/null || echo 0d1014)88" -c "$(jq -r '.colors.accent' "$tokens" 2>/dev/null || echo 52d1e9)ff" -w 2) || exit 0
+        fi
+        ipc progress scrollshot "Scrolling screenshot" -1 "Scroll slowly, then press the same keys to finish"
         "${LUMEN_ROOT:-$HOME/.config/lumen}/scripts/scrollshot.py" "$geom" "$file" > "${run%.pid}.log" &
         echo $! > "$run"
         # Show it growing in the island while it runs
         while kill -0 "$(cat "$run")" 2>/dev/null; do
             h=$(tail -n1 "${run%.pid}.log" 2>/dev/null | jq -r '.height // empty' 2>/dev/null)
-            [ -n "$h" ] && ipc progress scrollshot "Scrolling screenshot" -1 "${h} px · scroll slowly · press the key again to finish"
+            [ -n "$h" ] && ipc progress scrollshot "Scrolling screenshot" -1 "${h} px. Press the same keys to finish"
             sleep 0.6
         done
         rm -f "$run" "${run%.pid}.log"

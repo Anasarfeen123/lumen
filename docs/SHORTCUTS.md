@@ -146,13 +146,13 @@
 | Keys | Action |
 |---|---|
 | <kbd>PrtSc</kbd> | Screenshot (screen) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Screenshot (region) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Capture (picture, recording, text) |
 | <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot (window) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | Screenshot and annotate |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | Screenshot and mark up |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Scrolling screenshot (again: finish) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record a region (again: stop) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record an area (again: stop) |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Record the screen |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record the screen with sound |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record the screen with its sound |
 
 ## Lumen
 
@@ -165,7 +165,7 @@
 | <kbd>Super</kbd> + <kbd>R</kbd> | Run a command |
 | <kbd>Super</kbd> + <kbd>X</kbd> | Drop Zone shelf |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Folders |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot workbench |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Captures |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Keep awake |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>W</kbd> | Send the clipboard to WhatsApp |
 

@@ -497,6 +497,7 @@ Scope {
         function recording(active: bool): void {
             if (active && !Island.recording) { Island.recordingSince = new Date(); Island.recordingPaused = false; Island.recordingPausedTotal = 0; }
             Island.recording = active;
+            if (!active) Capture.recordingWanted = false;
         }
         function recordingPaused(paused: bool): void {
             if (paused && !Island.recordingPaused) Island.recordingPausedAt = Date.now();
@@ -505,9 +506,7 @@ Scope {
         }
         function recordingSaved(path: string): void {
             Island.recording = false;
-            Island.push({ kind: "system", key: "rec-saved", priority: Island.priority.system, duration: 2500,
-                          queueable: true, force: true,
-                          data: { icon: "videocam", title: "Recording saved", detail: path.split("/").pop(), tone: "normal", path } });
+            Capture.finished(path);
         }
         // Progress from scripts (`lumen progress`, `lumen run`): value 0–100, -1 unknown
         function progress(id: string, title: string, value: real, detail: string): void {

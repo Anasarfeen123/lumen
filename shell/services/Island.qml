@@ -199,7 +199,7 @@ Singleton {
         if (!["system", "device", "screenshot"].includes(ev.kind)) return;   // notifications come from their history
         const d = ev.data ?? {};
         const item = ev.kind === "screenshot"
-            ? { icon: "screenshot_monitor", title: "Screenshot", detail: (d.path ?? "").replace(/^.*\//, ""), path: d.path ?? "" }
+            ? { icon: d.video ? "videocam" : "screenshot_monitor", title: d.video ? "Recording" : "Screenshot", detail: (d.path ?? "").replace(/^.*\//, ""), path: d.path ?? "" }
             : { icon: d.icon ?? "info", title: d.title ?? "", detail: d.detail ?? "" };
         if (!item.title) return;
         const now = Date.now();

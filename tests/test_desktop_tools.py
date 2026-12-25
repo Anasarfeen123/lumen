@@ -163,18 +163,16 @@ class DesktopToolsTest(unittest.TestCase):
         self.assertEqual(listing['entries'][0]['uri'], file.as_uri())
         self.assertEqual(listing['entries'][0]['path'], str(file))
 
-    def test_editor_saves_a_separate_png(self):
-        original = self.src / 'capture.jpg'
-        original.write_bytes(b'original')
-
-        def editor(args, **kwargs):
-            Path(args[-1]).write_bytes(b'edited PNG')
-
-        with patch.object(tools.shutil, 'which', return_value='/usr/bin/swappy'), patch.object(tools.subprocess, 'run', side_effect=editor):
-            result = tools.action('edit', str(original))
-        self.assertNotEqual(result['path'], str(original))
-        self.assertEqual(Path(result['path']).suffix, '.png')
-        self.assertEqual(original.read_bytes(), b'original')
+    def test_captures_lists_pictures_and_recordings(self):
+        pictures, videos = self.src / 'Pictures', self.src / 'Videos'
+        (pictures / 'Screenshots').mkdir(parents=True)
+        (videos / 'Recordings').mkdir(parents=True)
+        (pictures / 'Screenshots/a.png').write_bytes(b'x')
+        for name in ('b.mp4', 'b.part2.mp4', 'b.mp4.joined.mp4', 'c.gif'):
+            (videos / 'Recordings' / name).write_bytes(b'x')
+        with patch.object(tools, 'user_dir', side_effect=lambda n: pictures if n == 'PICTURES' else videos):
+            found = {e['name']: e['video'] for e in tools.screenshots()['entries']}
+        self.assertEqual(found, {'a.png': False, 'b.mp4': True, 'c.gif': False})
 
 
 if __name__ == '__main__':

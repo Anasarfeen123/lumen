@@ -298,7 +298,7 @@ PanelWindow {
             Quickshell.execDetached([Theme.lumenRoot + "/scripts/screen-record.sh", "stop"]);
             break;
         case "screenshot":
-            if (Island.info.path) DesktopTools.inspectScreenshot(Island.info.path);
+            if (Island.info.path) Island.info.video ? DesktopTools.inspectScreenshot(Island.info.path) : Markup.open(Island.info.path);
             Island.dismiss();
             break;
         case "system":

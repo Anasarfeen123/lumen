@@ -10,6 +10,7 @@ import errno
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import stat
@@ -37,7 +38,7 @@ def user_dir(name):
     except (OSError, subprocess.CalledProcessError):
         pass
     return Path.home() / {'DOWNLOAD': 'Downloads', 'DOCUMENTS': 'Documents',
-                          'PICTURES': 'Pictures', 'DESKTOP': 'Desktop'}[name]
+                          'PICTURES': 'Pictures', 'VIDEOS': 'Videos', 'DESKTOP': 'Desktop'}[name]
 
 
 def destination_path(value):
@@ -75,17 +76,22 @@ def browse(value):
 
 
 def screenshots():
+    """Pictures and recordings together, newest first."""
     folder = user_dir('PICTURES') / 'Screenshots'
+    clips = user_dir('VIDEOS') / 'Recordings'
     rows = []
-    if folder.is_dir():
-        for p in folder.iterdir():
+    for where, kinds, video in ((folder, ('.png', '.jpg', '.jpeg', '.webp', '.gif'), False), (clips, ('.mp4', '.mkv', '.webm'), True), (clips, ('.gif',), False)):
+        if not where.is_dir():
+            continue
+        for p in where.iterdir():
             try:
-                if p.is_file() and p.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
-                    rows.append(entry(p))
+                # .part2.mp4: a piece of a recording that's still paused
+                if p.is_file() and p.suffix.lower() in kinds and not re.search(r'\.part\d+$|\.joined$', p.stem):
+                    rows.append(dict(entry(p), video=video))
             except OSError:
                 continue
     rows.sort(key=lambda e: e['modified'], reverse=True)
-    return dict(path=str(folder), entries=rows[:100])
+    return dict(path=str(folder), clips=str(clips), entries=rows[:100])
 
 
 def storage(value):
@@ -312,7 +318,7 @@ def action(kind, value):
         raise ValueError('File is no longer available')
     if kind == 'copy-image':
         mime = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-                '.webp': 'image/webp'}.get(p.suffix.lower())
+                '.webp': 'image/webp', '.gif': 'image/gif'}.get(p.suffix.lower())
         if not mime:
             raise ValueError('Unsupported image format')
         with p.open('rb') as f:
@@ -324,13 +330,6 @@ def action(kind, value):
             raise ValueError('No text found in this image')
         copy_clipboard(data=result.stdout.encode())
         return dict(message='Text copied', text=result.stdout)
-    if kind == 'edit':
-        if not shutil.which('swappy'):
-            raise ValueError('Install Swappy to annotate, crop and blur screenshots')
-        out = p.with_name(p.stem + '-edited-' + uuid.uuid4().hex[:6] + '.png')
-        # Swappy produces a PNG, and the original is always kept.
-        subprocess.run(['swappy', '-f', str(p), '-o', str(out)], check=True)
-        return dict(message='Edited copy saved' if out.exists() else 'Editor closed without saving', path=str(out) if out.exists() else '')
     raise ValueError('Unknown image action')
 
 
@@ -358,7 +357,6 @@ def main():
             emit(action(*args.args))
         elif args.command == 'pick-colour':
             result = subprocess.run(['hyprpicker', '--no-fancy'], capture_output=True, text=True)
-            import re
             match = re.fullmatch(r'#[0-9a-fA-F]{6}', result.stdout.strip())
             if result.returncode == 0 and match:
                 emit(dict(colour=match.group().upper()))

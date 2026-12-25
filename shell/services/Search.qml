@@ -21,7 +21,7 @@ Singleton {
     readonly property string webSearchUrl: "https://duckduckgo.com/?q=%s"
 
     readonly property var actions: [
-        { title: "Screenshots", glyph: "screenshot_monitor", keys: "screenshots workbench history annotate crop blur captures", fn: () => DesktopTools.show("screenshots") },
+        { title: "Captures", glyph: "screenshot_monitor", keys: "screenshots recordings videos trim gif workbench history annotate crop blur captures", fn: () => DesktopTools.show("screenshots") },
         { title: "Folders & shelf", glyph: "folder_open", keys: "folders portals pinned files shelf browse", fn: () => DesktopTools.show("folders") },
         { title: "File jobs", glyph: "swap_horiz", keys: "files operations queue copy move compress progress cancel jobs", fn: () => DesktopTools.show("operations") },
         { title: "Storage", glyph: "hard_drive", keys: "storage disk space large folders usage size explorer", fn: () => DesktopTools.show("storage") },

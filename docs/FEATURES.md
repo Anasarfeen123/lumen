@@ -137,14 +137,16 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 ## Capture
 
-- **Screenshots:**
-  - <kbd>PrtSc</kbd> captures the screen;
-  - <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> captures a region;
-  - <kbd>Alt</kbd>+<kbd>PrtSc</kbd> captures a window;
-  - <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> captures and opens an annotation editor.
-  - Every screenshot lands in the island as a card: Annotate, Copy text, show in folder, delete.
-- **Copy text from the screen** (OCR, on your machine): <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>.
-- **Screen recording** of a region or the whole screen, with or without sound. The island shows a live timer.
+- **One overlay for everything** (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>). The screen freezes, so menus and tooltips can be captured too. Click a window, drag an area, or press <kbd>Enter</kbd> for the whole screen. While you drag there's a size readout and a loupe; <kbd>Space</kbd> moves the area, <kbd>Shift</kbd> keeps it square. <kbd>Tab</kbd> changes what you make:
+  - **Picture**, with an optional 3 or 10 second timer;
+  - **Mark up:** a picture that opens straight in the editor (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>);
+  - **Record** (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>; again to stop): silent, with the computer's sound, or with your microphone. A countdown first, then a thin frame round the area that isn't in the video;
+  - **Copy text**, read on your machine (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>);
+  - **Scrolling:** one long picture of something you scroll.
+- **At once:** <kbd>PrtSc</kbd> the screen, <kbd>Alt</kbd>+<kbd>PrtSc</kbd> the window, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> records the screen.
+- **Markup editor:** arrow, box, pen, marker, text, numbered steps, hide (coarse blocks that can't be read back) and crop, with undo. The original is kept; the marked copy is saved beside it and copied.
+- **Finished recordings** land in the island with a preview: play, copy the file, trim. Right-click the timer to pause.
+- **Captures** (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>PrtSc</kbd>): every picture and recording. Play a recording, drag its ends to trim, make a GIF, copy, move to the Bin.
 - **Colour picker:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>.
 
 ## Calm and focus

@@ -45,7 +45,7 @@ check)
         if [ -z "$missing" ]; then item "Required programs" "All installed" ok
         else item "Required programs" "Missing:$missing — ./install.sh installs them" error; fi
         opt=""
-        for c in hypridle hyprpicker udisksctl nmcli qt6ct tesseract swappy wf-recorder kdeconnect-cli ollama; do command -v "$c" >/dev/null 2>&1 || opt="$opt $c"; done
+        for c in hypridle hyprpicker udisksctl nmcli qt6ct tesseract wf-recorder kdeconnect-cli ollama; do command -v "$c" >/dev/null 2>&1 || opt="$opt $c"; done
         if [ -z "$opt" ]; then item "Optional programs" "All installed" ok
         else item "Optional programs" "Not installed:$opt — the features that use them stay hidden" warn; fi
         # Hyprland crashes in the last 14 days (~/.cache/hyprland), and what they share

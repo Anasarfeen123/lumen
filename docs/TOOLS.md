@@ -1,20 +1,21 @@
 # Desktop tools
 
-Search for **Screenshot workbench**, **Folders**, **File operation queue**,
+Search for **Captures**, **Folders**, **File operation queue**,
 **Storage explorer**, **Colour clipboard**, or **Meeting tray** in the launcher.
 Controls (Super+A) also has shortcuts. In Tools, Ctrl+1–6 switches pages and Esc
 closes. The panel opens on the focused monitor.
 
-## Screenshot workbench
+## Captures
 
-Super+Alt+PrtSc opens the workbench. It shows the latest 100 images from your XDG
-Pictures/Screenshots folder. Capture a region or screen, preview older captures,
-copy an image, extract its text, add it to the shelf, or open its folder.
+Super + Alt + PrtSc. Everything in Pictures/Screenshots and Videos/Recordings, newest first.
 
-**Edit in Swappy** opens Swappy's crop, annotation, text and blur tools. Saving
-creates a separate `-edited-xxxxxx.png`; the original stays untouched. **Copy
-text** needs Tesseract. Missing tools and failed actions appear in the panel.
-Clicking a new screenshot in the island or its notification opens the workbench.
+- A picture: mark it up, copy it or the text in it (read locally with Tesseract).
+- A recording: play it, drag either end to trim, or make a GIF (up to 60 seconds). Trimming and
+  GIFs make new files; the original stays.
+- Either: copy the file, put it on the shelf, open its folder, or move it to the Bin.
+
+Recordings are AV1, encoded on the GPU. Its encoder works in blocks of 64 × 16 pixels, so an area
+is scaled up slightly to fit (800 × 460 becomes 832 × 480) instead of getting black edges.
 
 ## Folders and the temporary shelf
 

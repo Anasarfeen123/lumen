@@ -141,7 +141,6 @@ DEPS=(
   "kitty|terminal|kitty|kitty|kitty|kitty"
   "grim|screenshots|grim|grim|grim|grim"
   "slurp|pick a region of the screen|slurp|slurp|slurp|slurp"
-  "swappy|annotate screenshots|swappy|swappy|swappy|swappy"
   "wf-recorder|screen recording|wf-recorder|wf-recorder|wf-recorder|wf-recorder"
   "wl-copy|copy and paste from scripts|wl-clipboard|wl-clipboard|wl-clipboard|wl-clipboard"
   "cliphist|clipboard history|cliphist|cliphist|cliphist|cliphist"

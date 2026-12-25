@@ -26,7 +26,7 @@ Singleton {
     readonly property var pages: allPages.filter(p => (p.id !== "usage" || (Persist.data.aiUsageTools ?? false))
                                                         && (p.id !== "operations" || page === "operations" || FileOperations.jobs.length > 0))
     readonly property var allPages: [
-        { id: "screenshots", name: "Screenshots", icon: "screenshot_monitor" },
+        { id: "screenshots", name: "Captures", icon: "screenshot_monitor" },
         { id: "folders", name: "Folders", icon: "folder_open" },
         { id: "operations", name: "File jobs", icon: "swap_horiz" },
         { id: "storage", name: "Storage", icon: "hard_drive" },
@@ -91,8 +91,27 @@ Singleton {
         if (!defaultFolders.length) defaultsRequest.start(["folders"]);
         browse(folderWanted);
     }
+    readonly property string captureHelper: Theme.lumenRoot + "/scripts/capture.py"
+    function shotFor(value) { return { path: value, uri: "file://" + value.split("/").map(encodeURIComponent).join("/"), name: value.replace(/^.*\//, ""), video: /\.(mp4|mkv|webm)$/i.test(value) }; }
+    // copy-file · trim · gif · bin  (scripts/capture.py)
+    readonly property bool clipBusy: clipRequest.busy
+    function clipAction(kind, path, from, to) {
+        if (clipRequest.busy) return;
+        message = kind === "trim" ? "Trimming…" : kind === "gif" ? "Making the GIF…" : "";
+        clipRequest.start([kind, path].concat(from === undefined ? [] : [String(from), String(to)]), kind);
+    }
+    ToolsRequest {
+        id: clipRequest; helper: root.captureHelper
+        onAnswered: (value, kind) => {
+            root.message = value.error ?? value.message ?? "";
+            if (!root.open) value.error ? Island.notice("error", "That didn't work", value.error, "error") : Island.system(kind === "bin" ? "delete" : "content_copy", value.message, "");
+            if (kind === "bin" && !value.error) root.selectedShot = null;
+            if (value.path) root.selectedShot = root.shotFor(value.path);
+            root.refreshShots();
+        }
+    }
     function inspectScreenshot(value) {
-        selectedShot = { path: value, uri: "file://" + value.split("/").map(encodeURIComponent).join("/"), name: value.replace(/^.*\//, "") };
+        selectedShot = shotFor(value);
         show("screenshots");
     }
     ToolsRequest {
@@ -106,7 +125,7 @@ Singleton {
             root.shots = value.entries; root.shotsPath = value.path;
             // one opened by name may live in another folder: keep it
             const shown = root.selectedShot;
-            root.selectedShot = value.entries.find(e => e.path === shown?.path) ?? (shown && !shown.path.startsWith(value.path + "/") ? shown : value.entries[0] ?? null);
+            root.selectedShot = value.entries.find(e => e.path === shown?.path) ?? (shown && !shown.path.startsWith(value.path + "/") && !shown.path.startsWith(value.clips + "/") ? shown : value.entries[0] ?? null);
         }
     }
     function browse(value) {
@@ -133,11 +152,13 @@ Singleton {
         id: actionRequest; helper: root.helper
         onResult: value => {
             root.message = value.error ?? value.message ?? "";
-            if (value.path) root.selectedShot = { path: value.path, uri: "file://" + value.path.split("/").map(encodeURIComponent).join("/"), name: value.path.replace(/^.*\//, "") };
+            if (value.path) root.selectedShot = root.shotFor(value.path);
             root.refreshShots();
         }
     }
     function capture(kind) { hide(); captureTimer.kind = kind; captureTimer.restart(); }
+    function record() { hide(); recordTimer.restart(); }
+    Timer { id: recordTimer; interval: 450; onTriggered: Capture.start("video") }
     Timer {
         id: captureTimer; property string kind: "region"; interval: 450
         onTriggered: Quickshell.execDetached([Theme.lumenRoot + "/scripts/screenshot.sh", kind])

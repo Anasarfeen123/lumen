@@ -350,7 +350,7 @@ ambient states disappear entirely and only real events come through.
 | 1 | OSD: volume, brightness, mic | compact | glyph, inline bar, value (device name after an output change) | 1.2 s after the last change, bursts update in place |
 | 2 | Notification | expanded | app, title, one-line preview | 4 s |
 | 3 | System event (Bluetooth, Wi-Fi, USB, charger, low battery, recording saved) | compact | glyph, title, muted detail | 2 s |
-| 4 | Screenshot | compact | thumbnail, "Screenshot copied" (click opens it) | 2.5 s |
+| 4 | Screenshot, finished recording | card | thumbnail, and what to do next | 5 s / 7 s |
 | 5 | Now playing (track starts or changes) | compact | art, title, small equalizer | 4 s |
 | 6 | Workspace switch | compact | name or number | 0.8 s, 150 ms debounce |
 
@@ -600,7 +600,7 @@ is kept; the *presentation* follows this document.
 | Session screen | Power menu ✓: Lock · Sleep act at once; Log out · Restart · Shut down ask once more | 7 | Super+Escape, Ctrl+Alt+Del |
 | Cheatsheet | ✓ Keyboard & gestures sheet generated from keybinds.conf by build.py (sections, readable names, 1…0 and arrow rows folded); type to filter | 8 | Super+/ |
 | Wallpaper selector | ✓ Frosted picker: categories (~/Pictures/Wallpapers sub-folders, Plasma packages, system), cached thumbnails, keyboard nav, Shuffle, **Match accent** (OKLCH hue of the wallpaper's most vivid colour, kept clear of state hues). The shell draws and cross-fades the wallpaper | 8 | Ctrl+Super+T · Ctrl+Super+Alt+T random |
-| Screen corners / region tools | Screenshot/record/OCR region selector | 8 | Super+Shift+S/R/T |
+| Screen corners / region tools | One capture overlay (`modules/capture`) for pictures, recordings, text and scrolling shots; the markup editor | 8 | Super+Shift+S/R/T |
 | Lock screen | Quickshell ext-session-lock ✓: hero clock, one column of what is live (music · running timer · class · how much is waiting, never content; nothing that repeats the date or the corner), avatar + password pill, **Face ID** (Gaze; ring around the avatar), **macOS-style transitions** (desktop snapshot blurs into the lock; on unlock it sharpens back before the lock releases). hyprlock remains the no-shell fallback | 8 | Super+L |
 | Material You everything | **Not copied.** A stable palette, with an optional wallpaper *hue* (§2.4) | — | — |
 
