@@ -267,38 +267,22 @@ FloatingWindow {
         // ── the list ──
         Rectangle {
             id: side
-            width: 310
+            width: 288
             anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
             color: Theme.withAlpha(Theme.surface, 0.55)
             Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.border }
 
             Column {
                 id: sideHead
-                anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s4; topMargin: Theme.space.s5 }
+                anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s4; topMargin: Theme.space.s6 }
                 spacing: Theme.space.s3
                 Item {
                     width: parent.width; height: 32
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: Theme.space.s2
-                        LIcon { icon: "edit_note"; size: 22; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                        LText { role: "heading"; text: "Notes"; anchors.verticalCenter: parent.verticalCenter }
-                        LText { role: "caption"; color: Theme.textMuted; text: Notes.all.length; anchors.verticalCenter: parent.verticalCenter }
-                    }
+                    LText { leftPadding: Theme.space.s2; anchors.verticalCenter: parent.verticalCenter; role: "heading"; text: "Notes" }
                     Row {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         spacing: 2
-                        // Phone sync: state at a glance, click for Settings → Notes
-                        HoverTarget {
-                            width: 32; height: 32; radius: height / 2
-                            onClicked: SettingsState.launch("notes")
-                            LIcon {
-                                anchors.centerIn: parent; size: 18
-                                icon: !Notes.syncOn ? "phonelink_off" : Notes.phoneConnected ? "mobile_friendly" : Notes.phones.length ? "phonelink" : "phonelink_setup"
-                                color: Notes.phoneConnected ? Theme.success : Theme.textMuted
-                            }
-                        }
-                        IconButton { icon: "edit_square"; tone: Theme.accent; onActivated: Notes.create("") }
+                        IconButton { icon: "edit_square"; tone: Theme.text; Accessible.name: "New note"; onActivated: Notes.create("") }
                     }
                 }
                 LField {
@@ -315,7 +299,7 @@ FloatingWindow {
                 // #tags across your notes: click one to see its notes
                 Flow {
                     readonly property var tags: { const c = {}; for (const n of Notes.all) for (const t of n.tags ?? []) c[t] = (c[t] ?? 0) + 1;
-                                                  return Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)).slice(0, 12); }
+                                                  return Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)).slice(0, 8); }
                     visible: tags.length > 0
                     width: parent.width
                     spacing: 4
@@ -326,8 +310,6 @@ FloatingWindow {
                             readonly property bool on: search.text.trim().toLowerCase() === "#" + modelData
                             width: tagText.implicitWidth + 16; height: 24; radius: height / 2
                             onClicked: search.text = on ? "" : "#" + modelData
-                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: parent.on ? Theme.withAlpha(Theme.accent, 0.18) : Theme.withAlpha(Theme.text, 0.05)
-                                        border.width: 1; border.color: parent.on ? Theme.withAlpha(Theme.accent, 0.45) : Theme.border }
                             LText { id: tagText; anchors.centerIn: parent; role: "caption"; color: parent.on ? Theme.accent : Theme.textSecondary; text: "#" + modelData }
                         }
                     }
@@ -336,7 +318,7 @@ FloatingWindow {
 
             ListView {
                 id: list
-                anchors { top: sideHead.bottom; topMargin: Theme.space.s3; bottom: sideFoot.top; left: parent.left; right: parent.right }
+                anchors { top: sideHead.bottom; topMargin: Theme.space.s3; bottom: sideFoot.top; left: parent.left; right: parent.right; leftMargin: Theme.space.s4; rightMargin: Theme.space.s4 }
                 clip: true
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
@@ -346,7 +328,7 @@ FloatingWindow {
                 section.property: searching ? "" : "group"
                 section.delegate: LText {
                     required property string section
-                    x: Theme.space.s5; height: 28; verticalAlignment: Text.AlignBottom; bottomPadding: 4
+                    leftPadding: Theme.space.s3; height: 28; verticalAlignment: Text.AlignBottom; bottomPadding: 4
                     role: "caption"; color: Theme.textMuted; text: section
                 }
                 Keys.onReturnPressed: { const n = model[currentIndex]; if (n) win.openNote(n.file); }
@@ -364,47 +346,20 @@ FloatingWindow {
                     required property int index
                     readonly property bool open: modelData.file === win.current
                     readonly property bool isHit: list.searching
-                    x: Theme.space.s2
-                    width: list.width - Theme.space.s2 * 2
-                    height: isHit ? 58 : 64
+                    width: list.width
+                    height: 54
                     radius: Theme.radius.sm
                     onClicked: win.openNote(modelData.file)
-                    Rectangle {
-                        anchors.fill: parent; radius: parent.radius; z: -1
-                        color: row.open ? Theme.withAlpha(Theme.accent, 0.14)
-                             : row.ListView.isCurrentItem && list.activeFocus ? Theme.withAlpha(Theme.text, 0.07)
-                             : row.containsMouse ? Theme.withAlpha(Theme.text, 0.045) : "transparent"
-                    }
+                    highlighted: open || (ListView.isCurrentItem && list.activeFocus)
+                    // the title; under it, when, what's left to do, and how it starts
                     Column {
                         anchors { left: parent.left; leftMargin: Theme.space.s3; right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                         spacing: 2
-                        Item {
-                            width: parent.width; height: 20
-                            LText {
-                                anchors { left: parent.left; right: meta.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                                elide: Text.ElideRight; role: "bodyStrong"
-                                color: row.open ? Theme.accent : Theme.text
-                                text: row.modelData.title
-                            }
-                            Row {
-                                id: meta
-                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                spacing: 4
-                                LIcon { visible: !row.isHit && Notes.isPinned(row.modelData.file); icon: "keep"; size: 13; fill: 1; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                                LText { role: "caption"; color: Theme.textMuted; text: win.whenLabel(row.modelData.mtime); anchors.verticalCenter: parent.verticalCenter }
-                            }
-                        }
+                        LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; textFormat: Text.PlainText; text: row.modelData.title }
                         LText {
-                            width: parent.width; elide: Text.ElideRight; role: "caption"
-                            color: Theme.textSecondary; maximumLineCount: row.isHit ? 1 : 2; wrapMode: Text.Wrap
+                            width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textSecondary; textFormat: Text.PlainText
                             text: row.isHit ? (row.modelData.line > 0 ? "…" : "") + row.modelData.text
-                                            : (row.modelData.preview || "Empty note")
-                        }
-                        Row {
-                            visible: !row.isHit && row.modelData.open > 0
-                            spacing: 3
-                            LIcon { icon: "check_box_outline_blank"; size: 12; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: "caption"; color: Theme.accent; text: row.modelData.open + " to do"; anchors.verticalCenter: parent.verticalCenter }
+                                : [win.whenLabel(row.modelData.mtime), row.modelData.open > 0 ? row.modelData.open + " to do" : "", row.modelData.preview || "Empty"].filter(x => x).join("  ·  ")
                         }
                     }
                 }
@@ -414,9 +369,9 @@ FloatingWindow {
                     anchors.centerIn: parent
                     visible: list.count === 0
                     spacing: Theme.space.s2
-                    LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: list.searching ? "search_off" : "note_stack"; size: 32; color: Theme.textMuted }
+                    LIcon { anchors.horizontalCenter: parent.horizontalCenter; visible: list.searching; icon: "search_off"; size: 32; color: Theme.textMuted }
                     LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; color: Theme.textMuted
-                            text: list.searching ? "Nothing matches “" + Notes.query + "”" : "No notes yet — Ctrl+N" }
+                            text: list.searching ? "Nothing matches “" + Notes.query + "”" : "No notes yet" }
                 }
             }
 
@@ -430,21 +385,19 @@ FloatingWindow {
                 clip: true
                 Rectangle { width: parent.width; height: 1; color: Theme.border }
                 Row {
-                    x: Theme.space.s3; y: 6
+                    x: Theme.space.s4 + 4; y: 6
                     spacing: 2
                     HoverTarget {
                         width: tRow.implicitWidth + 16; height: 32; radius: height / 2
                         onClicked: { sideFoot.trashOpen = !sideFoot.trashOpen; if (sideFoot.trashOpen) Notes.refreshTrash(); }
                         Row { id: tRow; anchors.centerIn: parent; spacing: 5
-                              LIcon { icon: "delete"; size: 15; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                               LText { role: "caption"; color: Theme.textSecondary; text: "Recently deleted"; anchors.verticalCenter: parent.verticalCenter } }
                     }
                     HoverTarget {
                         width: fRow.implicitWidth + 16; height: 32; radius: height / 2
                         onClicked: Quickshell.execDetached(["xdg-open", Notes.dir])
                         Row { id: fRow; anchors.centerIn: parent; spacing: 5
-                              LIcon { icon: "folder_open"; size: 15; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                              LText { role: "caption"; color: Theme.textSecondary; text: Notes.dir.replace(Quickshell.env("HOME"), "~"); anchors.verticalCenter: parent.verticalCenter } }
+                              LText { role: "caption"; color: Theme.textSecondary; text: "Open folder"; anchors.verticalCenter: parent.verticalCenter } }
                     }
                 }
                 ListView {
@@ -458,9 +411,9 @@ FloatingWindow {
                                 elide: Text.ElideRight; role: "caption"; color: Theme.textSecondary; text: modelData.title }
                         HoverTarget { id: put; width: 70; height: 26; radius: height / 2; anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                                       onClicked: Notes.restore(modelData.name)
-                                      LText { anchors.centerIn: parent; role: "caption"; color: Theme.accent; text: "Restore" } }
+                                      LText { anchors.centerIn: parent; role: "caption"; text: "Restore" } }
                     }
-                    LText { visible: Notes.trashed.length === 0; x: Theme.space.s5; y: 6; role: "caption"; color: Theme.textMuted; text: "Nothing here." }
+                    LText { visible: Notes.trashed.length === 0; x: Theme.space.s5; y: 6; role: "caption"; color: Theme.textMuted; text: "Nothing here" }
                 }
             }
         }
@@ -475,10 +428,7 @@ FloatingWindow {
                 anchors.centerIn: parent
                 visible: !win.current
                 spacing: Theme.space.s3
-                LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "edit_note"; size: 56; color: Theme.withAlpha(Theme.accent, 0.7) }
-                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "heading"; text: "Pick a note, or start one" }
-                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; color: Theme.textMuted
-                        text: "Ctrl+N new · Ctrl+F search · Super+Shift+O from anywhere" }
+                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "heading"; text: Notes.all.length ? "Pick a note, or start one" : "Your first note" }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: nb.implicitWidth + 32; height: 36; radius: height / 2; color: Theme.accent
@@ -493,7 +443,7 @@ FloatingWindow {
             Item {
                 id: bar
                 visible: !!win.current
-                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: Theme.space.s4; leftMargin: Theme.space.s6; rightMargin: Theme.space.s4 }
+                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: Theme.space.s5; leftMargin: Theme.space.s8; rightMargin: Theme.space.s5 }
                 height: 40
                 TextInput {
                     id: titleInput
@@ -502,7 +452,7 @@ FloatingWindow {
                     text: current
                     color: Theme.text
                     selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                    font.family: Theme.fontUi; font.pixelSize: Theme.size.title; font.weight: Font.DemiBold
+                    font.family: Theme.fontUi; font.pixelSize: Theme.size.panelTitle; font.weight: Font.Medium
                     clip: true
                     onEditingFinished: if (text.trim() && text.trim() !== current) { win.saveNow(); Notes.rename(win.current, text.trim()); }
                     Keys.onEscapePressed: { text = current; editor.forceActiveFocus(); }
@@ -520,17 +470,44 @@ FloatingWindow {
                         current: win.reading ? "read" : "write"
                         onPicked: id => Notes.cfg.preview = id === "read"
                     }
-                    IconButton { icon: "keep"; tone: Notes.isPinned(win.current) ? Theme.accent : Theme.textSecondary; onActivated: Notes.togglePin(win.current) }
-                    IconButton { icon: "send_to_mobile"; visible: Link.connected; onActivated: Link.sendFiles([Notes.pathOf(win.current)]) }
-                    IconButton { icon: "content_copy"; onActivated: { Quickshell.execDetached(["wl-copy", editor.text]); copied.restart(); } }
-                    IconButton { icon: win.exporting ? "hourglass_top" : "picture_as_pdf"; enabled: !win.exporting; onActivated: win.exportPdf() }
-                    IconButton {
-                        id: del
-                        property bool armed: false
-                        icon: armed ? "delete_forever" : "delete"
-                        tone: armed ? Theme.error : Theme.textSecondary
-                        onActivated: { if (armed) { armed = false; const f = win.current; win.current = ""; Notes.trash(f); } else { armed = true; disarm.restart(); } }
-                        Timer { id: disarm; interval: 2500; onTriggered: del.armed = false }
+                    IconButton { icon: Notes.isPinned(win.current) ? "keep_off" : "keep"; Accessible.name: Notes.isPinned(win.current) ? "Unpin" : "Pin to the top"; onActivated: Notes.togglePin(win.current) }
+                    IconButton { id: more; icon: "more_horiz"; Accessible.name: "More"; onActivated: moreMenu.shown ? moreMenu.close() : moreMenu.open() }
+                    LumenPopup {
+                        id: moreMenu
+                        readonly property var items: [
+                            { icon: "content_copy", label: "Copy as text", run: () => { Quickshell.execDetached(["wl-copy", "--", editor.text]); copied.restart(); } },
+                            { icon: "picture_as_pdf", label: win.exporting ? "Saving the PDF…" : "Save as PDF", off: !!win.exporting, run: () => win.exportPdf() },
+                            { icon: "send_to_mobile", label: "Send to phone", hide: !Link.connected, run: () => Link.sendFiles([Notes.pathOf(win.current)]) },
+                            { icon: "delete", label: "Delete", run: () => { const f = win.current; win.saveNow(); win.current = ""; Notes.trash(f); } }     // (Recently deleted has it)
+                        ].filter(x => !x.hide)
+                        anchor.item: more
+                        anchor.rect.x: more.width - contentWidth - margin
+                        anchor.rect.y: more.height + 6 - margin
+                        contentWidth: 200
+                        contentHeight: items.length * 36 + Theme.space.s1 * 2
+                        Column {
+                            anchors { fill: parent; margins: Theme.space.s1 }
+                            Repeater {
+                                model: moreMenu.items
+                                HoverTarget {
+                                    id: mi
+                                    required property var modelData
+                                    width: parent.width; height: 36; radius: Theme.radius.sm
+                                    enabled: !modelData.off; opacity: enabled ? 1 : 0.5
+                                    activeFocusOnTab: true; highlighted: activeFocus
+                                    Accessible.role: Accessible.MenuItem; Accessible.name: modelData.label
+                                    function go() { moreMenu.close(); modelData.run(); }
+                                    onClicked: go()
+                                    Keys.onReturnPressed: go()
+                                    Row {
+                                        anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
+                                        spacing: Theme.space.s3
+                                        LIcon { icon: mi.modelData.icon; size: 18; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                        LText { text: mi.modelData.label; anchors.verticalCenter: parent.verticalCenter }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -539,7 +516,7 @@ FloatingWindow {
             Row {
                 id: fmt
                 visible: !!win.current && !win.reading
-                anchors { top: bar.bottom; topMargin: Theme.space.s2; left: parent.left; leftMargin: Theme.space.s5 }
+                anchors { top: bar.bottom; topMargin: Theme.space.s2; left: parent.left; leftMargin: Theme.space.s8 - 6 }
                 spacing: 2
                 component Fmt: HoverTarget {
                     property string icon
@@ -594,15 +571,15 @@ FloatingWindow {
                 QQC.TextArea {
                     id: editor
                     // A comfortable measure on wide windows
-                    readonly property real measure: Math.min(760, writeView.availableWidth - Theme.space.s6 * 2)
+                    readonly property real measure: Math.min(760, writeView.availableWidth - Theme.space.s8 * 2)
                     // Lined up with the title; the line length stays comfortable on wide windows
-                    leftPadding: Theme.space.s6
-                    rightPadding: Math.max(Theme.space.s6, writeView.availableWidth - measure - Theme.space.s6)
+                    leftPadding: Theme.space.s8
+                    rightPadding: Math.max(Theme.space.s8, writeView.availableWidth - measure - Theme.space.s8)
                     topPadding: Theme.space.s2
                     bottomPadding: Theme.space.s8
                     wrapMode: TextEdit.Wrap
                     color: Theme.text
-                    placeholderText: "Start writing…  Markdown works: # heading, - list, - [ ] to-do, **bold**"
+                    placeholderText: "Start writing"
                     placeholderTextColor: Theme.textMuted
                     selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                     selectByMouse: true
@@ -632,8 +609,8 @@ FloatingWindow {
                 anchors { top: banner.visible ? banner.bottom : bar.bottom; topMargin: Theme.space.s4; bottom: status.top; left: parent.left; right: parent.right }
                 contentWidth: availableWidth
                 QQC.Label {
-                    readonly property real measure: Math.min(760, readView.availableWidth - Theme.space.s6 * 2)
-                    x: Theme.space.s6
+                    readonly property real measure: Math.min(760, readView.availableWidth - Theme.space.s8 * 2)
+                    x: Theme.space.s8
                     width: measure
                     bottomPadding: Theme.space.s8
                     textFormat: Text.MarkdownText
@@ -659,7 +636,7 @@ FloatingWindow {
             Item {
                 id: status
                 visible: !!win.current
-                anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: Theme.space.s6; rightMargin: Theme.space.s5 }
+                anchors { bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: Theme.space.s8; rightMargin: Theme.space.s5 }
                 height: 34
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
@@ -667,7 +644,7 @@ FloatingWindow {
                     LText { role: "caption"; color: Theme.textMuted; text: win.stats.words + (win.stats.words === 1 ? " word" : " words") }
                     LText { visible: win.stats.open + win.stats.done > 0; role: "caption"; color: Theme.textMuted
                             text: win.stats.done + " of " + (win.stats.open + win.stats.done) + " done" }
-                    LText { visible: copied.running; role: "caption"; color: Theme.accent; text: "Copied" }
+                    LText { visible: copied.running; role: "caption"; color: Theme.textSecondary; text: "Copied" }
                     Timer { id: copied; interval: 1600 }
                 }
                 Row {
@@ -675,7 +652,7 @@ FloatingWindow {
                     spacing: Theme.space.s2
                     LText {
                         visible: justNow.running
-                        role: "caption"; color: Theme.accent; text: "Updated from another device"
+                        role: "caption"; color: Theme.textSecondary; text: "Updated from another device"
                         Timer { id: justNow; interval: 6000 }
                         Connections { target: win; function onUpdatedElsewhereAtChanged() { justNow.restart(); } }
                     }
@@ -686,7 +663,7 @@ FloatingWindow {
                         spacing: 4
                         LIcon { icon: Notes.phoneConnected ? "mobile_friendly" : "phonelink"; size: 14; color: Notes.phoneConnected ? Theme.success : Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                         LText { role: "caption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
-                                text: Notes.phoneConnected ? "Syncing with " + (Notes.phones.find(p => p.connected)?.name ?? "phone") : Notes.phones.length ? "Phone away · syncs when it's back" : "Sync on · no phone yet" }
+                                text: Notes.phoneConnected ? "Syncing with " + (Notes.phones.find(p => p.connected)?.name ?? "phone") : Notes.phones.length ? "Phone away" : "No phone yet" }
                     }
                 }
             }

@@ -73,7 +73,9 @@ def describe(path):
             break
     stem = os.path.basename(path)[:-3]
     rest = [l for l in body if not re.match(r"^#{1,6}\s+" + re.escape(title) + r"$", l)] if title else body
-    preview = " ".join(re.sub(r"^([-*] \[[ xX]\]|[#>*\-+]|\d+\.)\s*", "", l) for l in rest)
+    # (lines of nothing but #tags say nothing here)
+    plain = [re.sub(r"^([-*+] \[[ xX]\]\s|#{1,6}\s|[>*\-+]\s|\d+\.\s)\s*", "", l.strip()) for l in rest if not re.fullmatch(r"\s*(#[\w-]+\s*)+", l)]
+    preview = re.sub(r"\[\[([^\]]+)\]\]|!?\[([^\]]*)\]\([^)]*\)", lambda m: m[1] or m[2] or "", " ".join(plain))
     preview = re.sub(r"[*_`~]{1,3}", "", preview)
     tasks = len(re.findall(r"^\s*[-*] \[ \]", text, re.M))
     # #tags in the text (not headings, not inside code or links)
