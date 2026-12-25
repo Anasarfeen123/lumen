@@ -131,6 +131,7 @@ GlassSurface {
         currentIndex: 0
         highlightMoveDuration: 0
         boundsBehavior: Flickable.StopAtBounds
+        Glide { parent: list.contentItem; target: list.currentItem?.row ?? null; color: Theme.surfaceHover; duration: Theme.motion.micro * 1.3 }
         delegate: Column {
             id: cell
             required property var modelData
@@ -148,7 +149,9 @@ GlassSurface {
                 color: Theme.textMuted
                 text: cell.group
             }
+            readonly property Item row: row
             ResultRow {
+                id: row
                 modelData: cell.modelData
                 index: cell.index
                 width: parent.width
@@ -227,33 +230,8 @@ GlassSurface {
         radius: Theme.radius.md
         color: "transparent"
 
-        // Frosted glass: the results behind it, blurred, under a tint — a
-        // compositor blur can't reach a piece of one surface, so it's drawn here
         RectangularShadow { anchors.fill: parent; radius: parent.radius; blur: 24; spread: 0; offset.y: 6; color: Theme.withAlpha(Theme.scrim, 0.35) }
-        ShaderEffectSource {
-            id: behind
-            anchors.fill: parent
-            sourceItem: list
-            sourceRect: Qt.rect(menu.x - list.x, menu.y - list.y, menu.width, menu.height)
-            live: root.menuOpen
-            visible: false
-        }
-        Item {
-            id: menuMask
-            anchors.fill: parent
-            layer.enabled: true
-            visible: false
-            Rectangle { anchors.fill: parent; radius: menu.radius }
-        }
-        // a near-solid base, so the rows behind show only blurred, never crisp
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.withAlpha(Theme.surface, 0.94) }
-        MultiEffect {
-            anchors.fill: parent
-            source: behind
-            blurEnabled: true; blur: 1.0; blurMax: 48
-            saturation: 0.15
-            maskEnabled: true; maskSource: menuMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1
-        }
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.surface }
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

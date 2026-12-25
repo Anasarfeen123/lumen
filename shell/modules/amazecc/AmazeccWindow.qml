@@ -71,6 +71,7 @@ FloatingWindow {
             color: Theme.withAlpha(Theme.surface, 0.55)
             Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.border }
 
+            Glide { id: pill }
             Column {
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s4; topMargin: Theme.space.s6 }
                 spacing: 2
@@ -90,7 +91,7 @@ FloatingWindow {
                     delegate: NavRow {
                         required property var modelData
                         width: parent.width
-                        icon: modelData.icon; label: modelData.label; on: win.section.id === modelData.id
+                        icon: modelData.icon; label: modelData.label; on: win.section.id === modelData.id; glide: pill
                         onActivated: if (!on) win.page = modelData.pages[0].id
                     }
                 }

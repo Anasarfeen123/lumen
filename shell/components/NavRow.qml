@@ -8,10 +8,13 @@ HoverTarget {
     property string icon: ""
     property string label: ""
     property bool on: false
+    property var glide: null           // the list's sliding highlight, if it has one
     signal activated()
+    onOnChanged: if (on && glide) glide.target = root
+    onGlideChanged: if (on && glide) glide.target = root
     height: 38
     radius: Theme.radius.sm
-    highlighted: on || activeFocus
+    highlighted: (on && !glide) || activeFocus
     hoverColor: Theme.withAlpha(Theme.text, 0.12)      // shows on glass in Light too
     activeFocusOnTab: true
     Accessible.role: Accessible.Button

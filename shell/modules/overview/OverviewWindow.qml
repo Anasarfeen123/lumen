@@ -140,7 +140,7 @@ PanelWindow {
                 else if (Overview.mode !== Overview.entry) Overview.mode = Overview.entry;
                 else Overview.hide();
             } else if (win.gridMode && (k === Qt.Key_Left || k === Qt.Key_Right)) {
-                grid.move(k === Qt.Key_Left ? -1 : 1);
+                grid.step(k === Qt.Key_Left ? -1 : 1);
             } else if (Overview.mode === "emoji" && !(event.modifiers & Qt.ControlModifier) && (k === Qt.Key_Left || k === Qt.Key_Right)) {
                 results.move(k === Qt.Key_Left ? -1 : 1);              // the emoji grid: across
             } else if (Overview.mode === "emoji" && (k === Qt.Key_Down || k === Qt.Key_Up)) {

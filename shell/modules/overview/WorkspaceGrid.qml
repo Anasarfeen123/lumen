@@ -36,7 +36,14 @@ Row {
     // few workspaces: larger previews you can actually read; many: they share the width
     readonly property real tileWidth: Math.min(ids.length <= 3 ? 440 : ids.length <= 5 ? 340 : 300, (maxWidth - spacing * (ids.length - 1)) / Math.max(1, ids.length))
 
-    function move(d) {
+    // Opening: the previews rise into place one after another. A workspace that fills up or empties
+    // while it's open makes room rather than jumping.
+    property real unfold: 1
+    onVisibleChanged: if (visible && !Theme.reducedMotion) unroll.restart()
+    NumberAnimation { id: unroll; target: root; property: "unfold"; from: 0; to: 1; duration: Math.round(Theme.motion.large * 1.4); easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveSpring }
+    move: Transition { enabled: !Theme.reducedMotion && root.unfold === 1; NumberAnimation { property: "x"; duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+
+    function step(d) {
         if (selectedIndex < 0) selectedIndex = ids.indexOf(activeId);
         selectedIndex = Math.max(0, Math.min(ids.length - 1, selectedIndex + d));
     }
@@ -57,6 +64,7 @@ Row {
         delegate: WorkspaceTile {
             required property int modelData
             required property int index
+            transform: Translate { y: (1 - root.unfold) * (14 + index * 14) }
             wsId: modelData
             monitor: root.monitor
             tileWidth: root.tileWidth

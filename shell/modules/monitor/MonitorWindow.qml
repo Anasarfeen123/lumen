@@ -64,6 +64,7 @@ FloatingWindow {
             anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
             color: Theme.withAlpha(Theme.surface, 0.55)
             Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.border }
+            Glide { id: pill }
             Column {
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s3; topMargin: Theme.space.s5 }
                 spacing: 2
@@ -73,7 +74,7 @@ FloatingWindow {
                     delegate: NavRow {
                         required property var modelData
                         width: parent.width
-                        icon: modelData.icon; label: modelData.label; on: win.tab === modelData.id
+                        icon: modelData.icon; label: modelData.label; on: win.tab === modelData.id; glide: pill
                         onActivated: win.tab = modelData.id
                     }
                 }
@@ -124,9 +125,18 @@ FloatingWindow {
         }
 
         // ── the view ──
+        PageTransition {
+            id: turn
+            readonly property int at: win.tabs.findIndex(t => t.id === win.tab)
+            property int was: 0
+            key: win.tab
+            onAtChanged: { direction = at < was ? -1 : 1; was = at; }
+        }
         Loader {
+            opacity: turn.reveal
+            transform: Translate { y: turn.offset }
             anchors { top: header.bottom; topMargin: Theme.space.s3; bottom: footer.top; left: rail.right; right: parent.right }
-            sourceComponent: ({ processes: processesC, performance: performanceC, history: historyC, startup: startupC, services: servicesC })[win.tab]
+            sourceComponent: ({ processes: processesC, performance: performanceC, history: historyC, startup: startupC, services: servicesC })[turn.presentedKey]
         }
         Component { id: processesC; ProcessesView { query: search.text } }
         Component { id: performanceC; PerformanceView { pick: win.resource || "cpu" } }

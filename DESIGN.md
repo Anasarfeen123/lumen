@@ -289,6 +289,11 @@ overshoot    0.34, 1.36, 0.64, 1.00   Hyprland-only approximation of the spring 
 - A window stays mapped until `MotionSurface.retained` becomes false. Reversals
   continue from the current values. Native xdg-popup dismissal ends its grab
   immediately; explicit close retains the popup through its last frame.
+- The highlight behind a selected row slides to the next one (`shell/components/Glide.qml`): the side
+  lists of Settings, Tools, Monitor and AmazeCC, and search results (quicker there, about 150 ms, so
+  it keeps up with held arrow keys). Scrolling and filtering move it at once.
+- Workspace previews rise one after another when search opens, and slide aside when one is added.
+- Tools and Monitor pages use the same transition as the sidebar's, below.
 - Sidebar page changes use `shell/components/PageTransition.qml`: fade out (60 ms), swap at zero
   opacity, fade in (140 ms), settling over 12 px (240 ms). A new selection retargets
   the current transition; text from two pages must never overlap.

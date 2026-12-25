@@ -47,6 +47,7 @@ PanelWindow {
             width: win.width < 720 ? 60 : 196
             height: parent.height
             Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.border }
+            Glide { id: pill }
             Column {
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space.s3; topMargin: Theme.space.s5 }
                 spacing: 2
@@ -56,6 +57,7 @@ PanelWindow {
                     NavRow {
                         required property var modelData
                         width: parent.width
+                        glide: pill
                         icon: modelData.icon
                         label: rail.width > 60 ? modelData.name + (modelData.id === "operations" && FileOperations.remaining ? " · " + FileOperations.remaining : "") : ""
                         Accessible.name: modelData.name
@@ -68,11 +70,21 @@ PanelWindow {
         LText { id: heading; anchors { left: rail.right; right: closeButton.left; top: parent.top; leftMargin: Theme.space.s5; topMargin: Theme.space.s5 }
                 role: "title"; text: DesktopTools.currentPage.name; elide: Text.ElideRight }
         IconButton { id: closeButton; anchors { right: parent.right; rightMargin: Theme.space.s4; verticalCenter: heading.verticalCenter } icon: "close"; Accessible.name: "Close tools"; onActivated: DesktopTools.hide() }
+        PageTransition {
+            id: turn
+            readonly property int at: DesktopTools.pages.findIndex(p => p.id === DesktopTools.page)
+            property int was: 0
+            key: DesktopTools.page
+            active: win.showing
+            onAtChanged: { direction = at < was ? -1 : 1; was = at; }
+        }
         Loader {
             id: pageLoader
+            opacity: turn.reveal
+            transform: Translate { y: turn.offset }
             anchors { left: heading.left; right: parent.right; rightMargin: Theme.space.s5; top: heading.bottom; topMargin: Theme.space.s4; bottom: feedback.top; bottomMargin: Theme.space.s3 }
             active: win.visible
-            source: ({ screenshots: "ScreenshotPage.qml", folders: "FoldersPage.qml", operations: "OperationsPage.qml", storage: "StoragePage.qml", colours: "ColoursPage.qml", meeting: "MeetingPage.qml", usage: "UsagePage.qml" })[DesktopTools.page] ?? "ScreenshotPage.qml"
+            source: ({ screenshots: "ScreenshotPage.qml", folders: "FoldersPage.qml", operations: "OperationsPage.qml", storage: "StoragePage.qml", colours: "ColoursPage.qml", meeting: "MeetingPage.qml", usage: "UsagePage.qml" })[turn.presentedKey] ?? "ScreenshotPage.qml"
         }
         LText {
             id: feedback

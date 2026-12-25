@@ -1,5 +1,5 @@
 // One result: icon · title / subtitle · badge. The selected row gets the
-// hover surface; an armed destructive action turns its subtitle red.
+// list's sliding highlight; an armed destructive action turns its subtitle red.
 import QtQuick
 import Quickshell.Widgets
 import qs.theme
@@ -24,7 +24,7 @@ Item {
         anchors.fill: parent
         radius: Theme.radius.sm
         color: Theme.surfaceHover
-        opacity: root.selected ? 1 : mouse.containsMouse ? 0.5 : 0
+        opacity: root.selected ? 0 : mouse.containsMouse ? 0.5 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
     }
 

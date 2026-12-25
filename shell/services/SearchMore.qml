@@ -37,6 +37,14 @@ Singleton {
         if (!recentProc.running) recentProc.running = true;
         if (hasTmux && !tmuxProc.running) tmuxProc.running = true;
     }
+    // "ports" and "containers" (scripts/dev-list.py)
+    property var ports: []              // [{ port, pid, name, dir, open }]
+    property var containers: []         // [{ id, name, image, running, status, tool }]
+    function refreshPorts() { if (!portProc.running) portProc.running = true; }
+    function refreshContainers() { if (!boxProc.running) boxProc.running = true; }
+    function parsed(text) { try { return JSON.parse(text); } catch (e) { return []; } }
+    Process { id: portProc; command: [Theme.lumenRoot + "/scripts/dev-list.py", "ports"]; stdout: StdioCollector { onStreamFinished: root.ports = root.parsed(text) } }
+    Process { id: boxProc; command: [Theme.lumenRoot + "/scripts/dev-list.py", "containers"]; stdout: StdioCollector { onStreamFinished: root.containers = root.parsed(text) } }
     function refreshProcs() { if (!psProc.running) psProc.running = true; }
 
     Process {

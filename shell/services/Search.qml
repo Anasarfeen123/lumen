@@ -141,17 +141,57 @@ Singleton {
     readonly property var settingsActions: SettingsState.pages.map(pg => ({
         title: settingsTitle(pg), label: pg.label, setting: true, glyph: pg.icon, keys: "settings preferences " + pg.label + " " + pg.keys, fn: () => SettingsState.launch(pg.id) }))
 
-    // ~/Projects folders for "open project …"
+    // Project folders, the one you worked in last first
     property var projects: []
     Process {
         id: projectScan
-        command: ["sh", "-c", 'for d in "$HOME"/Projects/*/ "$HOME"/projects/*/ "$HOME"/src/*/ "$HOME"/code/*/; do [ -d "$d" ] && printf "%s\n" "${d%/}"; done 2>/dev/null']
+        command: ["sh", "-c", 'for d in "$HOME"/Projects/*/ "$HOME"/projects/*/ "$HOME"/src/*/ "$HOME"/code/*/; do [ -d "$d" ] || continue; t=$(stat -c %Y "$d.git/index" 2>/dev/null || stat -c %Y "$d"); printf "%s %s\n" "$t" "${d%/}"; done 2>/dev/null | sort -rn | cut -d" " -f2-']
         stdout: StdioCollector { onStreamFinished: root.projects = text.split("\n").filter(Boolean) }
     }
     function openProject(dir) {
         // Editor (first one installed) + a terminal in the folder
         Quickshell.execDetached(["sh", "-c", 'cd "$1" && exec "$2" "code ." "codium ." "zed ." "kate ."', "sh", dir, Theme.lumenRoot + "/bin/lumen-launch"]);
         Quickshell.execDetached(["kitty", "--directory", dir]);
+    }
+    readonly property string termRun: Theme.lumenRoot + "/scripts/term-run.sh"
+    function boxDo(c, what) {
+        if (what === "logs") Quickshell.execDetached(["kitty", root.termRun, c.tool, "logs", "--tail", "200", "-f", c.id]);
+        else if (what === "shell") Quickshell.execDetached(["kitty", root.termRun, c.tool, "exec", "-it", c.id, "sh"]);
+        else Quickshell.execDetached(["sh", "-c", 'if e=$("$1" "$2" "$3" 2>&1 >/dev/null); then notify-send -a Lumen "$4" "$5"; else notify-send -a Lumen "$4 did not $2" "$e"; fi',
+                                      "sh", c.tool, what, c.id, c.name, ({ start: "Started", stop: "Stopped", restart: "Restarted" })[what]]);
+    }
+    readonly property var projectTools: [
+        { id: "nvim", also: "neovim", label: "Neovim", icon: "edit_note", argv: d => ["kitty", "--directory", d, root.termRun, "nvim", "."] },
+        { id: "claude", also: "", label: "Claude", icon: "smart_toy", argv: d => ["kitty", "--directory", d, root.termRun, "claude"] },
+        { id: "codex", also: "", label: "Codex", icon: "code_blocks", argv: d => ["kitty", "--directory", d, root.termRun, "codex"] },
+        { id: "zed", also: "", label: "Zed", icon: "code", argv: d => ["sh", "-c", 'cd "$1" && exec "$2" "zed ." "zeditor ."', "sh", d, Theme.lumenRoot + "/bin/lumen-launch"] },
+        { id: "terminal", also: "term", label: "a terminal", icon: "terminal", argv: d => ["kitty", "--directory", d] }
+    ]
+    function projectHits(want, least, most) {
+        return root.projects.map((d, i) => ({ d, i, s: want ? Fuzzy.score(want, d.split("/").pop()) : 1 }))
+            .filter(x => x.s >= least).sort((a, b) => b.s - a.s || a.i - b.i).slice(0, most).map(x => x.d);
+    }
+    function projectRow(dir, tool) {
+        const name = dir.split("/").pop(), where = dir.replace(Quickshell.env("HOME"), "~");
+        return { kind: "project", group: "Projects", path: dir, title: tool ? name + " in " + tool.label : name, subtitle: where, glyph: tool ? tool.icon : "folder_code",
+                 badge: "Open", run: () => tool ? Quickshell.execDetached(tool.argv(dir)) : root.openProject(dir) };
+    }
+
+    // "ports", "port 3000", "kill 3000" → { want, end }
+    function portQuery(q) {
+        let m = /^(?:ports?|localhost)(?:[\s:]+(\S*))?$/i.exec(q);
+        if (m) return { want: (m[1] ?? "").toLowerCase(), end: false };
+        m = /^(?:kill|end|stop|free)\s+(?:port\s*)?:?(\d{2,5})$/i.exec(q);
+        return m ? { want: m[1], end: true } : null;
+    }
+    readonly property var boxQuery: /^(?:podman|docker|containers?)(?:\s+(.*))?$/i
+
+    // The names in ~/.ssh/config, for "ssh …" (names only; nothing else is read from it)
+    property var sshHosts: []
+    Process {
+        id: sshScan
+        command: ["sh", "-c", 'awk \'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i !~ /[*?!]/ && $i !~ /^-/) print $i }\' "$HOME/.ssh/config" 2>/dev/null']
+        stdout: StdioCollector { onStreamFinished: root.sshHosts = [...new Set(text.split("\n").filter(Boolean))] }
     }
 
     // Keep the calculator fed as the query changes
@@ -161,6 +201,8 @@ Singleton {
             if (Overview.mode !== "search") return;
             Calc.evaluate(Overview.query.trim());
             if (/^(kill|end|top)\b/i.test(Overview.query.trim())) SearchMore.refreshProcs();
+            if (root.portQuery(Overview.query.trim())) SearchMore.refreshPorts();
+            if (root.boxQuery.test(Overview.query.trim())) SearchMore.refreshContainers();
             const fq = /^f\s+(.+)$/i.exec(Overview.query.trim());
             if (fq) SearchMore.find(fq[1].trim());
             const tr = root.translateQuery(Overview.query);
@@ -177,6 +219,7 @@ Singleton {
         function onOpenChanged() {
             if (!Overview.open) return;
             projectScan.running = true;
+            sshScan.running = true;
             Layouts.refresh();
             Games.refresh();
             Notes.refresh();                // "n …" searches today's notes
@@ -286,6 +329,26 @@ Singleton {
             a.push({ label: "Pin", icon: "keep", run: () => Clipboard.pin(r.entry) });
             a.push({ label: "Delete", icon: "delete", run: () => Clipboard.remove(r.id) });
             break;
+        case "project":
+            a.push({ label: "Editor and terminal", icon: "folder_code", run: () => root.openProject(r.path) });
+            for (const t of projectTools) a.push({ label: "Open in " + t.label, icon: t.icon, run: () => Quickshell.execDetached(t.argv(r.path)) });
+            a.push({ label: "Show the folder", icon: "folder_open", run: () => Quickshell.execDetached(["xdg-open", r.path]) });
+            a.push({ label: "Copy the path", icon: "content_copy", run: copy(r.path) });
+            break;
+        case "port":
+            a.push({ label: "Open in the browser", icon: "open_in_new", run: () => Quickshell.execDetached(["xdg-open", "http://localhost:" + r.port]) });
+            a.push({ label: "Copy the address", icon: "content_copy", run: copy("http://localhost:" + r.port) });
+            if (r.path && r.path !== "/") a.push({ label: "Terminal in its folder", icon: "terminal", run: () => Quickshell.execDetached(["kitty", "--directory", r.path]) });
+            // ending it: "kill <port>", which asks twice
+            break;
+        case "container":
+            a.push({ label: "Logs", icon: "subject", run: () => root.boxDo(r.box, "logs") });
+            if (r.box.running) {
+                a.push({ label: "Shell", icon: "terminal", run: () => root.boxDo(r.box, "shell") });
+                a.push({ label: "Restart", icon: "restart_alt", run: () => root.boxDo(r.box, "restart") });
+                a.push({ label: "Stop", icon: "stop", run: () => root.boxDo(r.box, "stop") });
+            } else a.push({ label: "Start", icon: "play_arrow", run: () => root.boxDo(r.box, "start") });
+            break;
         case "file":
             a.push({ label: "Open", icon: "open_in_new", run: () => r.run() });
             a.push({ label: "Show in its folder", icon: "folder_open", run: () => Quickshell.execDetached([Theme.lumenRoot + "/scripts/doctor.sh", "reveal", r.path]) });
@@ -348,15 +411,36 @@ Singleton {
                 const v = Math.max(1, Math.min(100, +m[1]));
                 out.push({ kind: "command", group: "Commands", title: "Set brightness to " + v + "%", glyph: "brightness_6", badge: "Set", run: () => Brightness.set(v / 100) });
             }
-            if ((m = /^(?:open\s+)?(?:project|proj)\s*(.*)$/i.exec(q))) {
-                const want = m[1].trim();
-                const hits = root.projects.map(d => ({ d, name: d.split("/").pop() }))
-                    .map(x => ({ x, s: want ? Fuzzy.score(want, x.name) : 1 }))
-                    .filter(y => y.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
-                for (const h of hits)
-                    out.push({ kind: "project", group: "Projects", title: h.x.name, subtitle: h.x.d.replace(Quickshell.env("HOME"), "~") + " · editor + terminal",
-                               glyph: "folder_code", badge: "Open", run: () => root.openProject(h.x.d) });
-                if (!hits.length) out.push({ kind: "project", group: "Projects", title: "No project matches “" + want + "”", subtitle: "Projects are folders in ~/Projects", glyph: "folder_off", badge: "", run: () => {} });
+            if ((m = /^(?:open\s+)?(?:projects?|proj)(?:\s+(.*))?$/i.exec(q))) {
+                const want = (m[1] ?? "").trim(), hits = projectHits(want, 1, 6);
+                out.push(...hits.map(d => projectRow(d, null)));
+                if (!hits.length) out.push({ kind: "none", group: "Projects", title: "No project matches “" + want + "”", subtitle: "Projects are folders in ~/Projects", glyph: "folder_off", badge: "", run: () => {} });
+            }
+            // "claude lumen", "nvim lumen": that program, in that project
+            if ((m = /^(claude|codex|nvim|neovim|zed|term|terminal)\s+(?:in\s+)?(\S.*)$/i.exec(q))) {
+                const want = m[2].trim(), word = m[1].toLowerCase();
+                const tool = projectTools.find(t => t.id === word || t.also === word);
+                out.push(...projectHits(want, 400, 5).map(d => projectRow(d, tool)));
+            }
+            const pq = portQuery(q);
+            if (pq) {
+                const rows = SearchMore.ports.filter(p => pq.end ? String(p.port) === pq.want : String(p.port).startsWith(pq.want) || p.name.toLowerCase().includes(pq.want)).slice(0, 8);
+                const where = p => (p.dir && p.dir !== "/" && p.dir !== Quickshell.env("HOME") ? p.dir.split("/").pop() + " · " : "") + (p.open ? "Others on your network can reach it" : "This computer only");
+                out.push(...rows.map(p => ({ kind: "port", group: "Ports", title: (pq.end ? "End " : "") + p.name + " on " + p.port, subtitle: where(p), glyph: "lan",
+                    badge: pq.end ? "End" : "Open", destructive: pq.end, port: p.port, pid: p.pid, path: p.dir,
+                    run: () => Quickshell.execDetached(pq.end ? ["kill", "-TERM", String(p.pid)] : ["xdg-open", "http://localhost:" + p.port]) })));
+                if (!rows.length) out.push({ kind: "none", group: "Ports", title: pq.want ? "Nothing of yours is listening on " + pq.want : "Nothing of yours is listening", subtitle: "", glyph: "lan", badge: "", run: () => {} });
+            }
+            if ((m = boxQuery.exec(q))) {
+                const want = (m[1] ?? "").trim().toLowerCase();
+                const rows = SearchMore.containers.filter(c => (c.name + " " + c.image).toLowerCase().includes(want)).slice(0, 8);
+                out.push(...rows.map(c => ({ kind: "container", group: "Containers", title: c.name, subtitle: c.image + " · " + c.status, glyph: "deployed_code",
+                    badge: c.running ? "Logs" : "Start", box: c, run: () => root.boxDo(c, c.running ? "logs" : "start") })));
+            }
+            if ((m = /^ssh(?:\s+(\S*))?$/i.exec(q))) {
+                const want = (m[1] ?? "").toLowerCase();
+                out.push(...sshHosts.filter(h => h.toLowerCase().includes(want)).slice(0, 8).map(h => ({ kind: "command", group: "SSH", title: h, subtitle: "", glyph: "dns", badge: "Connect",
+                    run: () => Quickshell.execDetached(["kitty", root.termRun, "ssh", "--", h]) })));
             }
             if ((m = /^(?:kill|quit|close|force quit)\s+(.+)$/i.exec(q))) {
                 const want = m[1].trim(), force = /^force/i.test(q) || /^kill/i.test(q);
@@ -368,7 +452,7 @@ Singleton {
                                icon: e ? Apps.iconFor(e) : "", glyph: force ? "dangerous" : "close", badge: force ? "Kill" : "Close",
                                destructive: force, run: () => force ? Hypr.killWindow(addr) : Hypr.closeWindow(addr) });
                 }
-                if (/^kill\s/i.test(q) && /^[\w.+-]{2,}$/.test(want))
+                if (/^kill\s/i.test(q) && /^[\w.+-]{2,}$/.test(want) && !portQuery(q))
                     out.push({ kind: "command", group: "Commands", title: "End every “" + want + "” process", subtitle: "pkill -x " + want + " · press Enter twice",
                                glyph: "dangerous", badge: "Kill", destructive: true, run: () => Quickshell.execDetached(["pkill", "-x", "-u", Quickshell.env("USER"), "--", want]) });
             }
@@ -644,6 +728,9 @@ Singleton {
             out.push(...hits.slice(0, 6).map(c => ({ kind: "command", group: "Shortcuts", title: c, subtitle: "Your shortcut", glyph: "bolt", badge: "Run",
                                                      shellCmd: c, saved: true, run: () => Quickshell.execDetached(["sh", "-c", c]) })));
         }
+        // a project by its name alone
+        if (text.length >= 3 && !out.some(r => r.kind === "project"))
+            out.push(...projectHits(text, 600, 2).map(d => projectRow(d, null)));
         // what you asked Halo to remember, and files you opened lately
         if (text.length >= 3) {
             const lw = text.toLowerCase();

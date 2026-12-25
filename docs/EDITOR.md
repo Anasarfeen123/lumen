@@ -50,6 +50,8 @@ have unsaved typing in the same file, autosave stops and says so rather than ove
 
 Your own changes go in `nvim/lua/local.lua` (git-ignored), read last.
 
+From search (Super): `claude <project>`, `codex <project>` or `nvim <project>` opens it there directly.
+
 ## kitty
 
 Lumen's `kitty/kitty.conf` adds to your `~/.config/kitty/kitty.conf`.

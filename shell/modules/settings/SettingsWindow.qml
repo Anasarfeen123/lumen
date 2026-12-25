@@ -115,6 +115,7 @@ FloatingWindow {
                     else if (y + item.height > contentY + height - pad) contentY = Math.min(contentHeight - height, y + item.height - height + pad);
                 }
 
+                Glide { id: pill }
                 Column {
                     id: navList
                     width: nav.width
@@ -133,6 +134,7 @@ FloatingWindow {
 
                             NavRow {
                                 width: navRow.width
+                                glide: pill
                                 icon: navRow.modelData.icon; label: navRow.modelData.label; on: navRow.on
                                 onActivated: SettingsState.openSection(navRow.modelData)
                             }
@@ -179,7 +181,8 @@ FloatingWindow {
             Loader {
                 id: pageLoader
                 anchors { top: head.bottom; topMargin: Theme.space.s3; bottom: parent.bottom; left: parent.left; right: parent.right }
-                property string shown: SettingsState.page
+                property string shown: ""       // not bound: it changes halfway through the fade
+                Component.onCompleted: shown = SettingsState.page
                 sourceComponent: ({
                     appearance: appearanceC, wallpaper: wallpaperC, bar: barC, display: displayC,
                     sound: soundC, faceid: faceC, power: powerC, keyboard: keyboardC,
