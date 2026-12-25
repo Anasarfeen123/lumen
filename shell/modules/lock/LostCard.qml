@@ -7,7 +7,7 @@ import qs.services
 
 FrostPane {
     id: root
-    implicitWidth: 420
+    implicitWidth: 400
     implicitHeight: col.implicitHeight + Theme.space.s5 * 2
 
     Column {

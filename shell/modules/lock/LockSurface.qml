@@ -2,8 +2,9 @@
 //
 //            Friday, 25 September
 //                  23:42                    (hero clock)
-//
-//     [ now playing ] [ battery ] [ calendar ] [ notifications ]
+//                26° Clear
+//          [ now playing            ]
+//          [ timer · class · waiting ]      only what's live, one column
 //
 //                   ( A )
 //                  Alex
@@ -42,7 +43,7 @@ Item {
     onLeavingChanged: if (leaving) leave.start()
     Component.onCompleted: enter.start()
 
-    SystemClock { id: clock; precision: SystemClock.Seconds }
+    SystemClock { id: clock; precision: SystemClock.Minutes }
 
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lumen/wallpaper"
@@ -95,17 +96,6 @@ Item {
         blurMax: 32
         brightness: -0.14
         opacity: 0
-    }
-
-    // Soft vignette so the clock and the auth area always read
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
-            GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.0) }
-            GradientStop { position: 0.7; color: Qt.rgba(0, 0, 0, 0.0) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.35) }
-        }
     }
 
     // ── Snapshot of the desktop (transitions only) ──────────────────────────
@@ -256,100 +246,58 @@ Item {
                     font.variableAxes: ({ "wght": 560, "ROND": 100 })
                 }
             }
-            // a line of what matters: the weather, the next class or event
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.space.s4
+                visible: Weather.ready
                 topPadding: Theme.space.s2
-                readonly property var cls: Amazecc.cfg?.enabled && Amazecc.cfg?.lockScreen && !classCard.visible ? (Amazecc.current ?? Amazecc.next) : null
-                Row {
-                    visible: Weather.ready
-                    spacing: 6
-                    LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 20; fill: 1; color: Theme.withAlpha(Theme.text, 0.9); anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: Math.round(Weather.now?.temp ?? 0) + "° " + Weather.describe(Weather.now?.code ?? 0); color: Theme.withAlpha(Theme.text, 0.85)
-                           font.family: Theme.fontUi; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Rectangle { visible: Weather.ready && !!parent.cls; width: 4; height: 4; radius: 2; color: Theme.withAlpha(Theme.text, 0.5); anchors.verticalCenter: parent.verticalCenter }
-                Row {
-                    visible: !!parent.cls
-                    spacing: 6
-                    LIcon { icon: "school"; size: 18; color: Theme.withAlpha(Theme.text, 0.9); anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: parent.parent.cls ? (Amazecc.isCurrent(parent.parent.cls) ? "Now · " : Amazecc.clockLabel(parent.parent.cls.start) + " · ") + parent.parent.cls.title : ""
-                           color: Theme.withAlpha(Theme.text, 0.85); font.family: Theme.fontUi; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
-                }
+                spacing: 6
+                LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 20; fill: 1; color: Theme.withAlpha(Theme.text, 0.9); anchors.verticalCenter: wx.verticalCenter }
+                Text { id: wx; text: Math.round(Weather.now?.temp ?? 0) + "° " + Weather.describe(Weather.now?.code ?? 0); color: Theme.withAlpha(Theme.text, 0.85)
+                       font.family: Theme.fontUi; font.pixelSize: 18 }
             }
         }
 
-        // Widgets
-        Row {
+        // What's live, in one column: only things that are happening
+        Column {
             id: widgets
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(root.height * 0.46)
-            spacing: Theme.space.s4
+            y: Math.round(root.height * 0.1) + hero.height + Theme.space.s6
+            spacing: Theme.space.s2
+            // a small screen with a lot going on: shrink before touching the password
+            transformOrigin: Item.Top
+            scale: Math.min(1, (who.restY - y - Theme.space.s4) / Math.max(1, implicitHeight))
+            readonly property bool lost: FindMy.lost.on ?? false
 
-            LostCard { frost: frost; visible: (FindMy.lost.on ?? false) || FindMy.ringing }
+            LostCard { frost: frost; visible: widgets.lost || FindMy.ringing }
             MediaCard { frost: frost; visible: Media.present && Persist.data.lockMedia; opacity: root.stagger(0); transform: Translate { y: (1 - root.stagger(0)) * 22 } }
-            BatteryCard { frost: frost; visible: Battery.available && Persist.data.lockBattery; opacity: root.stagger(1); transform: Translate { y: (1 - root.stagger(1)) * 22 } }
-            TimerCard { frost: frost; visible: Persist.data.lockTimer ?? true; opacity: root.stagger(2); transform: Translate { y: (1 - root.stagger(2)) * 22 } }
-            CalendarCard { frost: frost; today: clock.date; visible: Persist.data.lockCalendar && !(FindMy.lost.on ?? false); opacity: root.stagger(3); transform: Translate { y: (1 - root.stagger(3)) * 22 } }
-            NotificationsCard { frost: frost; visible: Notifications.count > 0 && Persist.data.lockNotifications && !(FindMy.lost.on ?? false); opacity: root.stagger(4); transform: Translate { y: (1 - root.stagger(4)) * 22 } }
-            ClassCard { id: classCard; frost: frost; visible: classCard.wanted && !(FindMy.lost.on ?? false); opacity: root.stagger(5); transform: Translate { y: (1 - root.stagger(5)) * 22 } }
-            GlanceCard { id: glance; frost: frost; visible: glance.wanted && !(FindMy.lost.on ?? false); opacity: root.stagger(6); transform: Translate { y: (1 - root.stagger(6)) * 22 } }
+            TimerCard { frost: frost; visible: Countdown.active && (Persist.data.lockTimer ?? true); opacity: root.stagger(1); transform: Translate { y: (1 - root.stagger(1)) * 22 } }
+            ClassCard { id: classCard; frost: frost; visible: classCard.wanted && !widgets.lost; opacity: root.stagger(2); transform: Translate { y: (1 - root.stagger(2)) * 22 } }
+            NotificationsCard { id: waiting; frost: frost; visible: waiting.wanted && !widgets.lost; opacity: root.stagger(3); transform: Translate { y: (1 - root.stagger(3)) * 22 } }
         }
 
         // Who + password
         Column {
+            id: who
+            readonly property real restY: Math.round(root.height * 0.72)
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(root.height * 0.72) + (1 - root.authIn) * 20
+            y: restY + (1 - root.authIn) * 20
             opacity: root.authIn
             spacing: Theme.space.s3
 
-            // Avatar: ~/.face if present, else the initial on an accent disc
+            // Avatar: ~/.face if present, else the initial. FaceRing around it says how unlocking is going
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 72; height: 72
 
-                // Glow behind the picture: stacked soft discs in the accent. It
-                // breathes slowly while waiting, flares on success, reddens on a
-                // wrong password.
-                Item {
-                    id: glow
-                    anchors.centerIn: parent
-                    width: 72; height: 72
-                    readonly property color tone: Lock.status === "failed" ? Theme.error
-                                                : Lock.status === "success" ? Theme.success : Theme.accent
-                    property real breath: 0
-                    SequentialAnimation on breath {
-                        running: root.visible && !Theme.reducedMotion
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 1; duration: 2600; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0; duration: 2600; easing.type: Easing.InOutSine }
-                    }
-                    scale: Lock.status === "success" ? 1.35 : 1 + glow.breath * 0.06
-                    Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-                    Repeater {
-                        model: 5
-                        delegate: Rectangle {
-                            required property int index
-                            anchors.centerIn: parent
-                            width: 72 + (5 - index) * 14
-                            height: width
-                            radius: width / 2
-                            color: Qt.rgba(glow.tone.r, glow.tone.g, glow.tone.b, (0.035 + index * 0.02 + glow.breath * 0.012) * Theme.glow)
-                            Behavior on color { ColorAnimation { duration: 300 } }
-                        }
-                    }
-                }
-
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
-                    color: Theme.withAlpha(Theme.accent, 0.85)
+                    color: Theme.withAlpha(Theme.text, 0.16)
                     visible: face.status !== Image.Ready
                     Text {
                         anchors.centerIn: parent
                         text: root.userName.charAt(0).toUpperCase()
-                        color: Theme.onAccent
+                        color: Theme.text
                         font.family: Theme.fontUi
                         font.pixelSize: 30
                         font.weight: Font.DemiBold
@@ -403,14 +351,13 @@ Item {
                     : Lock.faceStatus === "scanning" ? "Looking for you…"
                     : Lock.faceStatus === "matched" ? "Welcome back"
                     : Lock.message !== "" ? Lock.message
-                    : Lock.faceReady ? (Lock.autoFace ? "Look at the camera, or type your password"
-                                                      : "Press F2 for Face ID, or type your password") : ""
+                    : Lock.faceReady && !Lock.autoFace ? "F2 for Face ID" : ""
                 opacity: text !== "" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
             }
         }
 
-        // Top-right: connection + battery, phone-style
+        // Top-right: connection, phone and battery
         Row {
             anchors { top: parent.top; right: parent.right; margins: Theme.space.s6 }
             opacity: root.heroIn
@@ -418,10 +365,20 @@ Item {
             LIcon { icon: Network.icon; size: Theme.size.iconSmall; color: Theme.text }
             LIcon { visible: Bluetooth.hasConnection; icon: "bluetooth_connected"; size: Theme.size.iconSmall; color: Theme.text }
             Row {
+                readonly property var phone: Link.phone
+                visible: Persist.data.lockPhone && (phone?.reachable ?? false) && (phone?.battery ?? -1) >= 0
+                spacing: 2
+                LIcon { icon: "smartphone"; fill: 1; size: Theme.size.iconSmall; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                LText { role: "bodyStrong"; text: (parent.phone?.battery ?? 0) + "%"; anchors.verticalCenter: parent.verticalCenter }
+            }
+            Row {
                 visible: Battery.available
                 spacing: 2
                 LIcon { icon: Battery.icon; rotation: 90; fill: 1; size: Theme.size.iconSmall; color: Theme.text }
-                LText { role: "bodyStrong"; text: Math.round(Battery.percentage * 100) + "%"; anchors.verticalCenter: parent.verticalCenter }
+                LText {
+                    role: "bodyStrong"; anchors.verticalCenter: parent.verticalCenter
+                    text: Math.round(Battery.percentage * 100) + "%" + (!Battery.charging && !Battery.pluggedIn && Battery.timeToEmpty > 0 ? " · " + Battery.formatDuration(Battery.timeToEmpty) : "")
+                }
             }
         }
 

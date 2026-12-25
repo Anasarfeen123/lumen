@@ -43,22 +43,6 @@ Item {
         }
     }
 
-    // Soft breathing glow while scanning
-    Rectangle {
-        anchors.centerIn: parent
-        width: root.size - 10; height: width; radius: width / 2
-        color: "transparent"
-        border.width: 6
-        border.color: Theme.withAlpha(root.st === "matched" ? Theme.success : Theme.accent, 0.18)
-        visible: root.st === "scanning" || root.st === "matched"
-        SequentialAnimation on scale {
-            running: root.st === "scanning" && !Theme.reducedMotion
-            loops: Animation.Infinite
-            NumberAnimation { to: 1.06; duration: 700; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
-        }
-    }
-
     // Matched: a check badge on the ring
     Rectangle {
         visible: root.st === "matched"

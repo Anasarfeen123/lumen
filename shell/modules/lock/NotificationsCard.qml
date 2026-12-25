@@ -1,58 +1,41 @@
-// How many notifications are waiting, and from which apps. Never their
-// content — the lock screen is visible to anyone at the desk.
+// What's waiting: how many, and from which apps. Counts and app names only,
+// never a sender or a word of a message: anyone at the desk can see this.
 import QtQuick
 import qs.theme
 import qs.components
 import qs.services
 
-FrostPane {
+LockRow {
     id: root
-    implicitWidth: 176
-    implicitHeight: 176
+    readonly property int unread: Persist.data.lockMessages && WhatsApp.enabled ? Inbox.unreadTotal : 0
+    readonly property int waiting: Persist.data.lockNotifications ? Notifications.count : 0
+    readonly property bool wanted: waiting > 0 || unread > 0
 
     readonly property var apps: {
         Notifications.count;                       // re-evaluate on change
         const seen = [], out = [];
-        for (let i = 0; i < Notifications.model.count && out.length < 3; i++) {
+        for (let i = 0; i < Notifications.model.count; i++) {
             const e = Notifications.model.get(i);
-            // Messaging entries are "WhatsApp · <chat>": show the app only,
-            // never who the chat is with
+            // Messaging entries are "WhatsApp · <chat>": the app only, never the chat
             const name = (e.appName ?? "").split(" · ")[0];
-            if (!seen.includes(name)) { seen.push(name); out.push({ name, icon: e.chatKey ? "" : e.icon }); }
+            if (name && !seen.includes(name)) { seen.push(name); out.push({ name, icon: e.chatKey ? "" : (e.icon ?? "") }); }
         }
         return out;
     }
 
-    Column {
-        anchors { fill: parent; margins: Theme.space.s4 }
-        spacing: Theme.space.s1
+    icon: waiting > 0 ? "notifications" : "forum"
+    heading: waiting > 0 ? waiting + (waiting === 1 ? " notification" : " notifications")
+                         : unread + (unread === 1 ? " unread message" : " unread messages")
+    body: waiting === 0 ? "" : apps.slice(0, 3).map(a => a.name).join(", ") + (apps.length > 3 ? " and " + (apps.length - 3) + " more" : "")
 
-        Text {
-            text: Notifications.count
-            color: Theme.text
-            font.family: Theme.fontUi
-            font.pixelSize: 40
-            font.weight: Font.Light
-            font.features: ({ "tnum": 1 })
-        }
-        LText { role: "caption"; color: Theme.textSecondary; text: Notifications.count === 1 ? "notification" : "notifications" }
-
-        Item { width: 1; height: Theme.space.s2 }
-
-        Repeater {
-            model: root.apps
-            delegate: Row {
-                required property var modelData
-                spacing: Theme.space.s2
-                Image {
-                    width: 16; height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: modelData.icon || ""
-                    visible: status === Image.Ready
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                LText { role: "caption"; text: modelData.name; width: 120; elide: Text.ElideRight }
-            }
+    Repeater {
+        model: root.waiting > 0 ? root.apps.filter(a => a.icon !== "").slice(0, 3) : []
+        delegate: Image {
+            required property var modelData
+            width: visible ? 20 : 0; height: 20
+            sourceSize: Qt.size(40, 40)
+            source: modelData.icon
+            visible: status === Image.Ready
         }
     }
 }

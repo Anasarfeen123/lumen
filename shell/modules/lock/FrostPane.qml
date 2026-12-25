@@ -47,14 +47,6 @@ Item {
             live: true
         }
         Rectangle { anchors.fill: parent; color: root.tint }
-        // A whisper of top light: glass catches it at the upper edge
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.06) }
-                GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, 0.0) }
-            }
-        }
     }
 
     Rectangle {

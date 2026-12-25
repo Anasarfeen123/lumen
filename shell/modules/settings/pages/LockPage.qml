@@ -55,21 +55,17 @@ Page {
     }
 
     Group {
-        title: "Widgets"
-        SetRow { icon: "music_note"; title: "Now playing"; description: "Artwork and controls while music plays"
-                 LSwitch { checked: Persist.data.lockMedia; onToggled: Persist.data.lockMedia = !checked } }
-        SetRow { icon: "battery_full"; title: "Battery"; description: "Charge ring and time remaining"
-                 LSwitch { checked: Persist.data.lockBattery; onToggled: Persist.data.lockBattery = !checked } }
-        SetRow { icon: "timer"; title: "Timer"; description: "Start a 5, 10 or 25 minute timer without unlocking, or see the one running"
+        title: "Shown while locked"
+        SetRow { icon: "music_note"; title: "Now playing"
+                 LSwitch { checked: Persist.data.lockMedia ?? true; onToggled: Persist.data.lockMedia = !checked } }
+        SetRow { icon: "timer"; title: "Running timer"
                  LSwitch { checked: Persist.data.lockTimer ?? true; onToggled: Persist.data.lockTimer = !checked } }
-        SetRow { icon: "calendar_month"; title: "Calendar"; description: "This month"
-                 LSwitch { checked: Persist.data.lockCalendar; onToggled: Persist.data.lockCalendar = !checked } }
-        SetRow { icon: "notifications"; title: "Notifications"; description: "A count and app names only — never their content"
-                 LSwitch { checked: Persist.data.lockNotifications; onToggled: Persist.data.lockNotifications = !checked } }
-        SetRow { icon: "smartphone"; title: "Phone"; description: "Your phone's battery and whether it's linked (Lumen Link)"
-                 LSwitch { checked: Persist.data.lockPhone; onToggled: Persist.data.lockPhone = !checked } }
-        SetRow { icon: "forum"; title: "Messages"; description: "How many unread chats — counts only, never names or messages"
-                 LSwitch { checked: Persist.data.lockMessages; onToggled: Persist.data.lockMessages = !checked } }
+        SetRow { icon: "notifications"; title: "Notifications"; description: "How many and from which apps, never what they say"
+                 LSwitch { checked: Persist.data.lockNotifications ?? true; onToggled: Persist.data.lockNotifications = !checked } }
+        SetRow { icon: "forum"; title: "Unread messages"; description: "A count only"
+                 LSwitch { checked: Persist.data.lockMessages ?? true; onToggled: Persist.data.lockMessages = !checked } }
+        SetRow { icon: "smartphone"; title: "Phone battery"
+                 LSwitch { checked: Persist.data.lockPhone ?? true; onToggled: Persist.data.lockPhone = !checked } }
     }
 
     Group {
@@ -77,7 +73,7 @@ Page {
         SetRow {
             icon: "face"
             title: "Face ID"
-            description: "Set up, calibrate and adjust the anti-photo check"
+            description: ""
             Button { text: "Open Face ID"; onActivated: SettingsState.page = "faceid" }
         }
     }

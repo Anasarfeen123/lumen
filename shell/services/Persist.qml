@@ -111,13 +111,11 @@ Singleton {
             property bool batteryDefer: true      // …heavy background jobs wait for the charger
             property bool batteryVisualizer: true // …the music visualiser rests
             property var wallpaperSlots: ({ dawn: "", day: "", dusk: "", night: "" })
-            // Lock screen widgets (Lumen Settings → Lock screen)
+            // Shown while locked (Lumen Settings → Lock screen)
             property bool lockMedia: true
-            property bool lockBattery: true
-            property bool lockTimer: true             // start / see a timer on the lock screen
-            property bool lockCalendar: true
+            property bool lockTimer: true             // the timer that's running
             property bool lockNotifications: true
-            property bool lockPhone: true             // your phone (Lumen Link): battery, linked
+            property bool lockPhone: true             // your phone's battery (Lumen Link)
             property bool lockMessages: true          // unread chats — counts only, never names or text
             // ── Screen time (services/ScreenTime.qml) ──
             property bool screenTime: true        // record which apps you use, on this machine only
