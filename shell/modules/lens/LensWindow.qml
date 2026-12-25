@@ -420,7 +420,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: up ? win.height - height - 28 : win.height + 20
         Behavior on y { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-        Behavior on height { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal } }
+        Behavior on height { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         radius: Theme.radius.lg
 
         // a grab handle, as on a phone's sheet

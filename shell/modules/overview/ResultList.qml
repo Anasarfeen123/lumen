@@ -189,7 +189,7 @@ GlassSurface {
                 anchors.centerIn: parent
                 text: ec.modelData.emoji ?? ""
                 font.pixelSize: ec.sel ? 30 : 26
-                Behavior on font.pixelSize { NumberAnimation { duration: Theme.motion.micro } }
+                Behavior on font.pixelSize { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             }
             MouseArea {
                 id: ema

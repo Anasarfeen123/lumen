@@ -110,6 +110,7 @@ PanelWindow {
                 ControlCenter {
                     id: controls
                     motionActive: panel.retained
+                    unfold: panel.unfold
                     focus: Sidebar.tab === "controls"
                     x: Theme.space.s5; y: 0
                     width: parent.width - Theme.space.s5 * 2

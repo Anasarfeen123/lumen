@@ -208,7 +208,7 @@ it's rough (Settings already has Display and Windows pages, for example).
       as soon as it's read (circle to search's Translate, started for you).
 - [x] **Rounded screen corners** (Settings → Bar & Island), click-through. Was: **Screen border / rounded screen corners** (Caelestia): an optional thin frame that
       gives the whole screen rounded edges. Check `modules/corners` first.
-- [x] **Desktop widgets** (Settings → Appearance → Desktop): clock, date, weather, now playing on the wallpaper. Was: (Noctalia, Caelestia): optional clock, weather or now-playing on the
+- [x] **Desktop widgets** (Settings → Appearance → Desktop → Arrange): six kinds, dragged, resized and restyled in place. Was: (Noctalia, Caelestia): optional clock, weather or now-playing on the
       wallpaper, drawn in Lumen glass.
 - [~] **Magnifier**: the full-screen zoom around the pointer already exists (Super+= / Super+−, Super+Alt+scroll, Super+3-finger pinch); no separate small loupe. Was: (Pyprland *magnify*): a small zoom loupe that follows the pointer,
       next to the existing full-screen zoom.

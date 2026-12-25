@@ -61,8 +61,8 @@ PanelWindow {
         x: win.homeX(Pip.vCorner); y: win.homeY(Pip.vCorner)
         Behavior on x { enabled: !drag.drag.active; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         Behavior on y { enabled: !drag.drag.active; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-        Behavior on width { NumberAnimation { duration: Theme.motion.normal } }
-        Behavior on height { NumberAnimation { duration: Theme.motion.normal } }
+        Behavior on width { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+        Behavior on height { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         opacity: win.shown
         scale: 0.86 + 0.14 * win.shown * (drag.drag.active ? 1.03 : 1)
         transformOrigin: Pip.vCorner === "br" ? Item.BottomRight : Pip.vCorner === "bl" ? Item.BottomLeft : Pip.vCorner === "tl" ? Item.TopLeft : Item.TopRight
@@ -205,7 +205,7 @@ PanelWindow {
                                 Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
                     LIcon { anchors.centerIn: parent; icon: win.playing ? "pause" : "play_arrow"; size: parent.width * 0.58; color: Theme.onMedia; fill: 1 }
                     scale: pressed ? 0.9 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                 }
                 Btn { icon: "forward_10"; size: 24; visible: win.canSeek && controls.roomy; onClicked: win.seekBy(10) }
                 Btn { icon: "skip_next"; size: 24; fill: true; visible: win.player?.canGoNext ?? false; onClicked: win.player.next() }
@@ -243,12 +243,12 @@ PanelWindow {
                     visible: win.length > 0
                     readonly property real frac: scrub.pressed ? scrub.at : Math.min(1, win.pos / Math.max(1, win.length))
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: scrub.containsMouse || scrub.pressed ? 6 : 4; radius: height / 2
-                                color: Theme.withAlpha(Theme.onMedia, 0.28); Behavior on height { NumberAnimation { duration: Theme.motion.micro } } }
+                                color: Theme.withAlpha(Theme.onMedia, 0.28); Behavior on height { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * track.frac; height: scrub.containsMouse || scrub.pressed ? 6 : 4; radius: height / 2
-                                color: Theme.accent; Behavior on height { NumberAnimation { duration: Theme.motion.micro } } }
+                                color: Theme.accent; Behavior on height { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
                     Rectangle { x: parent.width * track.frac - width / 2; anchors.verticalCenter: parent.verticalCenter
                                 width: 14; height: 14; radius: height / 2; color: Theme.onMedia; visible: win.canSeek
-                                scale: scrub.containsMouse || scrub.pressed ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.motion.micro } } }
+                                scale: scrub.containsMouse || scrub.pressed ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } } }
                     MouseArea {
                         id: scrub
                         anchors { fill: parent; topMargin: -10; bottomMargin: -8 }
@@ -338,7 +338,7 @@ PanelWindow {
                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
         LIcon { anchors.centerIn: parent; icon: b.icon; size: b.size; color: Theme.onMedia; fill: b.fill ? 1 : 0 }
         scale: pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
         // a small label under it while hovered
         Rectangle {
             visible: b.containsMouse && b.tip !== ""

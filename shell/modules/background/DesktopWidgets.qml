@@ -1,96 +1,198 @@
-// Desktop widgets (Settings → Appearance → Desktop widgets): a clock with the
-// date, the weather and what's playing, on the wallpaper below the windows —
-// seen on an empty workspace. Click-through except the play button.
+// The widgets on the wallpaper (services/Desktop.qml), below the windows. Only the
+// widgets take clicks. While arranging it comes in front of everything: drag to move
+// (it snaps to edges, centres and a grid), drag the corner or scroll to resize.
 import QtQuick
-import QtQuick.Effects
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
-import Quickshell.Widgets
 import qs.theme
 import qs.components
 import qs.services
 
 PanelWindow {
     id: win
-    visible: Persist.data.desktopWidgets ?? false
-    anchors { top: true; left: true; bottom: true }
-    implicitWidth: 520
+    readonly property bool editing: Desktop.editing
+    // seen: nothing but floating windows on this workspace. They leave while windows cover them.
+    readonly property bool uncovered: editing || !(Hyprland.monitorFor(screen)?.activeWorkspace?.toplevels.values ?? []).some(t => !(t.lastIpcObject?.floating ?? false))
+    visible: Desktop.on && (Desktop.layout.length > 0 || editing)
+    anchors { top: true; left: true; right: true; bottom: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "lumen-desktop-widgets"
-    WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region { item: Media.present ? playBtn : null }
+    WlrLayershell.layer: editing ? WlrLayer.Overlay : WlrLayer.Bottom
+    WlrLayershell.keyboardFocus: editing && (Hyprland.focusedMonitor?.name ?? "") === (screen?.name ?? "") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: editing ? null : hits
+    Region { id: hits; regions: areas.instances }
+    Variants { id: areas; model: win.shownItems; Region { required property var modelData; item: modelData } }
+    property var shownItems: []
+    function collect() { const a = []; for (let i = 0; i < all.count; i++) { const it = all.itemAt(i); if (it) a.push(it); } shownItems = a; }
 
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    // the room widgets may use: clear of the bar and the edges
+    readonly property real edge: 40
+    readonly property real top: Theme.barHeight + 32
+    readonly property real roomW: width - edge * 2
+    readonly property real roomH: height - top - edge
 
-    Column {
-        x: 56
-        anchors.bottom: parent.bottom; anchors.bottomMargin: 72      // above the music bars
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-        spacing: 6
-        layer.enabled: true
-        layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Theme.scrim; shadowBlur: 0.8; shadowOpacity: 0.45; shadowVerticalOffset: 2; shadowHorizontalOffset: 0 }
+    Item {
+        anchors.fill: parent
+        focus: win.editing
+        Keys.onEscapePressed: Desktop.done()
+        Keys.onReturnPressed: Desktop.done()
 
-        Text {
-            text: Qt.formatDate(clock.date, "dddd, d MMMM")
-            color: Theme.withAlpha(Theme.onMedia, 0.85)
-            font.family: Theme.fontUi; font.pixelSize: 22; font.weight: Font.Medium
-        }
-        Row {
-            Text {
-                id: big
-                text: Theme.timeDigits(clock.date)
-                color: Theme.onMedia
-                font.family: Theme.fontUi; font.pixelSize: 112
-                font.variableAxes: ({ "wght": 280, "ROND": 100 }); font.letterSpacing: -4
-                font.features: ({ "tnum": 1 })
-            }
-            Text {
-                visible: Theme.clock12h
-                anchors.baseline: big.baseline; leftPadding: 8
-                text: Theme.timePeriod(clock.date)
-                color: Theme.withAlpha(Theme.onMedia, 0.7)
-                font.family: Theme.fontUi; font.pixelSize: 26
-            }
-        }
-        // the weather
-        Row {
-            visible: Weather.ready
-            spacing: 8
-            LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 24; fill: 1; color: Theme.onMedia; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: Math.round(Weather.now?.temp ?? 0) + "°  " + Weather.describe(Weather.now?.code ?? 0) + (Weather.place ? "  ·  " + Weather.place.name : "")
-                   color: Theme.withAlpha(Theme.onMedia, 0.9); font.family: Theme.fontUi; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
-        }
-        Item { width: 1; height: 8 }
-        // what's playing, in glass
         Rectangle {
-            visible: Media.present
-            width: 360; height: 64; radius: Theme.radius.lg
-            color: Theme.withAlpha(Theme.scrim, 0.35)
-            border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.15)
-            ClippingRectangle {
-                id: art
-                x: 10; anchors.verticalCenter: parent.verticalCenter
-                width: 44; height: 44; radius: Theme.radius.sm; color: Theme.withAlpha(Theme.onMedia, 0.1)
-                LIcon { anchors.centerIn: parent; visible: !Media.artUrl; icon: "music_note"; size: 22; color: Theme.withAlpha(Theme.onMedia, 0.7) }
-                Image { anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(88, 88); asynchronous: true }
-            }
-            Column {
-                anchors { left: art.right; leftMargin: 12; right: playBtn.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                Text { width: parent.width; elide: Text.ElideRight; text: Media.title; color: Theme.onMedia; font.family: Theme.fontUi; font.pixelSize: 15; font.weight: Font.DemiBold }
-                Text { width: parent.width; elide: Text.ElideRight; text: Media.artist; color: Theme.withAlpha(Theme.onMedia, 0.7); font.family: Theme.fontUi; font.pixelSize: 13 }
-            }
-            MouseArea {
-                id: playBtn
-                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                width: 36; height: 36
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Media.toggle()
-                Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.withAlpha(Theme.onMedia, parent.containsMouse ? 0.3 : 0.2) }
-                LIcon { anchors.centerIn: parent; icon: Media.playing ? "pause" : "play_arrow"; size: 22; fill: 1; color: Theme.onMedia }
-                hoverEnabled: true
+            anchors.fill: parent
+            color: Theme.scrim
+            opacity: win.editing ? 0.28 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
+            MouseArea { anchors.fill: parent; enabled: win.editing; onClicked: Desktop.done() }
+        }
+        // centre lines, while something sits on them
+        Rectangle { visible: win.editing && win.onMiddleX; x: win.edge + win.roomW / 2; width: 1; height: parent.height; color: Theme.withAlpha(Theme.onMedia, 0.5) }
+        Rectangle { visible: win.editing && win.onMiddleY; y: win.top + win.roomH / 2; height: 1; width: parent.width; color: Theme.withAlpha(Theme.onMedia, 0.5) }
+
+        Repeater {
+            id: all
+            model: Desktop.layout.map(w => w.kind)
+            onItemAdded: Qt.callLater(win.collect)
+            onItemRemoved: Qt.callLater(win.collect)
+            delegate: Item {
+                id: slot
+                required property string modelData
+                readonly property var spec: Desktop.layout.find(w => w.kind === modelData) ?? ({ x: 0, y: 0, size: 1, style: "" })
+                property real trySize: 0            // while the corner is dragged
+                readonly property real freeW: Math.max(1, win.roomW - width)
+                readonly property real freeH: Math.max(1, win.roomH - height)
+                property bool moving: hand.drag.active
+                // the last spot under the pointer: on release the binding below already pulls it back
+                property point held: Qt.point(-1, -1)
+                onXChanged: if (moving) held = Qt.point(x, y)
+                onYChanged: if (moving) held = Qt.point(x, y)
+                width: inner.width; height: inner.height
+                Binding { target: slot; property: "x"; value: Math.round(win.edge + slot.spec.x * slot.freeW); when: !hand.drag.active; restoreMode: Binding.RestoreNone }
+                Binding { target: slot; property: "y"; value: Math.round(win.top + slot.spec.y * slot.freeH); when: !hand.drag.active; restoreMode: Binding.RestoreNone }
+                Behavior on x { enabled: !hand.drag.active && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+                Behavior on y { enabled: !hand.drag.active && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+                z: moving ? 2 : 1
+                scale: (moving && !Theme.reducedMotion ? 1.03 : 1) * (0.94 + 0.06 * rise)
+                Behavior on scale { enabled: !coming.running && !leaving.running; NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
+                readonly property bool wanted: win.editing || modelData !== "music" || Media.present      // no empty card on the wallpaper
+                opacity: wanted ? rise : 0
+                visible: opacity > 0
+                // they come up one after another as the desktop clears, and leave together
+                required property int index
+                property real rise: 0
+                readonly property bool here: win.uncovered
+                onHereChanged: enter()
+                Component.onCompleted: enter()
+                function enter() { coming.stop(); leaving.stop(); if (Theme.reducedMotion) rise = here ? 1 : 0; else if (here) coming.start(); else leaving.start(); }
+                SequentialAnimation {
+                    id: coming
+                    PauseAnimation { duration: 120 + slot.index * 55 }
+                    NumberAnimation { target: slot; property: "rise"; to: 1; duration: 520; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveSpring }
+                }
+                NumberAnimation { id: leaving; target: slot; property: "rise"; to: 0; duration: Theme.motion.micro; easing.type: Easing.OutQuad }
+                transform: Translate { y: (1 - slot.rise) * 40 }
+                Behavior on opacity { enabled: !coming.running && !leaving.running; NumberAnimation { duration: Theme.motion.normal } }
+
+                // where a drop would land: edges and centre first, then a 16 px grid
+                function snapped(at, free) {
+                    for (const s of [0, 0.5, 1]) if (Math.abs(at - s * free) < 14) return s;
+                    return Math.max(0, Math.min(1, Math.round(at / 16) * 16 / free));
+                }
+
+                DesktopFace { id: inner; shaded: !win.editing; overLight: Desktop.shade((slot.x + slot.width / 2) / win.width, (slot.y + slot.height / 2) / win.height) > 0.6
+                              kind: slot.modelData; look: slot.spec.style ?? ""; u: slot.trySize || slot.spec.size || 1; live: win.uncovered && win.visible && slot.rise > 0.2 }
+                // a right click arranges
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; enabled: !win.editing; onClicked: Desktop.edit() }
+
+                MouseArea {
+                    id: hand
+                    anchors.fill: parent
+                    enabled: win.editing; visible: win.editing; hoverEnabled: true
+                    cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    drag { target: slot; threshold: 3; minimumX: win.edge; maximumX: win.edge + slot.freeW; minimumY: win.top; maximumY: win.top + slot.freeH }
+                    onPositionChanged: if (drag.active) { win.onMiddleX = slot.snapped(slot.x - win.edge, slot.freeW) === 0.5; win.onMiddleY = slot.snapped(slot.y - win.top, slot.freeH) === 0.5; }
+                    function drop() {
+                        win.onMiddleX = false; win.onMiddleY = false;
+                        if (slot.held.x < 0) return;            // a click, not a drag
+                        Desktop.change(slot.modelData, { x: slot.snapped(slot.held.x - win.edge, slot.freeW), y: slot.snapped(slot.held.y - win.top, slot.freeH) });
+                        slot.held = Qt.point(-1, -1);
+                    }
+                    onReleased: drop()
+                    onCanceled: drop()
+                    ScrollSteps { id: resize; onStep: dir => Desktop.change(slot.modelData, { size: win.sized((slot.spec.size ?? 1) + dir * 0.1) }) }
+                    onWheel: w => resize.feed(w.angleDelta.y)
+                    Rectangle { anchors.fill: parent; anchors.margins: -6; radius: Theme.radius.lg; color: "transparent"; border.width: 1.5
+                                border.color: Theme.withAlpha(Theme.onMedia, hand.containsMouse || hand.drag.active ? 0.9 : 0.35) }
+                }
+                Row {
+                    visible: win.editing && !hand.drag.active
+                    anchors { right: parent.right; top: parent.top; margins: -14 }
+                    spacing: 6
+                    EditButton { visible: (Desktop.kind(slot.modelData)?.styles.length ?? 0) > 1; icon: "style"; label: "Change style"; onClicked: Desktop.nextStyle(slot.modelData) }
+                    EditButton { icon: "close"; label: "Remove"; onClicked: Desktop.remove(slot.modelData) }
+                }
+                EditButton {
+                    id: corner
+                    visible: win.editing && !hand.drag.active
+                    anchors { right: parent.right; bottom: parent.bottom; margins: -14 }
+                    icon: "open_in_full"; label: "Resize"; cursorShape: Qt.SizeFDiagCursor; preventStealing: true
+                    property point from
+                    property real was
+                    property real wide
+                    onPressed: m => { from = mapToItem(null, m.x, m.y); was = slot.spec.size ?? 1; wide = slot.width; }
+                    onPositionChanged: m => { if (pressed) slot.trySize = win.sized(was * (wide + mapToItem(null, m.x, m.y).x - from.x) / wide); }
+                    onReleased: { if (slot.trySize) Desktop.change(slot.modelData, { size: slot.trySize }); slot.trySize = 0; }
+                }
             }
         }
+
+        // what can be added, and Done
+        GlassSurface {
+            z: 10
+            visible: opacity > 0
+            opacity: win.editing ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
+            level: "panel"; radius: height / 2; shadow: false      // the dimmed picture behind would turn it into a ring
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: win.editing ? Theme.barHeight + 32 : Theme.barHeight + 12 }
+            Behavior on anchors.topMargin { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveSurface } }
+            width: tray.width + 16; height: 52
+            Row {
+                id: tray
+                anchors.centerIn: parent
+                spacing: 6
+                Repeater {
+                    model: Desktop.missing
+                    TrayButton { required property var modelData; icon: modelData.icon; text: modelData.label; onClicked: Desktop.add(modelData.id) }
+                }
+                TrayButton { icon: "check"; text: "Done"; primary: true; onClicked: Desktop.done() }
+            }
+        }
+    }
+    property bool onMiddleX: false
+    property bool onMiddleY: false
+    function sized(v) { return Math.max(0.6, Math.min(2, Math.round(v * 20) / 20)); }
+
+    component EditButton: HoverTarget {
+        id: eb
+        property string icon
+        property string label
+        width: 28; height: 28
+        Accessible.role: Accessible.Button; Accessible.name: label
+        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.surfaceElevated; border.width: 1; border.color: Theme.borderStrong }
+        LIcon { anchors.centerIn: parent; icon: eb.icon; size: 16; color: Theme.text }
+    }
+    component TrayButton: HoverTarget {
+        id: tb
+        property string icon
+        property string text
+        property bool primary: false
+        width: tbRow.implicitWidth + 28; height: 36
+        Accessible.role: Accessible.Button; Accessible.name: text
+        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: tb.primary ? Theme.accent : Theme.withAlpha(Theme.text, 0.06) }
+        Row { id: tbRow; anchors.centerIn: parent; spacing: 6
+              LIcon { icon: tb.icon; size: 16; color: tb.primary ? Theme.accentInk : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+              LText { role: "bodyStrong"; text: tb.text; color: tb.primary ? Theme.accentInk : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
     }
 }

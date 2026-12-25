@@ -99,7 +99,7 @@ Item {
                 size: 16
                 color: Theme.textMuted
                 rotation: menu.shown ? 180 : 0
-                Behavior on rotation { NumberAnimation { duration: Theme.motion.normal } }
+                Behavior on rotation { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             }
         }
     }

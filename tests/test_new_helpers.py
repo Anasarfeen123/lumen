@@ -73,6 +73,28 @@ class BarTest(unittest.TestCase):
         self.assertNotRegex(source, r'&& false|\|\| true')
 
 
+class DesktopWidgetsTest(unittest.TestCase):
+    face = (ROOT / 'shell/modules/background/DesktopFace.qml').read_text()
+
+    def test_white_text_reads_on_every_sky(self):
+        """Weather cards take the sky's colour at 88 %: 4.5:1 even over a white wallpaper."""
+        def linear(v):
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        skies = set(re.findall(r'"(#[0-9a-f]{6})"', self.face))
+        self.assertGreaterEqual(len(skies), 10)
+        for sky in skies:
+            r, g, b = (linear(int(sky[i:i + 2], 16) / 255 * 0.88 + 0.12) for i in (1, 3, 5))
+            ratio = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+            self.assertGreaterEqual(ratio, 4.5, sky)
+
+    def test_default_layout_uses_known_widgets(self):
+        kinds = set(re.findall(r'\bid: "(\w+)"', (ROOT / 'shell/services/Desktop.qml').read_text()))
+        layout = re.search(r'desktopLayout[^\[]*\[(.*?)\]', (ROOT / 'shell/services/Persist.qml').read_text(), re.S)[1]
+        used = set(re.findall(r'kind: "(\w+)"', layout))
+        self.assertTrue(used)
+        self.assertLessEqual(used, kinds)
+
+
 class LegibilityTest(unittest.TestCase):
     """Panels are read over whatever is behind them, a white page included."""
 

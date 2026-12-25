@@ -98,6 +98,8 @@ Singleton {
         { title: "VPN", glyph: "vpn_key", keys: "vpn wireguard openvpn tunnel", when: () => Vpn.available, state: () => Vpn.active, fn: () => Vpn.toggle() },
         { title: "Caffeine (keep awake)", glyph: "coffee", keys: "caffeine awake keep awake no sleep inhibit", state: () => Caffeine.on, fn: () => Caffeine.toggle() },
         ...SoundPresets.options.map(o => ({ title: "Sound: " + o.label, glyph: "graphic_eq", keys: "sound preset equaliser equalizer eq " + o.label, when: () => Audio.ready && SoundPresets.current !== o.id, fn: () => SoundPresets.set(o.id) })),
+        { title: "Arrange desktop widgets", glyph: "widgets", keys: "desktop widgets wallpaper clock weather calendar customise arrange", delay: true, fn: () => Desktop.edit() },
+        { title: "Desktop widgets", glyph: "widgets", keys: "desktop widgets wallpaper show hide", state: () => Desktop.on, fn: () => Persist.data.desktopWidgets = !Desktop.on },
         { title: "Night light", glyph: "nightlight", keys: "night light warm blue light filter", state: () => NightLight.enabled, fn: () => NightLight.toggle() },
         { title: "Do Not Disturb", glyph: "do_not_disturb_on", keys: "dnd do not disturb quiet silence notifications focus", state: () => Notifications.dnd, fn: () => Notifications.setDnd(!Notifications.dnd) },
         { title: "Focus: Deep work", glyph: "psychology", keys: "focus deep work pomodoro concentrate", fn: () => Focus.set("deep") },

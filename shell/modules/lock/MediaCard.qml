@@ -62,7 +62,7 @@ FrostPane {
             Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.withAlpha(Theme.onMedia, 0.18) }
             Rectangle { height: parent.height; radius: height / 2; color: Theme.onMedia; width: parent.width * bar.frac }
             Rectangle { x: parent.width * bar.frac - 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: height / 2; color: Theme.onMedia
-                        visible: bar.canSeek; scale: seek.containsMouse || seek.pressed ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.motion.micro } } }
+                        visible: bar.canSeek; scale: seek.containsMouse || seek.pressed ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } } }
             MouseArea {
                 id: seek
                 anchors { fill: parent; topMargin: -10; bottomMargin: -10 }

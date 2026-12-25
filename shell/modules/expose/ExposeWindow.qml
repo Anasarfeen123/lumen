@@ -108,7 +108,7 @@ PanelWindow {
                         radius: Theme.radius.md
                         color: Theme.surfaceElevated
                         scale: cell.sel ? 1.03 : 1
-                        Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                         ScreencopyView {
                             anchors.fill: parent
                             captureSource: win.showing && cell.modelData.toplevel ? cell.modelData.toplevel.wayland : null

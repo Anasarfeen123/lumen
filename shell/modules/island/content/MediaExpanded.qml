@@ -186,7 +186,7 @@ Item {
                     font.weight: isNow ? Font.DemiBold : Font.Normal
                     color: isNow ? Theme.text : Theme.textMuted
                     opacity: isNow ? 1 : dist === 1 ? 0.7 : 0.3
-                    Behavior on font.pixelSize { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal } }
+                    Behavior on font.pixelSize { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
                 }
             }
@@ -253,7 +253,7 @@ Item {
             height: seek.containsMouse ? 6 : 4
             radius: height / 2
             color: "transparent"
-            Behavior on height { NumberAnimation { duration: Theme.motion.micro } }
+            Behavior on height { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             property real played: width * parent.frac
             Behavior on played { NumberAnimation { duration: 1000; easing.type: Easing.Linear } }
             // the rest of the song: a quiet straight line
@@ -265,7 +265,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, track.played) + 2; height: 14
                 property real amp: Media.playing && !Theme.reducedMotion && !seek.containsMouse ? 2.4 : 0
-                Behavior on amp { NumberAnimation { duration: Theme.motion.large } }
+                Behavior on amp { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                 property real phase: 0
                 NumberAnimation on phase { running: wave.amp > 0 && root.visible; from: 0; to: 2 * Math.PI; duration: 1400; loops: Animation.Infinite }
                 onPhaseChanged: requestPaint()

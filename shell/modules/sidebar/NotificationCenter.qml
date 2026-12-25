@@ -197,7 +197,7 @@ Item {
                                         onClicked: { const e = Object.assign({}, root.expanded); e[group.modelData.app] = !group.open; root.expanded = e; }
                                         LIcon { anchors.centerIn: parent; icon: "expand_more"; size: 18; color: Theme.textSecondary
                                                 rotation: group.open ? 180 : 0
-                                                Behavior on rotation { NumberAnimation { duration: Theme.motion.normal } } }
+                                                Behavior on rotation { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
                                     }
                                     HoverTarget {
                                         width: 26; height: 26

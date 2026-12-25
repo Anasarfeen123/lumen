@@ -248,8 +248,13 @@ Page {
         SetRow {
             icon: "widgets"
             title: "Desktop widgets"
-            description: "On the wallpaper of an empty workspace"
-            LSwitch { checked: Persist.data.desktopWidgets ?? false; onToggled: Persist.data.desktopWidgets = !checked }
+            description: "Clock, weather, music and more on the wallpaper"
+            Row {
+                spacing: Theme.space.s3
+                Button { visible: Persist.data.desktopWidgets ?? false; text: "Arrange"; anchors.verticalCenter: parent.verticalCenter
+                         onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "desktop", "edit"]) }
+                LSwitch { anchors.verticalCenter: parent.verticalCenter; checked: Persist.data.desktopWidgets ?? false; onToggled: Persist.data.desktopWidgets = !checked }
+            }
         }
         // KDE's greeter with Lumen's wallpaper (scripts/login-theme.sh)
         SetRow {

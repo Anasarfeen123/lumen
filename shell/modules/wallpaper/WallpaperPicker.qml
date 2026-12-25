@@ -240,7 +240,7 @@ PanelWindow {
                 z: PathView.itemZ ?? 0
                 scale: (PathView.itemScale ?? 0.6) * (hover.containsMouse && centered ? 1.02 : 1)
                 opacity: (PathView.itemFade ?? 0)
-                Behavior on scale { enabled: hover.containsMouse; NumberAnimation { duration: Theme.motion.normal } }
+                Behavior on scale { enabled: hover.containsMouse; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                 transform: Rotation {
                     origin.x: cell.width / 2; origin.y: cell.height / 2
                     axis { x: 0; y: 1; z: 0 }
@@ -381,6 +381,6 @@ PanelWindow {
                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
         Row { id: pillRow; anchors.centerIn: parent; spacing: Theme.space.s2 }
         scale: pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
     }
 }

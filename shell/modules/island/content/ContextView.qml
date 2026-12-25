@@ -30,7 +30,7 @@ Item {
             width: parent.width; height: 3; radius: 1.5
             color: Theme.withAlpha(Theme.text, 0.12)
             Rectangle { height: parent.height; radius: 1.5; color: m.tone; width: parent.width * Math.max(0, Math.min(1, m.frac))
-                        Behavior on width { NumberAnimation { duration: Theme.motion.normal } } }
+                        Behavior on width { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
         }
     }
 

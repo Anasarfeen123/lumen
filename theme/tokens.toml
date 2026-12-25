@@ -88,21 +88,21 @@ spring_damping  = 0.45
 
 # Surface motion is independent of window movement. Sidebars never scale text.
 [motion.surfaces]
-popup_enter = 200
+popup_enter = 280
 popup_exit = 140
-sidebar_enter = 260
-sidebar_exit = 170
-dialog_enter = 220
+sidebar_enter = 340
+sidebar_exit = 180
+dialog_enter = 320
 dialog_exit = 150
-sheet_enter = 260
+sheet_enter = 360
 sheet_exit = 180
 fade_in = 120
 fade_out = 100
-popup_scale = 0.97
-dialog_scale = 0.98
+popup_scale = 0.92
+dialog_scale = 0.94
 page_out = 60
 page_in = 140
-page_move = 180
+page_move = 240
 
 [motion.curves]   # cubic-bezier control points
 surface    = [0.16, 1.00, 0.30, 1.00]

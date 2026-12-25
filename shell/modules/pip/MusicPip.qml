@@ -53,7 +53,7 @@ PanelWindow {
         x: win.homeX(win.corner); y: win.homeY(win.corner)
         Behavior on x { enabled: !drag.drag.active; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         Behavior on y { enabled: !drag.drag.active; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-        Behavior on height { NumberAnimation { duration: Theme.motion.normal } }
+        Behavior on height { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         opacity: win.shown
         scale: 0.86 + 0.14 * win.shown
         transformOrigin: win.corner === "br" ? Item.BottomRight : win.corner === "bl" ? Item.BottomLeft : win.corner === "tl" ? Item.TopLeft : Item.TopRight
@@ -169,7 +169,7 @@ PanelWindow {
                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
         LIcon { anchors.centerIn: parent; icon: b.icon; size: b.size; color: Theme.text; fill: b.fill ? 1 : 0 }
         scale: pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
         Rectangle {
             visible: b.containsMouse && b.tip !== ""
             anchors { top: parent.bottom; topMargin: 2; horizontalCenter: parent.horizontalCenter }

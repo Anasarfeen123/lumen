@@ -181,7 +181,7 @@ PanelWindow {
             SpringAnimation { spring: Theme.motion.springStrength; damping: Theme.motion.springDamping; epsilon: 0.25 }
         }
         Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
-        Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
+        Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
 
         // Hover is tracked by a passive handler: it keeps seeing the pointer
         // while it is over buttons inside the content.

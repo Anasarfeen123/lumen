@@ -239,7 +239,7 @@ PanelWindow {
                     color: "transparent"
                     border.width: 2; border.color: Theme.withAlpha(live ? Theme.error : Theme.text, live ? 0.7 : 0.18)
                     visible: Voice.listening
-                    Behavior on width { NumberAnimation { duration: 90 } }
+                    Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                 }
                 // talk · stop, one round button
                 Rectangle {
@@ -283,7 +283,7 @@ PanelWindow {
         property bool primary: false
         width: chRow.implicitWidth + 26; height: 34
         scale: pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: 90 } }
+        Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
         Rectangle { anchors.fill: parent; radius: height / 2; z: -1
                     color: ch.primary ? Theme.withAlpha(Theme.accent, 0.2) : Theme.withAlpha(Theme.text, ch.containsMouse ? 0.1 : 0.06)
                     border.width: 1; border.color: ch.primary ? Theme.withAlpha(Theme.accent, 0.45) : Theme.border }

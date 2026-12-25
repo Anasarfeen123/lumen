@@ -63,13 +63,13 @@ PanelWindow {
                 width: 2 * (win.spotR + parent.b); height: width; radius: width / 2
                 color: "transparent"
                 border.width: parent.b; border.color: Theme.withAlpha("#000000", 0.62)
-                Behavior on width { NumberAnimation { duration: Theme.motion.micro } }
+                Behavior on width { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             }
             Rectangle {
                 x: win.pointer.x - width / 2; y: win.pointer.y - height / 2
                 width: 2 * win.spotR + 2; height: width; radius: width / 2
                 color: "transparent"; border.width: 2; border.color: Theme.withAlpha(win.colors[win.colorIndex], 0.7)
-                Behavior on width { NumberAnimation { duration: Theme.motion.micro } }
+                Behavior on width { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             }
         }
 
@@ -137,7 +137,7 @@ PanelWindow {
                         border.width: win.colorIndex === index ? 3 : 1
                         border.color: win.colorIndex === index ? Theme.text : Theme.border
                         scale: win.colorIndex === index ? 1.12 : 1
-                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.colorIndex = index }
                     }
                 }

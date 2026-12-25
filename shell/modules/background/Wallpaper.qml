@@ -3,9 +3,10 @@
 // scripts/wallpaper.sh — the picker, keybinds and CLI all go through it.
 //
 // Two image layers: the new picture loads invisibly on top, and only once it
-// has fully decoded does it fade in (motion-large); then the layers swap
+// has fully decoded does it open over the old one; then the layers swap
 // roles. A slow decode never shows a blank frame.
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -50,11 +51,21 @@ PanelWindow {
         cache: false
         smooth: true
         opacity: 0
-        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
+        // A new picture opens as a growing circle with a soft edge, settling from slightly
+        // closer. The mask exists only while that runs; the first picture just fades in.
+        property real grown: 1
+        readonly property bool opening: grown < 1
+        scale: 1 + (1 - grown) * 0.06
+        layer.enabled: opening
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: hole; maskThresholdMin: 0.5; maskSpreadAtMin: 0.35 }
+        NumberAnimation on grown { id: grow; running: false; from: 0; to: 1; duration: 900; easing.type: Easing.InOutCubic }
+        Behavior on opacity { id: fades; NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
         onStatusChanged: {
             const isBack = win.frontIsA ? !isA : isA;
             if (status === Image.Ready && isBack) {
-                opacity = 1;
+                const over = (win.frontIsA ? a : b).status === Image.Ready && !Theme.reducedMotion;
+                if (over) { fades.enabled = false; opacity = 1; fades.enabled = true; grow.restart(); }
+                else opacity = 1;
                 z = 1;
                 (win.frontIsA ? a : b).z = 0;
                 win.frontIsA = !win.frontIsA;
@@ -63,6 +74,17 @@ PanelWindow {
         }
     }
 
+    Item {
+        id: hole
+        anchors.fill: parent
+        visible: false
+        layer.enabled: a.opening || b.opening
+        Rectangle {
+            readonly property real reach: Math.hypot(win.width, win.height) * 1.1
+            anchors.centerIn: parent
+            width: reach * Math.min(a.grown, b.grown); height: width; radius: width / 2
+        }
+    }
     Layer { id: a; isA: true }
     Layer { id: b; isA: false }
 
@@ -78,7 +100,7 @@ PanelWindow {
     // Free the old picture after the fade (a 4K image is ~30 MB decoded)
     Timer {
         id: release
-        interval: Theme.motion.large + 100
+        interval: 1000
         onTriggered: {
             const old = win.frontIsA ? b : a;
             old.opacity = 0;

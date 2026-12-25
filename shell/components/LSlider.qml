@@ -66,7 +66,7 @@ Item {
             width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.value)))
             radius: height / 2
             color: Theme.withAlpha(Theme.text, root.dimmed ? 0.07 : 0.2)      // a level is not "on" or "selected": no accent
-            Behavior on width { enabled: !root.dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro } }
+            Behavior on width { enabled: !root.dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         }
 

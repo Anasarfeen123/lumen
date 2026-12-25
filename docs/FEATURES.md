@@ -164,6 +164,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 ## Look and feel
 
+- **Desktop widgets** (off at first): clock (large, stacked or a dial), weather, music, today's agenda and to-dos, a month, and processor, memory and battery rings. Search for "arrange desktop widgets", or right-click a widget: drag to move (it snaps to edges, the centre and a grid), drag the corner or scroll to resize, change its style, remove or add. Weather takes the colours of the sky, music those of the cover. They stay on the wallpaper, behind windows.
 - **Theme engine:** every colour is computed in OKLCH from the tokens, and every combination passes a contrast check. Themes: Dark, Dusk, Midnight, OLED, Light, Paper. Accents: Rose, Ember, Lime, Jade, Ion, Sky, Iris, Orchid, or taken from your wallpaper, with a style (Exact, Adaptive, Subtle, Mono), an intensity, a glass level and an animation speed.
 - **Your apps match:** Dolphin, Kate, Okular, Ark and other Qt/KDE apps use a generated Lumen colour scheme, the Darkly style and your icon theme, only inside Lumen; Plasma and your own settings are untouched. Kitty and starship follow the theme too.
 

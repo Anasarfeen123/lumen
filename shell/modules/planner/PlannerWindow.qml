@@ -70,6 +70,7 @@ PanelWindow {
         id: section
         property string title: ""
         default property alias body: inner.data
+        transform: Translate { y: (1 - panel.unfold) * (10 + Math.min(6, section.y / 120) * 12) }
         property alias headerRight: right.data
         width: parent.width
         spacing: Theme.space.s2
@@ -632,7 +633,7 @@ PanelWindow {
                                 LText { anchors { left: box.right; leftMargin: Theme.space.s2; right: x.left; verticalCenter: parent.verticalCenter }
                                         elide: Text.ElideRight; text: modelData.text
                                         color: modelData.done ? Theme.textMuted : Theme.text; font.strikeout: modelData.done }
-                                HoverTarget { id: x; width: 22; height: 22; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                HoverTarget { id: x; width: 28; height: 28; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                               activeFocusOnTab: true; Accessible.role: Accessible.Button; Accessible.name: "Remove " + modelData.text
                                               Keys.onReturnPressed: Planner.removeTodo(index)
                                               opacity: todoHover.hovered || activeFocus ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }

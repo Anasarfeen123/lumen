@@ -57,6 +57,9 @@ Item {
         target: Network
         function onConnectFailed(ssid) { Island.system("wifi_off", "Couldn't join " + ssid, "Check the password and try again", "error"); }
     }
+    property real unfold: 1             // MotionSurface.unfold of the panel it sits in
+    component Rise: Translate { property real step: 0; y: (1 - root.unfold) * (10 + step * 12) }
+
     Connections {
         target: Bluetooth
         function onPairFailed(name) { Island.system("bluetooth_disabled", "Couldn't pair " + name, "Put it in pairing mode, or pair it in Settings", "error"); }
@@ -87,6 +90,7 @@ Item {
             // Connectivity: wide tiles (they open detail lists)
             Row {
                 id: tiles
+                transform: Rise { step: 0 }
                 width: parent.width
                 spacing: Theme.space.s2
                 readonly property real tileWidth: Bluetooth.available ? (width - spacing) / 2 : width
@@ -151,7 +155,10 @@ Item {
                 Repeater {
                     model: toggles.shownIds
                     RoundToggle {
+                        id: round
                         required property string modelData
+                        required property int index
+                        transform: Rise { step: 1 + round.index * 0.5 }
                         readonly property var def: QuickToggles.all[modelData]
                         width: toggles.width / toggles.columns
                         icon: def.icon()
@@ -168,6 +175,7 @@ Item {
             Column {
                 width: parent.width
                 spacing: Theme.space.s3
+                transform: Rise { step: 3 }
 
                 Row {
                     width: parent.width
@@ -200,17 +208,18 @@ Item {
                 }
             }
 
-            NowPlayingCard { width: parent.width; visible: Media.present }
+            NowPlayingCard { width: parent.width; visible: Media.present; transform: Rise { step: 4 } }
 
             // your own widgets (services/Widgets.qml), the ones turned on
             Repeater {
                 model: Widgets.cards
-                WidgetHost { required property var modelData; widget: modelData; width: main.width; live: Sidebar.open }
+                WidgetHost { required property var modelData; widget: modelData; width: main.width; live: Sidebar.open; transform: Rise { step: 4 } }
             }
 
             Item {
                 width: parent.width
                 height: 32
+                transform: Rise { step: 5 }
                 LText {
                     anchors { left: parent.left; right: footButtons.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight

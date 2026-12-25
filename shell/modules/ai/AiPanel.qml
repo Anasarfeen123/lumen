@@ -346,7 +346,7 @@ PanelWindow {
                                     width: parent.width
                                     LText { role: "bodyStrong"; text: noticed.modelData.title ?? ""; elide: Text.ElideRight; width: parent.width - when.width - forget.width; textFormat: Text.PlainText }
                                     LText { id: when; role: "caption"; color: Theme.textMuted; text: win.ago(Math.round((noticed.modelData.time ?? Date.now()) / 1000)); anchors.verticalCenter: parent.verticalCenter }
-                                    HoverTarget { id: forget; width: 22; height: 22; anchors.verticalCenter: parent.verticalCenter; onClicked: Halo.forget(noticed.modelData.key)
+                                    HoverTarget { id: forget; width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter; onClicked: Halo.forget(noticed.modelData.key)
                                                   LIcon { anchors.centerIn: parent; icon: "close"; size: 13; color: Theme.textMuted } }
                                 }
                                 LText { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textSecondary
@@ -754,7 +754,7 @@ PanelWindow {
                             spacing: 4
                             LIcon { icon: win.fileIcon(modelData); size: 14; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
                             LText { role: "caption"; text: modelData.replace(/.*\//, ""); elide: Text.ElideMiddle; width: Math.min(implicitWidth, 220); anchors.verticalCenter: parent.verticalCenter }
-                            HoverTarget { width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; onClicked: Ai.toggleFile(modelData)
+                            HoverTarget { width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter; onClicked: Ai.toggleFile(modelData)
                                           LIcon { anchors.centerIn: parent; icon: "close"; size: 12; color: Theme.textMuted } }
                         }
                     }
@@ -916,7 +916,7 @@ PanelWindow {
                     Keys.onReturnPressed: win.attaching = !win.attaching
                     Keys.onSpacePressed: win.attaching = !win.attaching
                     LIcon { anchors.centerIn: parent; icon: "add"; size: 20; color: Theme.textSecondary
-                            rotation: win.attaching ? 45 : 0; Behavior on rotation { NumberAnimation { duration: Theme.motion.normal } } }
+                            rotation: win.attaching ? 45 : 0; Behavior on rotation { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
                 }
                 // Talk instead of typing (whisper.cpp, on this computer)
                 HoverTarget {
@@ -928,7 +928,7 @@ PanelWindow {
                     Rectangle { anchors.fill: parent; radius: height / 2; color: Voice.listening ? Theme.withAlpha(Theme.accent, 0.22) : "transparent"
                                 border.width: Voice.listening ? 1 : 0; border.color: Theme.withAlpha(Theme.accent, 0.5)
                                 scale: 1 + (Voice.listening ? Voice.level * 0.25 : 0)
-                                Behavior on scale { NumberAnimation { duration: 90 } } }
+                                Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } } }
                     LIcon { anchors.centerIn: parent; icon: Voice.transcribing ? "hourglass_top" : "mic"; size: 18; fill: Voice.listening ? 1 : 0
                             color: Voice.listening ? Theme.accent : Theme.textMuted }
                 }

@@ -143,7 +143,7 @@ GlassSurface {
                             height: parent.height
                             width: parent.width * Math.max(0, Math.min(1, Battery.percentage))
                             color: Theme.withAlpha(batt.tone, batt.plain ? 0.24 : 0.4)
-                            Behavior on width { NumberAnimation { duration: Theme.motion.large } }
+                            Behavior on width { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                         }
                         Row {
                             id: battRow

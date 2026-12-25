@@ -163,8 +163,8 @@ GlassSurface {
                     opacity: cell.isActive || cell.containsMouse ? 1 : 0.62
                     asynchronous: true
                     scale: cell.pressed ? 0.86 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
-                    Behavior on implicitSize { NumberAnimation { duration: Theme.motion.micro } }
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
+                    Behavior on implicitSize { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                 }
                 Rectangle {
@@ -176,7 +176,7 @@ GlassSurface {
                     radius: d / 2
                     color: cell.isOccupied || cell.containsMouse ? Theme.textSecondary : Theme.textMuted
                     opacity: cell.isOccupied || cell.containsMouse ? 1 : 0.55
-                    Behavior on d { NumberAnimation { duration: Theme.motion.micro } }
+                    Behavior on d { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                 }
             }

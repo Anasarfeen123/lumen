@@ -10,9 +10,12 @@ GlassSurface {
     property string motionStyle: "popup"       // popup | sidebar | dialog | sheet
     property int motionOrigin: Item.Top
     property real offsetX: 0
-    property real offsetY: motionStyle === "sidebar" ? 0 : motionStyle === "sheet" ? Theme.space.s4 : motionStyle === "dialog" ? Theme.space.s2 : -Theme.space.s1
+    property real offsetY: motionStyle === "sidebar" ? 0 : motionStyle === "sheet" ? Theme.space.s6 : motionStyle === "dialog" ? Theme.space.s3 : -Theme.space.s2
     property real progress: 0
     property real alpha: 0
+    // The contents trail the surface a little: 0 → 1, slower than `progress`, on the way in
+    // only. A panel shifts each part by (1 - unfold) × its place, so they fan into position.
+    property real unfold: 1
     property bool initialized: false
     property bool didSettle: true
     readonly property bool retained: shown || progress > 0.001 || alpha > 0.001 || travel.running || fade.running
@@ -33,13 +36,15 @@ GlassSurface {
         didSettle = false;
         travel.stop(); fade.stop();
         if (shown && announce) opening(fresh);
+        if (Theme.reducedMotion) { unroll.stop(); unfold = 1; }
+        else if (shown && fresh) unroll.restart();
         const distance = Math.abs(goal - progress);
         if (Theme.reducedMotion || distance <= 0.001) progress = goal;
         else {
             travel.from = progress; travel.to = goal;
             // Short reversals finish sooner without snapping or replaying an entrance.
             travel.duration = Math.max(1, Math.round(Theme.surfaceDuration(motionStyle, shown) * Math.sqrt(distance)));
-            travel.easing.bezierCurve = shown ? Theme.curveSurface : Theme.curveAccelerate;
+            travel.easing.bezierCurve = !shown ? Theme.curveAccelerate : motionStyle === "sidebar" ? Theme.curveSurface : Theme.curveSpring;
             travel.start();
         }
         const opacityDistance = Math.abs(goal - alpha);
@@ -60,6 +65,7 @@ GlassSurface {
     Component.onCompleted: { initialized = true; if (shown) transition(true); }
     Connections { target: Theme; function onReducedMotionChanged() { if (root.initialized) root.transition(false); } }
     NumberAnimation { id: travel; target: root; property: "progress"; easing.type: Easing.Bezier; onFinished: root.notifySettled() }
+    NumberAnimation { id: unroll; target: root; property: "unfold"; from: 0; to: 1; duration: Math.round(Theme.surfaceDuration(root.motionStyle, true) * 1.6); easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveSpring }
     NumberAnimation { id: fade; target: root; property: "alpha"; easing.type: Easing.OutQuad; onFinished: root.notifySettled() }
 
     opacity: alpha
