@@ -1,4 +1,4 @@
-// A month at a glance at the foot of the control centre.
+// A month at a glance, in the planner.
 //   ‹ › step months · the title returns to today · weekends are quieter
 //   today: accent pill · weeks start on Monday
 import QtQuick
@@ -6,7 +6,7 @@ import qs.theme
 import qs.components
 import qs.services
 
-Rectangle {
+Item {
     id: root
     required property date today
     property int shift: 0                     // months away from today
@@ -16,29 +16,24 @@ Rectangle {
     readonly property int offset: (new Date(year, month, 1).getDay() + 6) % 7
     readonly property int days: new Date(year, month + 1, 0).getDate()
     readonly property bool thisMonth: shift === 0
-    readonly property real cellW: (width - Theme.space.s3 * 2) / 7
+    readonly property real cellW: (width) / 7
 
-    implicitHeight: col.implicitHeight + Theme.space.s3 * 2
-    radius: Theme.radius.md
-    color: Theme.withAlpha(Theme.surfaceElevated, 0.85)
-    border.width: 1
-    border.color: Theme.border
+    implicitHeight: col.implicitHeight
 
-    Connections { target: Sidebar; function onOpenChanged() { if (Sidebar.open) root.shift = 0; } }
+    Connections { target: Planner; function onOpenChanged() { if (Planner.open) root.shift = 0; } }
 
     Column {
         id: col
-        x: Theme.space.s3; y: Theme.space.s3
-        width: parent.width - Theme.space.s3 * 2
+        width: parent.width
         spacing: Theme.space.s1
 
         Item {
             width: parent.width; height: 28
             HoverTarget {
-                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                width: title.implicitWidth + Theme.space.s3 * 2; height: 28
+                anchors.verticalCenter: parent.verticalCenter
+                x: -Theme.space.s2; width: title.implicitWidth + Theme.space.s2 * 2; height: 28
                 onClicked: root.shift = 0
-                LText { id: title; anchors.centerIn: parent; role: "bodyStrong"
+                LText { id: title; anchors.centerIn: parent; role: "panelHeading"
                         text: Qt.formatDate(root.shown, root.year === root.today.getFullYear() ? "MMMM" : "MMMM yyyy") }
             }
             Row {

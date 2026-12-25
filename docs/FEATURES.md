@@ -12,8 +12,8 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 
 - **One bar that adapts.** On an empty workspace it's three floating glass pills: workspaces, the island, and status. When windows are open the island stretches into one floating bar, the **Ribbon**, which carries more:
   - a **window strip**: this workspace's windows as icons after the app name (click to focus, middle-click to close);
-  - **shoulders** either side of the island with only what's relevant now: now playing (with play/pause), your Focus mode or timer, the weather, your next event ("Standup · in 25 min"), a warning when the system is straining, and Halo;
-  - **vitals**: a small CPU line and memory in use beside the status icons.
+  - **shoulders** either side of the island with only what's relevant now: now playing (with play/pause), your Focus mode or timer, your next event ("Standup · in 25 min"), and a warning when the computer has been struggling for a while;
+  - **system stats**, if you want them always there (Settings → Bar & Island): a small CPU line and memory in use.
 - **Peek:** hover a window icon or a workspace dot for live previews, each with its title, workspace, CPU and memory (the whole process tree) and what it's playing. Click to go there; middle-click closes.
 - **The Dynamic Island** in the middle shows what's happening now:
   - a clock with a live equalizer while music plays;
@@ -39,14 +39,14 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - **Bluetooth list:** your devices (with battery levels), then **Nearby** devices, searched for only while the list is open. Click one to pair it; it's trusted, so it reconnects by itself next time. **⋯** offers Disconnect and Forget.
   - **Up to four toggles**, chosen in Settings → Bar & Island: Focus, Caffeine, Night light, Power mode, Microphone, Airplane, Game mode, Dark, Glass, keyboard backlight, WARP or VPN. All of them, and the capture tools, are in the launcher.
   - Volume and brightness with live percentages, per-app volume, now playing, and the battery.
-- **Notifications** (<kbd>Super</kbd>+<kbd>N</kbd>): one card per app. Busy apps collapse into a stack. Swipe to dismiss, or dismiss a whole app at once. There's a Do Not Disturb pill, and an "All caught up" state when the list is empty.
+- **Notifications** (<kbd>Super</kbd>+<kbd>N</kbd>): one card per app. Busy apps collapse into a stack. Swipe to dismiss, or dismiss a whole app at once. There's a Do Not Disturb pill, and the panel is only as tall as what is in it.
 - **Keyboard:** arrow keys move between toggles, Space toggles, Enter opens a tile's list, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches tabs, Esc closes.
 
 ## Planner (left sidebar, <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>)
 
-- **Weather** from Open-Meteo, with no account. You type a city once; nothing is sent before that.
+- **Weather** in one line under the date, from Open-Meteo, with no account; click it for the next days or to change the place. You type a city once; nothing is sent before that.
 - **Agenda** in plain language: `fri 7pm Concert`, `tomorrow 9:30 Standup`, `3/10 Birthday`. The island reminds you ten minutes before.
-- **To-dos** and a **notes** pad that saves as you type. Everything is stored in plain files under `~/.local/state/lumen`.
+- **To-dos** under the agenda, as a list or a board. **Calendar** and **Week** (screen time) have their own tabs, and the scratchpad opens in Lumen Notes. Everything is stored in plain files under `~/.local/state/lumen`.
 
 ## Finding and switching
 
@@ -72,7 +72,7 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 
 ## Notes (<kbd>Super</kbd>+<kbd>O</kbd>, new note <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>)
 
-- **Plain Markdown files** in `~/Notes`, one per note — Obsidian, Markor or any editor opens them too. The planner's Notes card is `Scratchpad.md` there.
+- **Plain Markdown files** in `~/Notes`, one per note — Obsidian, Markor or any editor opens them too. The planner's scratchpad line opens `Scratchpad.md` there.
 - **The app:** notes newest first with pins on top, search inside every note, write in Markdown (Enter continues lists, <kbd>Ctrl</kbd>+<kbd>B</kbd>/<kbd>I</kbd>/<kbd>K</kbd>/<kbd>L</kbd> for bold, italic, link, checkbox) or read it formatted (<kbd>Ctrl</kbd>+<kbd>E</kbd>). Saves as you type; deleted notes wait in Recently deleted.
 - **On your phone:** Settings → Notes sets up Syncthing — scan a code with Syncthing-Fork, accept the phone, and notes sync both ways, device to device, no cloud. A note changed on the phone updates in place; if you were editing it too, you choose which to keep.
 

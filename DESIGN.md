@@ -740,7 +740,7 @@ Rules that keep it that way:
 - **Spacing groups things, not boxes or titles.** A card means "press this whole thing".
 - **Accent means on or selected.** Volume and brightness are levels, so their fill is neutral.
 - **No filler:** no greeting, picture or date (the bar has the date).
-- The panel is as tall as its content. Notifications uses the full height.
+- The panel is as tall as its content, on both tabs. With nothing in it, Notifications says so in one line.
 
 Super+A opens Controls, Super+N opens Notifications, and the top-right corner opens Controls.
 
@@ -850,12 +850,19 @@ and a small shake when something's wrong; dimmed and slow in quiet hours. Rules:
 - **Circle to search** (Super+Z) freezes the screen; you draw round anything and a sheet rises with
   what you can do with it. The circled piece lifts out of a dim; the stroke is light, and fades.
 
+### 29.2 The planner
+
+Top to bottom: the date, the weather in one line (click it for the next days and the place), what's next. Then **Today**
+(classes, agenda, to-dos), **Calendar** and **Week**. Sections are a heading and space, never a box. The scratchpad is one
+line that opens in Lumen Notes; the planner doesn't have an editor of its own. The panel is as tall as its content.
+
 ## 30. The Ribbon and Peek
 
 With windows open, the bar is the island stretched edge to edge: the **Ribbon**. It should never
 feel empty or busy. Its shoulders (either side of the island) carry chips that exist only while they
 have something to say, ordered nearest-to-the-island by importance, and a chip that wouldn't fit
-before the app menu or status pill is simply not shown. Vitals stay muted until something strains.
+before the app menu or status pill is simply not shown. The bar is not a dashboard: no weather, no graphs. A processor or
+memory chip appears only when the computer has been struggling for half a minute, and leaves when it stops.
 **Peek** answers "what's in there?" without switching: a quiet card after a short hover (a pass-over
 isn't a request), live previews and the facts that matter (title, workspace, CPU and memory of the
 whole process tree, what it's playing). It never takes the keyboard and leaves with the pointer.

@@ -1,8 +1,9 @@
-// Left sidebar — your day (Super+Shift+A). A hero (the date, the weather, what's
-// next with a countdown) over four tabs:
-//   Today      classes and the weather      Calendar   the month and your agenda
-//   To-do      to-dos and notes             Week       screen time and focus
-// Mirrors the right sidebar's glass and motion, sliding in from the left.
+// Left sidebar — your day (Super+Shift+A): the date, the weather in one line,
+// what's next, then three tabs:
+//   Today      classes and events, to-dos      Calendar   the month and your agenda
+//   Week       screen time and focus
+// Sections are set apart by space and a heading, not boxes (DESIGN.md §26).
+// The scratchpad opens in Lumen Notes.
 // Esc or clicking elsewhere closes it. Data: services/Planner, services/Weather.
 import QtQuick
 import QtQuick.Controls.Basic as QQC
@@ -38,8 +39,9 @@ PanelWindow {
     HyprlandFocusGrab { active: win.showing; windows: [win]; onCleared: Planner.open = false }
     SystemClock { id: clock; precision: SystemClock.Minutes }
     property string tab: "today"
-    readonly property var tabs: [{ id: "today", label: "Today", icon: "wb_sunny" }, { id: "calendar", label: "Calendar", icon: "calendar_month" },
-                                 { id: "todo", label: "To-do", icon: "checklist" }, { id: "week", label: "Week", icon: "insights" }]
+    readonly property var tabs: [{ id: "today", label: "Today" }, { id: "calendar", label: "Calendar" }, { id: "week", label: "Week" }]
+    property bool forecast: false       // the weather line, opened
+    function go(t) { tab = tabs.some(x => x.id === t) ? t : "today"; }       // ("todo" was a tab once)
     // What's next today: the class you're in or the next one, or the next event
     readonly property var nextUp: {
         clock.date;
@@ -56,43 +58,27 @@ PanelWindow {
         const at = nd.date.getTime() + nd.first.start * 60000;
         const tomorrow = nd.date.getTime() - d0 === 86400000;
         return { title: nd.first.title, where: nd.first.venue, at, end: 0, now: false, icon: "school",
-                 label: tomorrow ? "TOMORROW" : Qt.formatDate(nd.date, "dddd").toUpperCase(), when: Qt.formatTime(new Date(at), Theme.clock12h ? "h:mm AP" : "HH:mm") };
+                 label: tomorrow ? "Tomorrow" : Qt.formatDate(nd.date, "dddd"), when: Qt.formatTime(new Date(at), Theme.clock12h ? "h:mm AP" : "HH:mm") };
     }
     function untilText(ms) {
         const m = Math.round((ms - clock.date.getTime()) / 60000);
         return m <= 0 ? "now" : m < 60 ? "in " + m + " min" : "in " + Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
     }
 
-    component Card: Rectangle {
-        id: card
+    // A section: a heading (with room for a control), then its rows
+    component Section: Column {
+        id: section
         property string title: ""
-        property string icon: ""
         default property alias body: inner.data
         property alias headerRight: right.data
         width: parent.width
-        implicitHeight: head.height + inner.childrenRect.height + Theme.space.s3 * 2 + Theme.space.s2
-        radius: Theme.radius.md
-        color: Theme.surfaceElevated
-        border.width: 0
+        spacing: Theme.space.s2
         Item {
-            id: head
-            x: Theme.space.s3; y: Theme.space.s3
-            width: parent.width - Theme.space.s3 * 2; height: 24
-            Row {
-                spacing: Theme.space.s2
-                anchors.verticalCenter: parent.verticalCenter
-                LIcon { icon: card.icon; size: 16; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                LText { role: "panelHeading"; text: card.title; anchors.verticalCenter: parent.verticalCenter }
-            }
+            width: parent.width; height: 24
+            LText { role: "panelHeading"; text: section.title; anchors.verticalCenter: parent.verticalCenter }
             Row { id: right; anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: Theme.space.s1 }
         }
-        Item {
-            id: inner
-            x: Theme.space.s3
-            anchors.top: head.bottom; anchors.topMargin: Theme.space.s2
-            width: parent.width - Theme.space.s3 * 2
-            height: childrenRect.height
-        }
+        Item { id: inner; width: parent.width; height: childrenRect.height }
     }
 
     MotionSurface {
@@ -104,7 +90,12 @@ PanelWindow {
         level: "panel"
         radius: Theme.radius.lg
         width: win.panelWidth
-        anchors { top: parent.top; bottom: parent.bottom; left: parent.left; topMargin: Theme.edgeGap; bottomMargin: Theme.edgeGap; leftMargin: Theme.edgeGap }
+        anchors { top: parent.top; left: parent.left; topMargin: Theme.edgeGap; leftMargin: Theme.edgeGap }
+        height: Math.min(win.height - Theme.edgeGap * 2, header.height + Theme.space.s5 + flick.anchors.topMargin + flick.contentHeight)
+        Behavior on height {
+            enabled: panel.progress === 1 && !Theme.reducedMotion
+            NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized }
+        }
         focus: win.showing
         Keys.onEscapePressed: Planner.open = false
         // Scroll with the keyboard too (a text field keeps its own keys)
@@ -120,11 +111,11 @@ PanelWindow {
         // Reset a fresh opening; a quick reversal keeps the current page and scroll.
         onOpening: fresh => {
             if (!fresh) return;
-            win.tab = Planner.wantTab || "today"; Planner.wantTab = "";
+            win.go(Planner.wantTab); Planner.wantTab = ""; win.forecast = false;
             tabMotion.snap(); flick.cancelFlick(); flick.animating = false; flick.contentY = 0;
             classes.dayOffset = 0; classes.whatIf = false;
         }
-        Connections { target: Planner; function onWantTabChanged() { if (Planner.wantTab) win.tab = Planner.wantTab; } }
+        Connections { target: Planner; function onWantTabChanged() { if (Planner.wantTab) { win.go(Planner.wantTab); Planner.wantTab = ""; } } }
         PageTransition {
             id: tabMotion
             key: win.tab
@@ -133,65 +124,48 @@ PanelWindow {
             onSwapped: { flick.cancelFlick(); flick.animating = false; flick.contentY = 0; }
         }
 
-        // ── The hero (stays put while the rest scrolls): the date, the weather,
-        //    what's next, and the tabs ──
+        // ── Stays put while the rest scrolls: the date, the weather, what's next, the tabs ──
         Column {
             id: header
             anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s5 }
             spacing: Theme.space.s4
-            Item {
-                width: parent.width; height: dateCol.height
-                Column {
-                    id: dateCol
-                    LText { role: "panelCaption"; color: Theme.accent; text: Qt.formatDate(clock.date, "dddd").toUpperCase(); font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                    LText { role: "panelTitle"; text: Qt.formatDate(clock.date, "d MMMM") }
-                }
-                // the weather at a glance (tap: Today)
+            Column {
+                width: parent.width
+                spacing: Theme.space.s1
+                LText { role: "panelTitle"; text: Qt.formatDate(clock.date, "dddd d MMMM"); width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18 }
+                // the weather, one line (click: the next days, and the place)
                 HoverTarget {
-                    visible: Weather.ready
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    width: wxRow.implicitWidth + 18; height: 44; radius: 22
-                    onClicked: win.tab = "today"
-                    Rectangle { anchors.fill: parent; radius: 22; z: -1; color: Theme.withAlpha(Theme.surfaceElevated, 0.7); border.width: 1; border.color: Theme.border }
-                    Row { id: wxRow; anchors.centerIn: parent; spacing: 6
-                          LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 24; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                          LText { role: "heading"; text: Math.round(Weather.now?.temp ?? 0) + "°"; anchors.verticalCenter: parent.verticalCenter } }
+                    x: -Theme.space.s2
+                    width: wxRow.implicitWidth + Theme.space.s2 * 2; height: 28; radius: Theme.radius.sm
+                    onClicked: { win.forecast = !(win.forecast && win.tab === "today"); win.tab = "today"; }
+                    Row {
+                        id: wxRow
+                        anchors.centerIn: parent
+                        spacing: Theme.space.s2
+                        LIcon { visible: Weather.ready; icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay ?? true); size: 18; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                        LText { color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
+                                text: Weather.ready ? Math.round(Weather.now?.temp ?? 0) + "°, " + Weather.describe(Weather.now?.code ?? 0).toLowerCase()
+                                    : Weather.place === null ? "Set your city for the weather" : Weather.error !== "" ? Weather.error : "Weather…" }
+                        LIcon { icon: "expand_more"; size: 16; color: Theme.textMuted; rotation: win.forecast ? 180 : 0; anchors.verticalCenter: parent.verticalCenter }
+                    }
                 }
             }
             // what's next, with a countdown
-            Rectangle {
+            Item {
                 visible: !!win.nextUp
-                width: parent.width; height: 60; radius: Theme.radius.md
-                color: Theme.surfaceElevated
-                border.width: 0; border.color: Theme.border
-                Rectangle { width: 4; radius: 2; height: parent.height - 18; x: 9; anchors.verticalCenter: parent.verticalCenter; color: Theme.accent }
+                width: parent.width; height: nextCol.height
                 Column {
-                    anchors { left: parent.left; leftMargin: 22; right: nextWhen.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                    LText { role: "panelCaption"; color: Theme.accent; text: win.nextUp?.label ?? (win.nextUp?.now ? "NOW" : "NEXT UP"); font.letterSpacing: 1; font.weight: Font.DemiBold }
-                    LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; text: (win.nextUp?.title ?? "") + (win.nextUp?.where ? "  ·  " + win.nextUp.where : "") }
+                    id: nextCol
+                    anchors { left: parent.left; right: nextWhen.left; rightMargin: Theme.space.s3 }
+                    LText { role: "panelCaption"; color: Theme.textSecondary; text: win.nextUp?.label ?? (win.nextUp?.now ? "Now" : "Next") }
+                    LText { width: parent.width; elide: Text.ElideRight; role: "heading"; text: win.nextUp?.title ?? "" }
+                    LText { width: parent.width; elide: Text.ElideRight; role: "panelCaption"; color: Theme.textSecondary; visible: text !== ""; text: win.nextUp?.where ?? "" }
                 }
                 LText {
                     id: nextWhen
-                    anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                    role: "bodyStrong"; color: Theme.accent
-                    font.features: ({ "tnum": 1 })
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    role: "bodyStrong"; color: win.nextUp?.now ? Theme.accent : Theme.text
                     text: win.nextUp ? win.nextUp.when ?? (win.nextUp.now ? "till " + Qt.formatTime(new Date(win.nextUp.end), Theme.clock12h ? "h:mm AP" : "HH:mm") : win.untilText(win.nextUp.at)) : ""
-                }
-            }
-            // the next to-do, one line (tap: the To-do tab)
-            HoverTarget {
-                readonly property var open: Planner.todos.filter(t => !t.done)
-                visible: open.length > 0
-                width: parent.width; height: 30; radius: Theme.radius.sm
-                onClicked: win.tab = "todo"
-                Row {
-                    anchors { left: parent.left; leftMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                    spacing: Theme.space.s2
-                    LIcon { icon: "check_box_outline_blank"; size: 16; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                    LText { width: Math.min(implicitWidth, 280); elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
-                            text: (parent.parent.open.find(t => Planner.stageOf(t) === "doing") ?? parent.parent.open[0])?.text ?? "" }
-                    LText { visible: parent.parent.open.length > 1; role: "panelCaption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
-                            text: "+" + (parent.parent.open.length - 1) }
                 }
             }
             // the tabs: a track with the open one's pill gliding to it
@@ -207,7 +181,6 @@ PanelWindow {
                     color: Theme.surfaceHover
                     border.width: 1; border.color: Theme.withAlpha(Theme.text, 0.08)
                     Behavior on x { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-                    Rectangle { anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 1 } width: parent.width * 0.4; height: 1; color: Theme.withAlpha(Theme.accent, 0.5) }
                 }
                 Row {
                     anchors { fill: parent; margins: 4 }
@@ -219,10 +192,7 @@ PanelWindow {
                             width: parent.width / win.tabs.length; height: parent.height
                             cursorShape: Qt.PointingHandCursor
                             onClicked: win.tab = modelData.id
-                            Row { anchors.centerIn: parent; spacing: 5
-                                  LIcon { icon: modelData.icon; size: 15; fill: parent.parent.on ? 1 : 0; color: parent.parent.on ? Theme.accent : Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                                  LText { role: "barCaption"; text: modelData.label
-                                          color: parent.parent.on ? Theme.text : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter } }
+                            LText { anchors.centerIn: parent; role: "bar"; text: modelData.label; color: parent.on ? Theme.text : Theme.textSecondary }
                         }
                     }
                 }
@@ -239,7 +209,7 @@ PanelWindow {
 
         Flickable {
             id: flick
-            anchors { top: header.bottom; topMargin: Theme.space.s3; bottom: parent.bottom; left: parent.left; right: parent.right }
+            anchors { top: header.bottom; topMargin: Theme.space.s4; bottom: parent.bottom; left: parent.left; right: parent.right }
             clip: true
             contentWidth: width
             contentHeight: col.height + Theme.space.s4
@@ -279,48 +249,60 @@ PanelWindow {
 
         Column {
             id: col
-            x: Theme.space.s4
-            width: flick.width - Theme.space.s4 * 2
-            spacing: Theme.space.s3
+            x: Theme.space.s5
+            width: flick.width - Theme.space.s5 * 2
+            spacing: Theme.space.s6
             opacity: tabMotion.reveal
             enabled: win.tab === tabMotion.presentedKey
             transform: Translate { y: tabMotion.offset }
 
-            Card {
-                visible: tabMotion.presentedKey === "today" && Amazecc.cfg.enabled
-                title: "College & hostel"; icon: "school"
+            // ── The weather line, opened: the next days, and the place ──
+            Section {
+                visible: tabMotion.presentedKey === "today" && win.forecast
+                title: Weather.place ? Weather.place.name : "Weather"
+                headerRight: [
+                    HoverTarget { visible: Weather.place !== null; width: 26; height: 26; onClicked: Weather.refresh()
+                                  LIcon { anchors.centerIn: parent; icon: "refresh"; size: 16; color: Theme.textMuted } },
+                    HoverTarget { visible: Weather.place !== null; width: 26; height: 26; onClicked: Weather.clearPlace()
+                                  LIcon { anchors.centerIn: parent; icon: "edit_location_alt"; size: 16; color: Theme.textMuted } }
+                ]
                 Column {
-                    width: parent.width; spacing: Theme.space.s2
-                    // laundry waiting to be picked up (from the last laundry day)
-                    Row {
-                        visible: !!Amazecc.laundryWaiting
-                        width: parent.width; spacing: Theme.space.s2
-                        LIcon { icon: "checkroom"; size: 16; color: Theme.warning; anchors.verticalCenter: parent.verticalCenter }
-                        LText { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16 - pickT.width - 2 * Theme.space.s2; elide: Text.ElideRight
-                                role: "bodyStrong"; text: "Pick up your laundry" + (Amazecc.laundryWaiting?.days > 1 ? " (since " + Qt.formatDate(new Date(Amazecc.laundryWaiting.when), "ddd") + ")" : "") }
-                        HoverTarget { id: pickT; width: pickL.implicitWidth + 20; height: 26; radius: 13; anchors.verticalCenter: parent.verticalCenter
-                                      onClicked: Amazecc.pickedUp()
-                                      Rectangle { anchors.fill: parent; radius: 13; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
-                                      LText { id: pickL; anchors.centerIn: parent; role: "caption"; text: "Picked it up" } }
+                    width: parent.width
+                    spacing: Theme.space.s2
+                    // Not set yet
+                    LField {
+                        visible: Weather.place === null
+                        width: parent.width
+                        icon: "search"
+                        placeholder: "Your city, e.g. “Delhi” — then weather appears here"
+                        onAccepted: t => Weather.setPlace(t)
                     }
-                    LText { visible: !!Amazecc.nextLaundry; width: parent.width; wrapMode: Text.Wrap; role: "bodyStrong"; color: Theme.accent; text: Amazecc.nextLaundry ? "Laundry · " + Qt.formatDate(new Date(Amazecc.nextLaundry.when), "ddd, d MMM") + " · Block " + (Amazecc.campusProfile.block || "") : "" }
-                    Flow {
-                        width: parent.width; spacing: Theme.space.s2
-                        // outlined pills with an icon, so they read as buttons (they were bare words)
+                    // a one-tap guess: your college's city when AmazeCC is set up
+                    HoverTarget {
+                        visible: Weather.place === null && Amazecc.cfg?.enabled === true
+                        width: guessRow.implicitWidth + 24; height: 30; radius: 15
+                        onClicked: Weather.setPlace("Chennai")
+                        Rectangle { anchors.fill: parent; radius: 15; z: -1; color: Theme.withAlpha(Theme.accent, 0.12); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
+                        Row { id: guessRow; anchors.centerIn: parent; spacing: 6
+                              LIcon { icon: "school"; size: 15; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                              LText { role: "panelCaption"; color: Theme.accent; text: "Use Chennai — your campus"; anchors.verticalCenter: parent.verticalCenter } }
+                    }
+                    LText { visible: Weather.error !== ""; role: "panelCaption"; color: Theme.error; text: Weather.error }
+                    // Next days
+                    Row {
+                        visible: Weather.ready
+                        width: parent.width
                         Repeater {
-                            model: [{ id: "laundry", icon: "local_laundry_service", label: "Laundry" }, { id: "mess", icon: "restaurant", label: "Mess menu" }, { id: "grades", icon: "school", label: "Grades" }]
-                            HoverTarget {
-                                id: cbtn
+                            model: Weather.days.slice(1, 5)
+                            delegate: Column {
                                 required property var modelData
-                                width: cbRow.implicitWidth + 24; height: 32; radius: 16
-                                activeFocusOnTab: true
-                                function go() { Planner.open = false; Amazecc.launch(modelData.id); }
-                                onClicked: go()
-                                Keys.onReturnPressed: go()
-                                Rectangle { anchors.fill: parent; radius: 16; z: -1; color: Theme.withAlpha(Theme.text, cbtn.activeFocus ? 0.1 : 0.05); border.width: 1; border.color: cbtn.activeFocus ? Theme.accent : Theme.border }
-                                Row { id: cbRow; anchors.centerIn: parent; spacing: 6
-                                      LIcon { icon: cbtn.modelData.icon; size: 15; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                                      LText { role: "caption"; text: cbtn.modelData.label; anchors.verticalCenter: parent.verticalCenter } }
+                                width: parent.width / 4
+                                spacing: 2
+                                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"; color: Theme.textMuted
+                                        text: Qt.formatDate(new Date(modelData.date + "T12:00"), "ddd") }
+                                LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: Weather.icon(modelData.code, true); size: 20; color: Theme.textSecondary }
+                                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"
+                                        text: Math.round(modelData.max) + "° / " + Math.round(modelData.min) + "°" }
                             }
                         }
                     }
@@ -331,7 +313,7 @@ PanelWindow {
             MonthCard { visible: tabMotion.presentedKey === "calendar"; width: parent.width; today: clock.date }
 
             // ── Exam mode: the week before an exam, a countdown and today's revision ──
-            Card {
+            Section {
                 id: examMode
                 readonly property var next: Amazecc.cfg.enabled ? Amazecc.nextExam : null
                 readonly property int days: next ? Amazecc.daysTo(next.when) : 99
@@ -339,7 +321,6 @@ PanelWindow {
                 readonly property var todayPlan: plan.find(p => Amazecc.dateKey(p.day) === Amazecc.dateKey(clock.date)) ?? null
                 visible: tabMotion.presentedKey === "today" && !!next && days <= 7
                 title: "Exam mode"
-                icon: "local_fire_department"
                 headerRight: LText { role: "panelCaption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
                                      text: Amazecc.exams.filter(e => e.when > Date.now() && Amazecc.daysTo(e.when) <= 7).length + " this week" }
                 Column {
@@ -371,7 +352,7 @@ PanelWindow {
                             id: todayCol
                             x: Theme.space.s3; y: Theme.space.s2
                             width: parent.width - Theme.space.s3 * 2
-                            LText { role: "panelCaption"; color: Theme.accent; text: examMode.todayPlan?.eve ? "TONIGHT — THE EVE OF THE EXAM" : "REVISE TODAY" }
+                            LText { role: "panelCaption"; color: Theme.accent; text: examMode.todayPlan?.eve ? "Tonight, the eve of the exam" : "Revise today" }
                             LText { width: parent.width; wrapMode: Text.Wrap; role: "body"; text: (examMode.todayPlan?.items ?? []).join(" · ") }
                         }
                     }
@@ -408,7 +389,7 @@ PanelWindow {
             }
 
             // ── Classes (AmazeCC: today's timetable, attendance that needs care) ──
-            Card {
+            Section {
                 id: classes
                 visible: Amazecc.cfg.enabled && tabMotion.presentedKey === "today"
                 property int dayOffset: 0                  // 0 today, 1 tomorrow…
@@ -417,7 +398,6 @@ PanelWindow {
                 readonly property var list: Amazecc.classesOn(day)
                 readonly property var info: Amazecc.dayInfo(day)
                 title: classes.info?.order ? "Classes · " + Amazecc.dayNames[classes.info.order] + " order" : "Classes"
-                icon: "school"
                 readonly property string ago: {
                     const m = Math.round((clock.date.getTime() - Amazecc.updated) / 60000);
                     return !Amazecc.updated ? "" : m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
@@ -563,77 +543,10 @@ PanelWindow {
                 }
             }
 
-            // ── Weather ──
-            Card {
-                visible: tabMotion.presentedKey === "today"
-                title: Weather.place ? Weather.place.name : "Weather"
-                icon: "location_on"
-                headerRight: [
-                    HoverTarget { visible: Weather.place !== null; width: 26; height: 26; onClicked: Weather.refresh()
-                                  LIcon { anchors.centerIn: parent; icon: "refresh"; size: 16; color: Theme.textMuted } },
-                    HoverTarget { visible: Weather.place !== null; width: 26; height: 26; onClicked: Weather.clearPlace()
-                                  LIcon { anchors.centerIn: parent; icon: "edit_location_alt"; size: 16; color: Theme.textMuted } }
-                ]
-                Column {
-                    width: parent.width
-                    spacing: Theme.space.s2
-                    // Not set yet
-                    LField {
-                        visible: Weather.place === null
-                        width: parent.width
-                        icon: "search"
-                        placeholder: "Your city, e.g. “Delhi” — then weather appears here"
-                        onAccepted: t => Weather.setPlace(t)
-                    }
-                    // a one-tap guess: your college's city when AmazeCC is set up
-                    HoverTarget {
-                        visible: Weather.place === null && Amazecc.cfg?.enabled === true
-                        width: guessRow.implicitWidth + 24; height: 30; radius: 15
-                        onClicked: Weather.setPlace("Chennai")
-                        Rectangle { anchors.fill: parent; radius: 15; z: -1; color: Theme.withAlpha(Theme.accent, 0.12); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
-                        Row { id: guessRow; anchors.centerIn: parent; spacing: 6
-                              LIcon { icon: "school"; size: 15; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                              LText { role: "panelCaption"; color: Theme.accent; text: "Use Chennai — your campus"; anchors.verticalCenter: parent.verticalCenter } }
-                    }
-                    LText { visible: Weather.error !== ""; role: "panelCaption"; color: Theme.error; text: Weather.error }
-                    // Now
-                    Row {
-                        visible: Weather.ready
-                        spacing: Theme.space.s3
-                        LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 44; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            LText { role: "title"; font.pixelSize: 28; text: Math.round(Weather.now?.temp ?? 0) + "°" }
-                            LText { role: "panelCaption"; color: Theme.textSecondary
-                                    text: Weather.describe(Weather.now?.code ?? 0) + " · feels " + Math.round(Weather.now?.feels ?? 0) + "° · wind " + Math.round(Weather.now?.wind ?? 0) + " km/h" }
-                        }
-                    }
-                    // Next days
-                    Row {
-                        visible: Weather.ready
-                        width: parent.width
-                        Repeater {
-                            model: Weather.days.slice(1, 5)
-                            delegate: Column {
-                                required property var modelData
-                                width: parent.width / 4
-                                spacing: 2
-                                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"; color: Theme.textMuted
-                                        text: Qt.formatDate(new Date(modelData.date + "T12:00"), "ddd") }
-                                LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: Weather.icon(modelData.code, true); size: 20; color: Theme.textSecondary }
-                                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"
-                                        text: Math.round(modelData.max) + "° / " + Math.round(modelData.min) + "°" }
-                            }
-                        }
-                    }
-                }
-            }
-
             // ── Agenda ──
-            Card {
-                visible: tabMotion.presentedKey === "calendar"
+            Section {
+                visible: tabMotion.presentedKey !== "week"
                 title: "Agenda"
-                icon: "event"
                 Column {
                     width: parent.width
                     spacing: Theme.space.s1
@@ -682,11 +595,10 @@ PanelWindow {
             }
 
             // ── To-do ──
-            Card {
-                visible: tabMotion.presentedKey === "todo"
+            Section {
+                visible: tabMotion.presentedKey === "today"
                 id: todoCard
                 title: "To-do"
-                icon: "checklist"
                 property bool board: Persist.data.todoBoard ?? false
                 headerRight: [
                     HoverTarget { width: 26; height: 24; onClicked: Persist.data.todoBoard = !todoCard.board
@@ -710,7 +622,7 @@ PanelWindow {
                                 width: (parent.width - 2 * Theme.space.s2) / 3
                                 spacing: 4
                                 LText { role: "panelCaption"; font.weight: Font.DemiBold; color: colm.modelData.id === "doing" ? Theme.accent : Theme.textMuted
-                                        text: colm.modelData.label.toUpperCase() + " · " + Planner.todos.filter(t => Planner.stageOf(t) === colm.modelData.id).length }
+                                        text: colm.modelData.label + " " + Planner.todos.filter(t => Planner.stageOf(t) === colm.modelData.id).length }
                                 Repeater {
                                     model: Planner.todos.map((t, i) => ({ t, i })).filter(x => Planner.stageOf(x.t) === colm.modelData.id)
                                     MouseArea {
@@ -762,12 +674,53 @@ PanelWindow {
                 }
             }
 
+            // ── College & hostel ──
+            Section {
+                visible: tabMotion.presentedKey === "today" && Amazecc.cfg.enabled
+                title: "College & hostel"
+                Column {
+                    width: parent.width; spacing: Theme.space.s2
+                    // laundry waiting to be picked up (from the last laundry day)
+                    Row {
+                        visible: !!Amazecc.laundryWaiting
+                        width: parent.width; spacing: Theme.space.s2
+                        LIcon { icon: "checkroom"; size: 16; color: Theme.warning; anchors.verticalCenter: parent.verticalCenter }
+                        LText { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16 - pickT.width - 2 * Theme.space.s2; elide: Text.ElideRight
+                                role: "bodyStrong"; text: "Pick up your laundry" + (Amazecc.laundryWaiting?.days > 1 ? " (since " + Qt.formatDate(new Date(Amazecc.laundryWaiting.when), "ddd") + ")" : "") }
+                        HoverTarget { id: pickT; width: pickL.implicitWidth + 20; height: 26; radius: 13; anchors.verticalCenter: parent.verticalCenter
+                                      onClicked: Amazecc.pickedUp()
+                                      Rectangle { anchors.fill: parent; radius: 13; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+                                      LText { id: pickL; anchors.centerIn: parent; role: "caption"; text: "Picked it up" } }
+                    }
+                    LText { visible: !!Amazecc.nextLaundry; width: parent.width; wrapMode: Text.Wrap; role: "bodyStrong"; color: Theme.accent; text: Amazecc.nextLaundry ? "Laundry · " + Qt.formatDate(new Date(Amazecc.nextLaundry.when), "ddd, d MMM") + " · Block " + (Amazecc.campusProfile.block || "") : "" }
+                    Flow {
+                        width: parent.width; spacing: Theme.space.s2
+                        // outlined pills with an icon, so they read as buttons (they were bare words)
+                        Repeater {
+                            model: [{ id: "laundry", icon: "local_laundry_service", label: "Laundry" }, { id: "mess", icon: "restaurant", label: "Mess menu" }, { id: "grades", icon: "school", label: "Grades" }]
+                            HoverTarget {
+                                id: cbtn
+                                required property var modelData
+                                width: cbRow.implicitWidth + 24; height: 32; radius: 16
+                                activeFocusOnTab: true
+                                function go() { Planner.open = false; Amazecc.launch(modelData.id); }
+                                onClicked: go()
+                                Keys.onReturnPressed: go()
+                                Rectangle { anchors.fill: parent; radius: 16; z: -1; color: Theme.withAlpha(Theme.text, cbtn.activeFocus ? 0.1 : 0.05); border.width: 1; border.color: cbtn.activeFocus ? Theme.accent : Theme.border }
+                                Row { id: cbRow; anchors.centerIn: parent; spacing: 6
+                                      LIcon { icon: cbtn.modelData.icon; size: 15; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                                      LText { role: "caption"; text: cbtn.modelData.label; anchors.verticalCenter: parent.verticalCenter } }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── Your week: screen time & focus (services/ScreenTime, this machine only) ──
-            Card {
+            Section {
                 id: weekCard
                 visible: tabMotion.presentedKey === "week"
                 title: "Your week"
-                icon: "insights"
                 property bool menu: false
                 property bool confirmClear: false
                 readonly property var w: ScreenTime.week
@@ -901,64 +854,19 @@ PanelWindow {
                 }
             }
 
-            // ── Notes: at least a comfortable box, the rest of the panel when
-            //    there's room, and as long as what you've written ──
-            Rectangle {
-                id: notesCard
-                visible: tabMotion.presentedKey === "todo"
-                width: parent.width
-                readonly property real minH: 180
-                // `y` doesn't depend on this height, so no binding loop
-                height: Math.max(minH, flick.height - y - Theme.space.s4,
-                                 notesHead.height + notesArea.implicitHeight + Theme.space.s3 * 2 + Theme.space.s2)
-                radius: Theme.radius.md
-                color: Theme.surfaceElevated
-                border.width: 1; border.color: notesArea.activeFocus ? Theme.withAlpha(Theme.accent, 0.5) : Theme.border
-                Behavior on border.color { ColorAnimation { duration: Theme.motion.micro } }
-                Row {
-                    id: notesHead
-                    x: Theme.space.s3; y: Theme.space.s3
-                    height: 24
-                    spacing: Theme.space.s2
-                    LIcon { icon: "edit_note"; size: 16; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                    LText { role: "bodyStrong"; text: "Notes"; anchors.verticalCenter: parent.verticalCenter }
+            // ── The scratchpad: its first line; it opens in Lumen Notes ──
+            HoverTarget {
+                visible: tabMotion.presentedKey === "today"
+                x: -Theme.space.s2
+                width: parent.width + Theme.space.s2 * 2; height: 36; radius: Theme.radius.sm
+                Accessible.name: "Open the scratchpad"
+                onClicked: { Planner.open = false; Notes.launch("Scratchpad.md"); }
+                LText {
+                    anchors { left: parent.left; leftMargin: Theme.space.s2; right: openIcon.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+                    elide: Text.ElideRight; color: Theme.textSecondary
+                    text: Planner.notes.trim().split("\n")[0].replace(/^#+\s*/, "") || "Open the scratchpad"
                 }
-                Row {
-                    anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: notesHead.verticalCenter }
-                    spacing: Theme.space.s1
-                    LText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Planner.notes.length > 0
-                        role: "panelCaption"; color: Theme.textMuted
-                        text: { const w = Planner.notes.trim().split(/\s+/).filter(x => x).length; return w + (w === 1 ? " word" : " words"); }
-                    }
-                    // All your notes (Lumen Notes; this one is Scratchpad.md there)
-                    HoverTarget { width: 26; height: 26; radius: 13; onClicked: { Planner.open = false; Notes.launch("Scratchpad.md"); }
-                                  LIcon { anchors.centerIn: parent; icon: "open_in_new"; size: 15; color: Theme.textMuted } }
-                }
-                // Clicking anywhere in the box starts typing
-                MouseArea {
-                    anchors { top: notesHead.bottom; bottom: parent.bottom; left: parent.left; right: parent.right }
-                    cursorShape: Qt.IBeamShape
-                    onClicked: { notesArea.forceActiveFocus(); notesArea.cursorPosition = notesArea.length; }
-                }
-                QQC.TextArea {
-                    id: notesArea
-                    anchors { top: notesHead.bottom; left: parent.left; right: parent.right; margins: Theme.space.s3; topMargin: Theme.space.s2 }
-                    text: Planner.notes
-                    onTextChanged: Planner.setNotes(text)
-                    onCursorRectangleChanged: if (activeFocus) flick.ensureVisible(notesArea, cursorRectangle.y, cursorRectangle.height)
-                    onActiveFocusChanged: if (activeFocus) flick.ensureVisible(notesArea, cursorRectangle.y, cursorRectangle.height)
-                    wrapMode: TextEdit.Wrap
-                    color: Theme.text
-                    placeholderText: "Jot something down…  (saved as you type)"
-                    placeholderTextColor: Theme.textMuted
-                    selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                    font.family: Theme.fontUi
-                    font.pixelSize: 13
-                    background: null
-                    padding: 0
-                }
+                LIcon { id: openIcon; anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter } icon: "open_in_new"; size: 16; color: Theme.textMuted }
             }
         }
         }

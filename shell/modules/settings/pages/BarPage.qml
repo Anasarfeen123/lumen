@@ -32,11 +32,10 @@ Page {
         SetRow {
             icon: "monitor_heart"
             title: "System stats in the bar"
-            description: (Persist.data.barVitals ?? "busy") === "busy" ? "The CPU line and memory appear when the computer is busy (CPU over 30 % or memory over 80 %)."
-                       : (Persist.data.barVitals ?? "busy") === "always" ? "The CPU line and memory are always beside the status pill." : "Never shown — the Monitor app has them."
+            description: "When strained: only if the computer is struggling"
             Segmented {
                 width: 240
-                options: [{ id: "busy", label: "When busy" }, { id: "always", label: "Always" }, { id: "never", label: "Never" }]
+                options: [{ id: "busy", label: "When strained" }, { id: "always", label: "Always" }, { id: "never", label: "Never" }]
                 current: Persist.data.barVitals ?? "busy"
                 onPicked: id => Persist.data.barVitals = id
             }

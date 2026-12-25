@@ -3,7 +3,8 @@
 // that have something to say right now, nearest-to-the-island first:
 //
 //   left   now playing (art, title, play/pause) · Focus mode / timer
-//   right  weather · your next event · a busy system (only when it is) · Halo
+//   right  low battery · your next event or class · the computer straining
+// Weather lives in the planner, Halo is Super+Shift+Space.
 //
 // They follow the island's width as it grows and shrinks, and a chip that
 // wouldn't fit before the app menu / status pill simply isn't shown.
@@ -31,6 +32,12 @@ Item {
     onShownChanged: Sysinfo.request(sysKey, shown ? "ribbon" : "")
     Component.onCompleted: Sysinfo.request(sysKey, shown ? "ribbon" : "")
     Component.onDestruction: Sysinfo.request(sysKey, "")
+
+    // Busy for half a minute, not for a moment: a build starting isn't news
+    property bool cpuStrained: false
+    readonly property bool cpuHigh: Sysinfo.cpu > 0.85
+    onCpuHighChanged: if (!cpuHigh) cpuStrained = false
+    Timer { interval: 30000; running: root.shown && root.cpuHigh && !root.cpuStrained; onTriggered: root.cpuStrained = true }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property var nextEvent: {
@@ -202,12 +209,6 @@ Item {
             LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: Battery.forecastText + " left"; color: Battery.forecastMin < 20 ? Theme.warning : Theme.text }
         }
         Chip {
-            want: Weather.ready
-            onClicked: Planner.toggle()
-            LIcon { anchors.verticalCenter: parent.verticalCenter; icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay ?? true); size: 15; color: Theme.textSecondary }
-            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: Math.round(Weather.now?.temp ?? 0) + "°" }
-        }
-        Chip {
             want: root.nextEvent !== null
             onClicked: Planner.toggle()
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "event"; size: 15; color: Theme.accent }
@@ -242,24 +243,17 @@ Item {
         }
         Chip {
             // Only when something is actually straining
-            readonly property bool hot: Sysinfo.cpu > 0.8 || Sysinfo.cpuTemp > 88 || (Sysinfo.memTotal > 0 && Sysinfo.memUsed / Sysinfo.memTotal > 0.9)
-            want: hot
+            readonly property bool hot: root.cpuStrained || Sysinfo.cpuTemp > 88 || (Sysinfo.memTotal > 0 && Sysinfo.memUsed / Sysinfo.memTotal > 0.9)
+            want: hot && (Persist.data.barVitals ?? "busy") === "busy"      // "always": Vitals already shows it
             onClicked: SettingsState.launch("system")
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "speed"; size: 15; color: Theme.warning }
             LText {
                 anchors.verticalCenter: parent.verticalCenter
                 role: "barCaption"
                 text: Sysinfo.cpuTemp > 88 ? Math.round(Sysinfo.cpuTemp) + "°C"
-                    : Sysinfo.cpu > 0.8 ? "CPU " + Math.round(Sysinfo.cpu * 100) + "%"
+                    : root.cpuStrained ? "CPU " + Math.round(Sysinfo.cpu * 100) + "%"
                     : "Memory " + Math.round(Sysinfo.memUsed / Sysinfo.memTotal * 100) + "%"
             }
-        }
-        Chip {
-            // With Halo shown beside the island's clock, that ring is the way in
-            want: Ai.provider !== "off" && !Halo.present
-            onClicked: Ai.toggle()
-            HaloRing { anchors.verticalCenter: parent.verticalCenter }
-            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: "Halo"; color: Theme.textSecondary }
         }
     }
 
@@ -306,19 +300,5 @@ Item {
         // Arrives gently when it becomes relevant
         opacity: fits ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
-    }
-
-    // Halo's mark, small
-    component HaloRing: Rectangle {
-        width: 13; height: 13; radius: 6.5
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.accent
-        opacity: Ai.busy ? 1 : 0.85
-        SequentialAnimation on scale {
-            running: Ai.busy && !Theme.reducedMotion; loops: Animation.Infinite; alwaysRunToEnd: true
-            NumberAnimation { to: 1.15; duration: 600; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
-        }
     }
 }

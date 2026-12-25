@@ -5,7 +5,7 @@
 //             count, newest time, collapse, dismiss-all. Inside, newest first.
 //             More than two → collapsed to the latest two with a stacked-
 //             sheets edge and "Show N more".
-//   empty     "You're all caught up" (or the Do Not Disturb note)
+//   empty     one quiet line
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -15,6 +15,8 @@ import qs.services
 
 Item {
     id: root
+    // what it would take to show everything; the panel grows up to the screen
+    readonly property real wantedHeight: toolbar.height + (Notifications.count === 0 ? Theme.space.s4 * 2 + 20 : Theme.space.s3 + flick.contentHeight)
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -240,25 +242,10 @@ Item {
     }
 
     // ── empty ──
-    Column {
-        anchors.centerIn: flick
+    LText {
+        anchors { top: toolbar.bottom; topMargin: Theme.space.s4; left: parent.left; leftMargin: Theme.space.s1 }
         visible: Notifications.count === 0
-        spacing: Theme.space.s3
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 76; height: 76; radius: 38
-            color: Theme.withAlpha(Theme.accent, 0.10)
-            border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.25)
-            LIcon {
-                anchors.centerIn: parent
-                icon: Notifications.dnd ? "do_not_disturb_on" : "notifications_active"
-                size: 34; fill: 1
-                color: Theme.accent
-            }
-        }
-        LText { anchors.horizontalCenter: parent.horizontalCenter; role: "heading"
-                text: Notifications.dnd ? "Do Not Disturb is on" : "You're all caught up" }
-        LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"; color: Theme.textMuted
-                text: Notifications.dnd ? "Only urgent alerts will interrupt you" : "New notifications will appear here" }
+        color: Theme.textSecondary
+        text: "No notifications"
     }
 }

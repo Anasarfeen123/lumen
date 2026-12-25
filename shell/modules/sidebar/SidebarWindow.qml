@@ -54,10 +54,11 @@ PanelWindow {
         width: win.panelWidth
         anchors { top: parent.top; right: parent.right; topMargin: Theme.edgeGap; rightMargin: Theme.edgeGap }
 
-        // Controls: only as tall as what's in it. Notifications: the full height.
+        // Only as tall as what's in it, up to the screen
         readonly property real fullHeight: win.height - Theme.edgeGap * 2
         readonly property real controlsHeight: tabs.height + Theme.space.s4 * 2 + controlsPage.contentHeight
-        height: Sidebar.tab === "controls" ? Math.min(fullHeight, controlsHeight) : fullHeight
+        readonly property real notifHeight: tabs.height + Theme.space.s4 * 3 + notifPage.wantedHeight
+        height: Math.min(fullHeight, Sidebar.tab === "controls" ? controlsHeight : notifHeight)
         Behavior on height {
             enabled: panel.progress === 1 && !Theme.reducedMotion     // not while it slides in or out
             NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized }

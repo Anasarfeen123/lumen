@@ -111,7 +111,7 @@
 |---|---|
 | <kbd>Super</kbd> + <kbd>N</kbd> | Notifications |
 | <kbd>Super</kbd> + <kbd>A</kbd> | Control centre |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> | Your day: weather, agenda, to-dos, notes |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> | Your day: agenda, to-dos, calendar, weather |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Focus (Do Not Disturb) |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd> | Cycle Focus modes (Work, Game, Sleep …) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | Clear notifications |

@@ -43,7 +43,7 @@ One pill at the top of the screen tells you what just happened: music, notificat
 ### Two sidebars
 **Controls** (<kbd>Super</kbd>+<kbd>A</kbd>): Wi-Fi and Bluetooth (pair nearby devices in one click), four toggles you choose, per-app volume and media.
 **Notifications** (<kbd>Super</kbd>+<kbd>N</kbd>): grouped by app, swipe to dismiss.
-**Planner** (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>): weather, agenda (“fri 7pm Concert”), to-dos and notes.
+**Planner** (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>): your day: classes, agenda (“fri 7pm Concert”) and to-dos, with the weather in one line.
 
 </td>
 </tr>
@@ -80,7 +80,7 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 
 ### And lately
 - **Desktop tools:** a screenshot workbench, folder portals in the bar (opt-in), a temporary file shelf, a cancellable file queue, a storage explorer, named colour swatches and a meeting tray. [How to use them](docs/TOOLS.md).
-- **The Ribbon:** with windows open the island stretches into one bar: your windows, now playing, weather, your next event, a call on air, battery time left, and **Peek** (hover for live previews with CPU and memory).
+- **The Ribbon:** with windows open the island stretches into one bar: your windows, now playing, your next event, a call on air, battery time left, and **Peek** (hover for live previews with CPU and memory).
 - **WhatsApp** (experimental, needs setup), through your own WhatsApp Web session: messages in the island and Ribbon, quick reply (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>), "Send to WhatsApp", and Halo drafts ("tell Arya I'll send the build tonight"). Lumen never sends; you press Enter.
 - **Drop Zone:** drag files to the right edge to send, compress, open with, move or ask Halo.
 - **Lumen Link** (needs KDE Connect on your phone): your phone over KDE Connect even on hostel/campus Wi-Fi (Bluetooth network set up automatically, internet stays on Wi-Fi), clipboard from your phone.
@@ -125,7 +125,7 @@ Inside any Wayland desktop, `bin/lumen-session` runs Lumen in a window, so nothi
 |---|---|
 | Tap <kbd>Super</kbd> | Search apps, windows, maths, commands |
 | <kbd>Super</kbd>+<kbd>A</kbd> · <kbd>Super</kbd>+<kbd>N</kbd> | Control centre · Notifications |
-| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Planner: weather, agenda, to-dos, notes |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Planner: agenda, to-dos, calendar, weather |
 | <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> | Previous / next workspace that has windows |
 | <kbd>Alt</kbd>+<kbd>Tab</kbd> | Switch windows |
 | <kbd>Super</kbd>+<kbd>V</kbd> | Clipboard history |

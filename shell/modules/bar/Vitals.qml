@@ -1,5 +1,6 @@
 // A quiet pulse beside the status pill: a CPU line of the last minute and
-// memory in use. Muted unless something is straining. Click: Settings → System.
+// memory in use, for those who want it all the time (Settings → Bar & Island →
+// "Always"). Otherwise a chip appears when something strains (RibbonChips).
 import QtQuick
 import qs.theme
 import qs.components
@@ -15,10 +16,7 @@ HoverTarget {
     width: row.implicitWidth + 16
     height: Theme.barHeight - 12
     radius: height / 2
-    // Settings → Bar & Island: "always" | "busy" (CPU over 30 % or memory over 80 %) | "never"
-    readonly property string mode: Persist.data.barVitals ?? "busy"
-    readonly property bool busy: Sysinfo.cpu > 0.3 || memPct > 0.8
-    opacity: shown && history.length > 1 && (mode === "always" || (mode === "busy" && busy)) ? 1 : 0
+    opacity: shown && history.length > 1 && Persist.data.barVitals === "always" ? 1 : 0
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
     onClicked: SettingsState.launch("system")
