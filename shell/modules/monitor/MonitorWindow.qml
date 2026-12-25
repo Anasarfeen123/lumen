@@ -17,6 +17,7 @@ FloatingWindow {
     color: Theme.withAlpha(Theme.bg, 0.9)
 
     property string tab: "processes"
+    readonly property bool live: tab === "processes" || tab === "performance"   // the views that sample
     property string resource: ""            // Performance: which one to show first
     function go(where) {
         const [t, r] = String(where || "processes").split("/");
@@ -66,30 +67,14 @@ FloatingWindow {
             Column {
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s3; topMargin: Theme.space.s5 }
                 spacing: 2
-                Row {
-                    leftPadding: Theme.space.s2; bottomPadding: Theme.space.s4
-                    spacing: Theme.space.s2
-                    LIcon { icon: "monitor_heart"; size: 24; color: Theme.accent; fill: 1; anchors.verticalCenter: parent.verticalCenter }
-                    LText { role: "heading"; text: "Monitor"; anchors.verticalCenter: parent.verticalCenter }
-                }
+                LText { role: "heading"; text: "Monitor"; leftPadding: Theme.space.s3; bottomPadding: Theme.space.s4 }
                 Repeater {
                     model: win.tabs
-                    delegate: HoverTarget {
+                    delegate: NavRow {
                         required property var modelData
-                        required property int index
-                        readonly property bool on: win.tab === modelData.id
-                        width: parent.width; height: 40; radius: Theme.radius.sm
-                        onClicked: win.tab = modelData.id
-                        Rectangle { anchors.fill: parent; radius: parent.radius; z: -1; color: parent.on ? Theme.withAlpha(Theme.accent, 0.14) : "transparent" }
-                        Rectangle { visible: parent.on; width: 3; height: 18; radius: 1.5; color: Theme.accent; anchors { left: parent.left; verticalCenter: parent.verticalCenter } }
-                        Row {
-                            anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                            spacing: Theme.space.s3
-                            LIcon { icon: modelData.icon; size: 18; color: parent.parent.on ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: parent.parent.on ? "bodyStrong" : "body"; text: modelData.label; anchors.verticalCenter: parent.verticalCenter }
-                        }
-                        LText { anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                                role: "caption"; color: Theme.textMuted; text: "Ctrl+" + (index + 1) }
+                        width: parent.width
+                        icon: modelData.icon; label: modelData.label; on: win.tab === modelData.id
+                        onActivated: win.tab = modelData.id
                     }
                 }
             }
@@ -98,7 +83,6 @@ FloatingWindow {
                 anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: Theme.space.s4 }
                 spacing: 3
                 LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textSecondary; text: SystemMonitor.info.host ?? "" }
-                LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted; text: SystemMonitor.info.os ?? "" }
                 LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
                         text: SystemMonitor.s.uptime ? "Up " + SystemMonitor.duration(SystemMonitor.s.uptime) : "" }
             }
@@ -122,14 +106,16 @@ FloatingWindow {
                     clearOnAccept: false
                     input.Keys.onEscapePressed: { search.text = ""; win.contentItem.forceActiveFocus(); }
                 }
-                Segmented {
-                    width: 180
+                LDropdown {
+                    visible: win.live
+                    width: 130
                     anchors.verticalCenter: parent.verticalCenter
-                    options: [{ id: "0.5", label: "0.5 s" }, { id: "1", label: "1 s" }, { id: "2", label: "2 s" }, { id: "5", label: "5 s" }]
+                    options: [{ id: "0.5", label: "Every 0.5 s" }, { id: "1", label: "Every 1 s" }, { id: "2", label: "Every 2 s" }, { id: "5", label: "Every 5 s" }]
                     current: String(SystemMonitor.interval)
                     onPicked: id => SystemMonitor.interval = parseFloat(id)
                 }
                 IconButton {
+                    visible: win.live
                     icon: SystemMonitor.paused ? "play_arrow" : "pause"
                     tone: SystemMonitor.paused ? Theme.accent : Theme.textSecondary
                     onActivated: SystemMonitor.paused = !SystemMonitor.paused
@@ -148,24 +134,14 @@ FloatingWindow {
         Component { id: startupC; StartupView { query: search.text } }
         Component { id: servicesC; ServicesView { query: search.text } }
 
-        // ── footer: totals, and what just happened ──
+        // ── what just happened (no totals: Processes and Performance show them) ──
         Item {
             id: footer
             anchors { bottom: parent.bottom; left: rail.right; right: parent.right; leftMargin: Theme.space.s5; rightMargin: Theme.space.s4 }
-            height: 32
-            readonly property var m: SystemMonitor.s.mem ?? {}
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.space.s4
-                LText { role: "caption"; color: Theme.textMuted; text: (SystemMonitor.s.procs ?? []).length + " processes" }
-                LText { role: "caption"; color: Theme.textMuted; text: "CPU " + Math.round(SystemMonitor.s.cpu ?? 0) + "%" }
-                LText { role: "caption"; color: Theme.textMuted
-                        text: "Memory " + SystemMonitor.bytes((footer.m.total ?? 0) - (footer.m.available ?? 0)) + " of " + SystemMonitor.bytes(footer.m.total ?? 0) }
-                LText { role: "caption"; color: Theme.textMuted; text: "Load " + (SystemMonitor.s.load ?? []).map(x => x.toFixed(2)).join(" · ") }
-                LText { visible: SystemMonitor.paused; role: "caption"; color: Theme.warning; text: "Paused — Space to resume" }
-            }
-            LText { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    visible: win.toast !== ""; role: "caption"; color: win.toastBad ? Theme.error : Theme.accent; text: win.toast }
+            readonly property string text: win.toast || (SystemMonitor.paused && win.live ? "Paused. Space to resume" : "")
+            height: text ? 32 : Theme.space.s3
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; text: footer.text
+                    color: win.toast ? (win.toastBad ? Theme.error : Theme.text) : Theme.textSecondary }
         }
     }
 }

@@ -273,31 +273,29 @@ Item {
     Item {
         id: actions
         anchors { bottom: parent.bottom; left: parent.left; right: details.left; leftMargin: Theme.space.s5; rightMargin: Theme.space.s3 }
-        height: 48
+        height: view.sel ? 48 : 0; visible: !!view.sel
         LText {
             anchors { left: parent.left; right: btns.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
             elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
             text: view.sel ? view.sel.name + " · PID " + view.sel.pid + (view.sel.count > 1 ? " · " + view.sel.count + " processes" : "") + " · " + SystemMonitor.stateName(view.sel.members[0]?.state ?? "")
-                           : "Select a process. Delete ends it, Enter shows details."
+                           : ""
         }
         Row {
             id: btns
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: Theme.space.s2
-            enabled: !!view.sel
-            opacity: enabled ? 1 : 0.45
             Btn { icon: "info"; text: "Details"; onClicked: { view.detailsOpen = !view.detailsOpen; if (view.detailsOpen && view.sel) SystemMonitor.loadDetail(view.sel.pid); } }
             Btn { icon: view.sel?.suspended ? "play_arrow" : "pause"; text: view.sel?.suspended ? "Resume" : "Suspend"; onClicked: SystemMonitor.suspend(view.sel, !view.sel.suspended) }
             Btn {
                 id: endBtn
-                property bool armedForce: false
+                // asked nicely once already: the next press forces it
+                property string asked: ""
+                readonly property bool armedForce: !!view.sel && asked === view.sel.key
                 icon: armedForce ? "dangerous" : "close"
                 text: armedForce ? "Force end" : "End task"
                 danger: true
-                onClicked: { SystemMonitor.endTask(view.sel, armedForce); armedForce = false; }
-                onPressAndHold: armedForce = true
+                onClicked: { const force = armedForce; asked = force ? "" : view.sel.key; SystemMonitor.endTask(view.sel, force); }
             }
-            Btn { icon: "dangerous"; text: "Force"; danger: true; visible: !endBtn.armedForce; onClicked: SystemMonitor.endTask(view.sel, true) }
         }
     }
     component Btn: HoverTarget {

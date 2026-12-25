@@ -69,8 +69,7 @@ Item {
             width: side.width; height: 74; radius: Theme.radius.md
             onClicked: view.pick = modelData.id
             Rectangle { anchors.fill: parent; radius: parent.radius; z: -1
-                        color: res.on ? Theme.withAlpha(Theme.accent, 0.12) : res.containsMouse ? Theme.withAlpha(Theme.text, 0.04) : "transparent"
-                        border.width: res.on ? 1 : 0; border.color: Theme.withAlpha(Theme.accent, 0.35) }
+                        color: res.on ? Theme.withAlpha(Theme.text, 0.07) : "transparent" }
             Graph {
                 id: spark
                 anchors { left: parent.left; leftMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
@@ -78,7 +77,7 @@ Item {
                 values: SystemMonitor.series(res.modelData.series)
                 values2: res.modelData.series2 ? SystemMonitor.series(res.modelData.series2) : []
                 max: res.modelData.max
-                points: 40; grid: false; lineWidth: 1.2
+                points: Math.max(2, Math.min(40, values.length)); grid: false; lineWidth: 1.2   // full width from the start
                 color: res.on ? Theme.accent : Theme.textSecondary
             }
             Column {
@@ -241,8 +240,8 @@ Item {
                     LIcon { icon: "battery_alert"; size: 22; color: Theme.warning; anchors.verticalCenter: parent.verticalCenter }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        LText { role: "bodyStrong"; text: "Stuck awake — its power management failed" }
-                        LText { role: "caption"; color: Theme.textSecondary; text: "It can't go to sleep, so it uses the battery even when nothing needs it. Fixing asks for your password." }
+                        LText { role: "bodyStrong"; text: "Stuck awake" }
+                        LText { role: "caption"; color: Theme.textSecondary; text: "It can't go to sleep, so it uses the battery even when nothing needs it. Fixing it asks for your password." }
                     }
                 }
                 HoverTarget {
@@ -323,11 +322,10 @@ Item {
                     }
                     delegate: Rectangle {
                         required property var modelData
-                        width: Math.max(150, (main.width - Theme.space.s2 * 3) / 4); height: 58
-                        radius: Theme.radius.sm
-                        color: Theme.withAlpha(Theme.surfaceElevated, 0.6); border.width: 1; border.color: Theme.border
+                        width: Math.max(150, (main.width - Theme.space.s2 * 3) / 4); height: 48
+                        color: "transparent"
                         Column {
-                            anchors { left: parent.left; right: parent.right; leftMargin: Theme.space.s3; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                             LText { role: "caption"; color: Theme.textMuted; text: modelData[0] }
                             LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; font.features: { "tnum": 1 }; text: String(modelData[1]) }
                         }

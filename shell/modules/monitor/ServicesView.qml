@@ -39,14 +39,15 @@ Item {
             onPicked: id => view.state = id
         }
         LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted
-                text: view.items.length + " services" + (view.scope === "system" ? " running · managing them needs administrator rights" : "") }
+                text: view.items.length + (view.items.length === 1 ? " service" : " services") }
     }
+    LText { visible: view.items.length === 0; anchors.centerIn: parent; color: Theme.textMuted; text: view.query ? "No service matches." : "No services running." }
     ListView {
         anchors { top: bar.bottom; topMargin: Theme.space.s3; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: Theme.space.s3; rightMargin: Theme.space.s4 }
         clip: true; spacing: 3
         model: view.items
         boundsBehavior: Flickable.StopAtBounds
-        QQC.ScrollBar.vertical: QQC.ScrollBar { width: 10; padding: 2; background: null
+        QQC.ScrollBar.vertical: QQC.ScrollBar { visible: size < 1; width: 10; padding: 2; background: null
             contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.withAlpha(Theme.text, 0.25) } }
         delegate: HoverTarget {
             id: u
@@ -68,9 +69,9 @@ Item {
                 visible: view.scope === "user"
                 anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                 spacing: 2
-                IconButton { icon: "play_arrow"; visible: !u.running; tone: Theme.success; onActivated: SystemMonitor.service(u.modelData.id, "start") }
+                IconButton { icon: "play_arrow"; visible: !u.running; onActivated: SystemMonitor.service(u.modelData.id, "start") }
                 IconButton { icon: "restart_alt"; visible: u.running || u.failed; onActivated: SystemMonitor.service(u.modelData.id, "restart") }
-                IconButton { icon: "stop"; visible: u.running; tone: Theme.error; onActivated: SystemMonitor.service(u.modelData.id, "stop") }
+                IconButton { icon: "stop"; visible: u.running; onActivated: SystemMonitor.service(u.modelData.id, "stop") }
             }
         }
     }

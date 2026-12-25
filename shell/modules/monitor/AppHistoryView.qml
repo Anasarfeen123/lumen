@@ -44,20 +44,20 @@ Item {
             onPicked: id => view.range = id
         }
         LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted
-                text: view.rows.length ? view.dur(view.total) + " of CPU time across " + view.rows.length + " apps (one core fully busy for an hour = 1 h)" : "" }
+                text: view.rows.length ? view.dur(view.total) + " of CPU time across " + view.rows.length + " apps" : "" }
     }
     LText {
         visible: view.rows.length === 0
         anchors.centerIn: parent
         role: "body"; color: Theme.textMuted
-        text: "Nothing recorded yet — Lumen notes app usage every 5 minutes."
+        text: "Nothing recorded yet."
     }
     ListView {
         anchors { top: bar.bottom; topMargin: Theme.space.s3; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: Theme.space.s3; rightMargin: Theme.space.s4 }
         clip: true; spacing: 2
         model: view.rows
         boundsBehavior: Flickable.StopAtBounds
-        QQC.ScrollBar.vertical: QQC.ScrollBar { width: 10; padding: 2; background: null
+        QQC.ScrollBar.vertical: QQC.ScrollBar { visible: size < 1; width: 10; padding: 2; background: null
             contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.withAlpha(Theme.text, 0.25) } }
         delegate: Item {
             id: row
