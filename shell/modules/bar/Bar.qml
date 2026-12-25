@@ -49,7 +49,6 @@ PanelWindow {
         Region { item: chips }
         Region { item: strip }
         Region { item: vitals }
-        Region { item: folders.visible ? folders : null }
     }
 
     // The merged bar is the island stretching out.
@@ -173,15 +172,7 @@ PanelWindow {
         y: Theme.edgeGap
     }
 
-    FolderPortals {
-        id: folders
-        barWindow: bar
-        shown: bar.ribbonOpen && (Persist.data.folderPortals ?? false)
-        x: workspaces.x + workspaces.width + Theme.space.s1
-        y: Theme.edgeGap
-    }
-
-    // Focused app + its menu, after the workspace and folder controls
+    // Focused app + its menu, after the workspaces
     AppMenu {
         id: appMenu
         barWindow: bar
@@ -189,7 +180,7 @@ PanelWindow {
         named: strip.windows.length > 1      // the strip already has its icon
         // appears as the bar's edge reaches it, leaves as the edge passes back
         shown: bar.merged && merged.visible && merged.x <= x + width / 2
-        x: (Persist.data.folderPortals ?? false) ? folders.x + folders.width + Theme.space.s1 : folders.x
+        x: workspaces.x + workspaces.width + Theme.space.s1
         y: Theme.edgeGap
     }
 

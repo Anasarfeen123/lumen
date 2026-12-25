@@ -4,6 +4,7 @@
 Each capture owns a private session directory. Cleanup never removes another
 capture's files, and clipboard errors remain visible in the selection sheet.
 """
+import base64
 import json
 import math
 import os
@@ -104,6 +105,54 @@ def ocr(source):
         return dict(text=result)
 
 
+def codes(source):
+    """QR codes in the piece (scripts/qr.py)."""
+    found = checked([sys.executable, str(Path(__file__).with_name('qr.py')), 'file', str(private_path(source))])
+    value = json.loads(found.splitlines()[-1]) if found else {}
+    return dict(codes=[str(c) for c in value.get('codes', [])][:4], wifi=value.get('wifi'))
+
+
+def translate(text, target='en'):
+    """Google Translate through translate-shell: only when you press Translate."""
+    if not shutil.which('trans'):
+        raise ValueError('Install translate-shell to translate without a model')
+    if not target.replace('-', '').isalpha():
+        raise ValueError('Unknown language')
+    result = checked(['trans', '-no-ansi', '-b', '-no-autocorrect', '-t', target, '--', text[:4000]], timeout=20)
+    if not result:
+        raise ValueError("Couldn't translate that. Are you online?")
+    return dict(text=result)
+
+
+LENS_PAGE = """<!doctype html><meta charset="utf-8"><title>Google Lens</title>
+<style>html{color-scheme:light dark}body{font:16px system-ui;display:grid;place-items:center;height:90vh}</style>
+<p>Opening Google Lens\u2026</p>
+<form method="post" enctype="multipart/form-data" action="https://lens.google.com/v3/upload"><input type="file" name="encoded_image" hidden></form>
+<script>
+const b = Uint8Array.from(atob("%s"), c => c.charCodeAt(0)), d = new DataTransfer();
+d.items.add(new File([b], "image.png", { type: "image/png" }));
+document.querySelector("input").files = d.files;
+document.querySelector("form").submit();
+</script>
+"""
+
+
+def google(source):
+    """A page that hands the picture to Google Lens the moment the browser opens it.
+    It holds a piece of the screen, so it's private and deleted after a minute."""
+    data = private_path(source).read_bytes()
+    folder = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'lumen'
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob('lens-*.html'):
+        old.unlink(missing_ok=True)
+    page = folder / f'lens-{uuid.uuid4().hex}.html'
+    with open(os.open(page, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as out:
+        out.write(LENS_PAGE % base64.b64encode(data).decode())
+    subprocess.Popen(['sh', '-c', 'sleep 60; rm -f -- "$1"', 'sh', str(page)], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return dict(path=str(page))
+
+
 def keep(source, output):
     src = private_path(source)
     out = Path(output)
@@ -142,6 +191,12 @@ def main(argv):
         return crop(*args)
     if command == 'ocr':
         return ocr(*args)
+    if command == 'codes':
+        return codes(*args)
+    if command == 'translate':
+        return translate(*args)
+    if command == 'google':
+        return google(*args)
     if command == 'keep':
         return keep(*args)
     if command == 'save':

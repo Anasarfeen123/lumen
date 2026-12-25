@@ -161,6 +161,8 @@ Singleton {
     }
     // Local models: load in the background when Halo opens, so the first
     // answer starts at once (Ollama keeps it for 15 minutes)
+    // A model already on this computer, one tap away while Halo has none
+    readonly property bool localReady: provider === "off" && (status.ollama ?? false) && (status.ollamaModels ?? []).length > 0
     function warm() {
         if (provider !== "ollama" || !configured || modelLoaded) return;
         Quickshell.execDetached([Theme.lumenRoot + "/scripts/ai.sh", "warm", model]);
@@ -444,7 +446,7 @@ Singleton {
         if (whatsappDraft(raw)) return;
         // Things Lumen can simply do ("turn on dark mode", "remind me at 9 to…"):
         // Halo does them itself, no model needed
-        if (!forceAi && !raw.startsWith("/") && Halo.intent(raw)) {
+        if (!forceAi && !raw.startsWith("/") && Halo.can(raw)) {
             error = "";
             lastLocal = raw; lastLocalAt = Date.now();      // its card offers "Ask the AI instead"
             history = history.filter(h => h !== raw).concat([raw]).slice(-30);
@@ -453,6 +455,14 @@ Singleton {
             return;
         }
         if (!configured && provider !== "off" && (!statusKnown || statusProc.running)) { queued = raw; refreshStatus(); return; }
+        // no model: say so, with what does work (this question isn't lost)
+        if (!configured && !raw.startsWith("/") && ["off", "ollama"].includes(provider)) {
+            error = "";
+            history = history.filter(h => h !== raw).concat([raw]).slice(-30);
+            messages = messages.concat([{ role: "user", text: raw, shown: raw, local: true }]);
+            note(Halo.noModel(raw));
+            return;
+        }
         if (!configured) { error = notReadyReason(); return; }
         error = "";
         history = history.filter(h => h !== raw).concat([raw]).slice(-30);

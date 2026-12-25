@@ -1,5 +1,5 @@
 // The Dynamic Island — one per monitor, rendering what services/Island.qml
-// decides. Events appear only on the focused monitor; others show the clock.
+// decides, on the screen it decides (Island.screen); the others show the clock.
 //
 // Morph (DESIGN.md §8.3): the glass body springs to the new size while the
 // content fades out → swaps → fades in once the shape is mostly there, so
@@ -43,9 +43,12 @@ PanelWindow {
     // The overview's search field has taken the island's place
     readonly property bool handedOff: Overview.handoff && isFocused
 
-    // Local hover intent: only the focused monitor's island feeds the controller.
+    // The island in charge. The others rest, or (Settings: every screen) show the same card
+    readonly property bool owner: Quickshell.screens.length <= 1 || Island.screen === (monitor?.name ?? "")
+    readonly property bool mirrors: Island.everywhere && Island.kind !== "idle" && !Island.pinned && !Island.hovered && !Island.timelineOpen
+    // Local hover intent: only the island in charge feeds the controller.
     property bool hoverIntent: false
-    readonly property string variant: isFocused ? Island.variant : (hoverIntent ? "idlePeek" : "idle")
+    readonly property string variant: owner || mirrors ? Island.variant : (hoverIntent ? "idlePeek" : "idle")
     readonly property bool expanded: ["mediaExpanded", "notification", "critical"].includes(variant)
 
     // Over fullscreen apps, stay invisible unless something is actually happening.
@@ -59,7 +62,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "lumen-island"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: (Island.pinned && isFocused) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (Island.pinned && owner) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     mask: Region { item: win.hidden || win.handedOff ? emptyMask : body }
     Item { id: emptyMask; width: 0; height: 0 }
@@ -73,7 +76,7 @@ PanelWindow {
     //    into a window puts it away, once it has been up a second
     Connections {
         target: Hyprland
-        enabled: win.isFocused
+        enabled: win.owner
         function onActiveToplevelChanged() {
             if (Island.pinned) { Island.unpin(); return; }
             if (Island.active && Island.expanded && !Island.pointerInside && ["halo", "notification", "message", "device", "screenshot", "system", "context"].includes(Island.kind)
@@ -90,7 +93,7 @@ PanelWindow {
     }
     Timer {
         interval: 700
-        running: Island.pinned && win.visited && win.isFocused && !Island.pointerInside && !Island.timelineOpen
+        running: Island.pinned && win.visited && win.owner && !Island.pointerInside && !Island.timelineOpen
         onTriggered: Island.unpin()
     }
 
@@ -185,7 +188,7 @@ PanelWindow {
         HoverHandler {
             cursorShape: Qt.PointingHandCursor
             onHoveredChanged: {
-                if (win.isFocused) Island.pointerInside = hovered;
+                if (win.owner) Island.pointerInside = hovered;
                 if (hovered) { leaveTimer.stop(); enterTimer.restart(); timelineLeave.stop(); }
                 else { enterTimer.stop(); leaveTimer.restart(); if (Island.timelineOpen) timelineLeave.restart(); }
             }
@@ -214,7 +217,7 @@ PanelWindow {
                     Audio.nudge(d > 0 ? 0.05 : -0.05);
                     return;
                 }
-                if (!win.isFocused) return;
+                if (!win.owner) return;
                 acc += d;
                 if (Math.abs(acc) < 120) return;
                 const steps = acc > 0 ? -1 : 1;          // up / left = back in time
@@ -261,7 +264,7 @@ PanelWindow {
     // as the sidebar does — an open island mustn't sit in your way
     // (a moment after it opens: the island has to hold the keyboard first, or
     // Hyprland drops the grab at once)
-    readonly property bool wantsGrab: win.isFocused && (Island.pinned || Island.timelineOpen)
+    readonly property bool wantsGrab: win.owner && (Island.pinned || Island.timelineOpen)
     property bool grabbing: false
     onWantsGrabChanged: { if (wantsGrab) grabSoon.restart(); else { grabSoon.stop(); grabbing = false; } }
     Timer { id: grabSoon; interval: 200; onTriggered: win.grabbing = win.wantsGrab }
@@ -272,10 +275,10 @@ PanelWindow {
     }
 
     // Hover intent — ignore the pointer passing over on its way somewhere else
-    Timer { id: enterTimer; interval: 300; onTriggered: { win.hoverIntent = true; if (win.isFocused) Island.hovered = true; } }
+    Timer { id: enterTimer; interval: 300; onTriggered: { win.hoverIntent = true; if (win.owner || Island.claim(win.monitor?.name ?? "")) Island.hovered = true; } }
     // Moving away closes the timeline (a moment's grace to come back)
     Timer { id: timelineLeave; interval: 900; onTriggered: if (Island.timelineOpen) Island.closeTimeline() }
-    Timer { id: leaveTimer; interval: 250; onTriggered: { win.hoverIntent = false; if (win.isFocused) Island.hovered = false; } }
+    Timer { id: leaveTimer; interval: 250; onTriggered: { win.hoverIntent = false; if (win.owner) Island.hovered = false; } }
 
     function activate(button) {
         if (button === Qt.MiddleButton) { Media.toggle(); return; }

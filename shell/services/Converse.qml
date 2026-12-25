@@ -75,7 +75,7 @@ Singleton {
         if (/^(faster|speak faster|talk faster)$/.test(l)) { Persist.data.haloVoiceRate = Math.min(1.5, (Persist.data.haloVoiceRate ?? 1) + 0.15); reply("Okay, faster."); return; }
         // Halo's own abilities answer in the sheet (Halo.say is routed here while it's open)
         if (Halo.handle(text, "voice")) { settleTimer.restart(); return; }
-        if (!Ai.configured) { reply("I can do things like timers, reminders, your classes and settings — for anything else I need a model. Choose one in Settings → Halo."); return; }
+        if (!Ai.configured) { card(Halo.noModel(text)); return; }
         Halo.session = true;
         Halo.heard = text;
         Ai.send(text);

@@ -229,18 +229,6 @@ Page {
                 Button { text: "Mention again"; onActivated: Persist.data.haloDoctorIgnore = (Persist.data.haloDoctorIgnore ?? []).filter(a => a !== modelData) }
             }
         }
-        SetRow {
-            icon: "self_improvement"
-            title: "Break nudges"
-            description: "After about an hour at the screen"
-            LSwitch { checked: Persist.data.haloBreaks ?? false; onToggled: Persist.data.haloBreaks = !checked }
-        }
-        SetRow {
-            visible: !!Persist.data.haloBirthday
-            icon: "cake"
-            title: "Your birthday: " + Qt.formatDate(new Date(2000, +(Persist.data.haloBirthday ?? "01-01").slice(0, 2) - 1, +(Persist.data.haloBirthday ?? "01-01").slice(3)), "d MMMM")
-            Button { text: "Forget it"; onActivated: Persist.data.haloBirthday = "" }
-        }
     }
 
     Group {

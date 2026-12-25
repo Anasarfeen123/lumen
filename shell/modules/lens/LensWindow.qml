@@ -63,6 +63,7 @@ PanelWindow {
             .find(o => x >= o.at[0] - ox && x < o.at[0] - ox + o.size[0] && y >= o.at[1] - oy && y < o.at[1] - oy + o.size[1]);
         return hit ? Qt.rect(hit.at[0] - ox, hit.at[1] - oy, hit.size[0], hit.size[1]) : Qt.rect(0, 0, win.width, win.height);
     }
+    function go(text) { if (!Lens.ready || Lens.busy) return; if (Ai.configured) Lens.ask(text); else Lens.webSearch(text); }
     function pickBox() { const r = win.box; Lens.pick(Qt.rect(r.x * win.px, r.y * win.py, r.width * win.px, r.height * win.py)); }
     property bool adjusting: false        // dragging a corner or the selection itself
     function redo() { points = []; box = Qt.rect(0, 0, 0, 0); question.text = ""; Lens.reset(); keys.forceActiveFocus(); }
@@ -174,33 +175,37 @@ PanelWindow {
             id: hintRow
             anchors.centerIn: parent
             spacing: 10
-            LText { text: "Circle, scribble or highlight anything · click a window · Esc to close"; anchors.verticalCenter: parent.verticalCenter }
+            LText { text: "Circle anything, or click a window"; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 
     // ── drawing ──
     MouseArea {
         id: drawArea
-        anchors.fill: parent
+        // The picture is shown a little smaller than the screen: a stroke may start or end in
+        // the margin round it, and counts from the edge
+        readonly property int reach: 80
+        function at(m) { return Qt.point(Math.max(0, Math.min(win.width, m.x - reach)), Math.max(0, Math.min(win.height, m.y - reach))); }
+        anchors { fill: parent; margins: -reach }
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.CrossCursor
         enabled: !sheetHover.hovered && !Lens.busy
         property point start
         onPressed: m => {
             if (m.button === Qt.RightButton) { win.redo(); return; }
-            win.points = [Qt.point(m.x, m.y)];
-            start = Qt.point(m.x, m.y);
+            start = at(m);
+            win.points = [start];
             win.drawing = true;
             win.box = Qt.rect(0, 0, 0, 0);
             Lens.reset();
         }
         onPositionChanged: m => {
             if (!win.drawing) return;
-            const p = win.points, l = p[p.length - 1];
-            if (Math.hypot(m.x - l.x, m.y - l.y) < 3) return;
+            const p = win.points, l = p[p.length - 1], q = at(m);
+            if (Math.hypot(q.x - l.x, q.y - l.y) < 3) return;
             // a new list each time: assigning the same (pushed-to) array isn't seen as a
             // change, so the stroke never redrew while you drew
-            win.points = p.concat([Qt.point(m.x, m.y)]);
+            win.points = p.concat([q]);
         }
         onReleased: m => {
             if (!win.drawing) return;
@@ -208,7 +213,7 @@ PanelWindow {
             const p = win.points;
             const xs = p.map(q => q.x), ys = p.map(q => q.y);
             let r = Qt.rect(Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-            if (r.width < 8 && r.height < 8) r = win.windowAt(m.x, m.y);      // a click: the window under it
+            if (r.width < 8 && r.height < 8) r = win.windowAt(at(m).x, at(m).y);      // a click: the window under it
             else r = Qt.rect(r.x - 10, r.y - 10, r.width + 20, r.height + 20);
             // keep it on screen, at least 24 px
             const x = Math.max(0, r.x), y = Math.max(0, r.y);
@@ -444,45 +449,64 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
                     LText { role: "caption"; color: Theme.textMuted
-                            text: Lens.cropping ? "Preparing the selection…" : Lens.reading ? "Reading the text…" : Lens.text ? (n => n + (n === 1 ? " word" : " words") + " found")(Lens.text.split(/\s+/).filter(w => w).length) : "No text in it — Halo can still look at the picture" }
+                            text: Lens.cropping ? "Preparing the selection…" : Lens.reading ? "Reading the text…" : Lens.text ? (n => n + (n === 1 ? " word" : " words") + " found")(Lens.text.split(/\s+/).filter(w => w).length) : Lens.codes.length ? "QR code" : "No text in it" }
+                    // all of it: scroll, and select the part you want
+                    Flickable {
+                        width: parent.width
+                        height: Math.min(contentHeight, 108)
+                        visible: contentHeight > 0
+                        contentHeight: Lens.text !== "" ? words.contentHeight : 0
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
                     TextEdit {
+                        id: words
                         visible: Lens.text !== ""
                         width: parent.width
                         readOnly: true; selectByMouse: true
                         wrapMode: Text.Wrap
-                        text: Lens.text.length > 220 ? Lens.text.slice(0, 220) + "…" : Lens.text
+                        text: Lens.tidy
                         color: Theme.text
                         selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                         font.family: Theme.fontUi; font.pixelSize: Theme.size.body
-                        height: Math.min(contentHeight, 54); clip: true
+                    }
                     }
                 }
             }
 
             LText {
                 width: parent.width
-                visible: Lens.message !== "" || Lens.busy
-                text: Lens.busy ? "Working…" : Lens.message
-                color: Lens.busy ? Theme.textSecondary : Theme.warning
+                visible: Lens.message !== "" || Lens.busy || Lens.translating
+                text: Lens.busy ? "Working…" : Lens.translating ? "Translating…" : Lens.message
+                color: Lens.busy || Lens.translating ? Theme.textSecondary : Theme.warning
                 wrapMode: Text.Wrap; lineHeight: 1.45; textFormat: Text.PlainText
             }
 
-            // Ask Halo
+            // the translation, when there's no model to ask (Google Translate)
+            TextEdit {
+                visible: Lens.translation !== ""
+                width: parent.width
+                readOnly: true; selectByMouse: true; wrapMode: Text.Wrap
+                text: Lens.translation
+                color: Theme.text; selectionColor: Theme.withAlpha(Theme.accent, 0.4)
+                font.family: Theme.fontUi; font.pixelSize: Theme.size.heading
+            }
+
+            // Ask Halo; without a model the same field searches the web
             Rectangle {
                 width: parent.width; height: 44; radius: height / 2
                 color: Theme.withAlpha(Theme.text, 0.05)
                 border.width: 1; border.color: question.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
-                LIcon { id: askOrb; x: 14; anchors.verticalCenter: parent.verticalCenter; icon: "auto_awesome"; size: 18; color: Theme.textSecondary }
+                LIcon { id: askOrb; x: 14; anchors.verticalCenter: parent.verticalCenter; icon: Ai.configured ? "auto_awesome" : "travel_explore"; size: 18; color: Theme.textSecondary }
                 QQC.TextField {
                     id: question
                     anchors { left: askOrb.right; leftMargin: 10; right: askBtn.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
                     background: null
                     color: Theme.text
-                    placeholderText: Ai.configured ? "Ask " + Halo.name + " about this — or just press Enter" : "Halo needs a model to answer — Settings → Halo"
+                    placeholderText: Ai.configured ? "Ask " + Halo.name + " about this" : Lens.text ? "Search the web for this" : "Search the web"
                     placeholderTextColor: Theme.textMuted
                     font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                     selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                    onAccepted: if (Lens.ready && !Lens.busy) Lens.ask(text)
+                    onAccepted: win.go(text)
                     Keys.onEscapePressed: Lens.close()
                 }
                 HoverTarget {
@@ -491,7 +515,7 @@ PanelWindow {
                     opacity: enabled ? 1 : 0.4
                     anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                     width: 32; height: 32
-                    onClicked: if (Lens.ready && !Lens.busy) Lens.ask(question.text)
+                    onClicked: win.go(question.text)
                     Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent; z: -1 }
                     LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: Theme.accentInk }
                 }
@@ -530,15 +554,20 @@ PanelWindow {
             Flow {
                 width: parent.width
                 spacing: 6
+                move: Transition { enabled: !Theme.reducedMotion; NumberAnimation { properties: "x,y"; duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveSurface } }
+                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.motion.normal } }
                 Chip { visible: Lens.asked && !Ai.busy && Ai.messages.length > 0; primary: true; icon: "open_in_full"; text: "Continue in " + Halo.name; onClicked: { Lens.close(); Ai.show(); } }
-                Chip { visible: Lens.text !== ""; enabled: Lens.ready && !Lens.busy; primary: !Lens.asked; icon: "content_copy"; text: "Copy text"; onClicked: Lens.copyText() }
-                Chip { visible: Lens.text !== "" && Ai.configured; enabled: Lens.ready && !Lens.busy; icon: "translate"; text: "Translate"; onClicked: Lens.translate() }
-                Chip { visible: Lens.text !== ""; enabled: !Lens.busy; icon: "travel_explore"; text: "Search the web"; onClicked: Lens.webSearch() }
+                Chip { visible: Lens.link !== ""; enabled: !Lens.busy; primary: !Lens.asked; icon: "open_in_new"; text: "Open " + Lens.link.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/.*$/, "").slice(0, 28); onClicked: Lens.openLink() }
+                Chip { visible: Lens.codes.length > 0 && Lens.link === ""; enabled: !Lens.busy; primary: true; icon: "qr_code_2"; text: "Copy the code's text"; onClicked: Lens.copy(Lens.codes[0]) }
+                Chip { visible: Lens.email !== ""; enabled: !Lens.busy; icon: "mail"; text: "Write to " + Lens.email.slice(0, 28); onClicked: Lens.writeEmail() }
+                Chip { visible: Lens.translation !== ""; enabled: !Lens.busy; primary: true; icon: "content_copy"; text: "Copy translation"; onClicked: Lens.copy(Lens.translation) }
+                Chip { visible: Lens.text !== ""; enabled: Lens.ready && !Lens.busy; primary: !Lens.asked && Lens.link === "" && Lens.translation === ""; icon: "content_copy"; text: words.selectedText ? "Copy selection" : "Copy text"; onClicked: words.selectedText ? Lens.copy(words.selectedText) : Lens.copyText() }
+                Chip { visible: Lens.text !== "" && Lens.translation === "" && !/^\S+$/.test(Lens.text.trim()); enabled: Lens.ready && !Lens.busy && !Lens.translating; icon: "translate"; text: "Translate"; onClicked: Lens.translate() }
+                Chip { visible: Lens.text !== "" && Ai.configured; enabled: !Lens.busy; icon: "travel_explore"; text: "Search the web"; onClicked: Lens.webSearch("") }
                 Chip { enabled: Lens.ready && !Lens.busy; icon: "image_search"; text: "Google Lens"; onClicked: Lens.google() }
-                Chip { enabled: Lens.ready && !Lens.busy; icon: "image"; text: "Copy picture"; onClicked: Lens.copyImage() }
-                Chip { enabled: Lens.ready && !Lens.busy; icon: "save"; text: "Save"; onClicked: Lens.save() }
-                Chip { visible: Link.connected; enabled: Lens.ready && !Lens.busy; icon: "smartphone"; text: "Send to phone"; onClicked: Lens.toPhone() }
-                Chip { enabled: !Lens.busy; icon: "gesture"; text: "Redo"; onClicked: win.redo() }
+                Chip { enabled: Lens.ready && !Lens.busy; compact: true; icon: "image"; text: "Copy picture"; onClicked: Lens.copyImage() }
+                Chip { enabled: Lens.ready && !Lens.busy; compact: true; icon: "save"; text: "Save picture"; onClicked: Lens.save() }
+                Chip { visible: Link.connected; enabled: Lens.ready && !Lens.busy; compact: true; icon: "smartphone"; text: "Send to phone"; onClicked: Lens.toPhone() }
             }
         }
     }
@@ -548,7 +577,8 @@ PanelWindow {
         property string icon
         property string text
         property bool primary: false
-        width: chipRow.implicitWidth + Theme.space.s3 * 2; height: Theme.space.s8
+        property bool compact: false        // just the picture (the name is for screen readers)
+        width: compact ? height : chipRow.implicitWidth + Theme.space.s3 * 2; height: Theme.space.s8
         opacity: enabled ? 1 : 0.45
         activeFocusOnTab: enabled
         Accessible.role: Accessible.Button
@@ -562,7 +592,7 @@ PanelWindow {
         }
         Row { id: chipRow; anchors.centerIn: parent; spacing: 6
               LIcon { icon: chip.icon; size: 15; color: chip.primary ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-              LText { role: "barCaption"; text: chip.text; color: chip.primary ? Theme.accent : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
+              LText { visible: !chip.compact; role: "barCaption"; text: chip.text; color: chip.primary ? Theme.accent : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
     }
 
     // Keyboard: Esc closes (or steps back from a selection), Enter asks
@@ -571,7 +601,7 @@ PanelWindow {
         focus: true
         Keys.onPressed: e => {
             if (e.key === Qt.Key_Escape) { if (win.hasBox && !Lens.asked) win.redo(); else Lens.close(); e.accepted = true; }
-            else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && Lens.ready && !Lens.busy) { Lens.ask(""); e.accepted = true; }
+            else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && Lens.ready && !Lens.busy) { win.go(""); e.accepted = true; }
             else if (e.key === Qt.Key_C && (e.modifiers & Qt.ControlModifier)) { if ((e.modifiers & Qt.ShiftModifier) || !Lens.text) Lens.copyImage(); else Lens.copyText(); e.accepted = true; }
         }
     }

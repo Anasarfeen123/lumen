@@ -1,5 +1,6 @@
 // Bar & Island: what the island shows, hot corners.
 import QtQuick
+import Quickshell
 import qs.theme
 import qs.components
 import qs.services
@@ -9,6 +10,17 @@ Page {
 
     Group {
         title: "Island"
+        SetRow {
+            visible: Quickshell.screens.length > 1
+            icon: "desktop_windows"
+            title: "Show messages on"
+            LDropdown {
+                options: [{ id: "focused", label: "The screen you're using" }, { id: "all", label: "Every screen" }]
+                    .concat(Quickshell.screens.map(s => ({ id: s.name, label: s.model ? s.model + " (" + s.name + ")" : s.name })))
+                current: options.some(o => o.id === Persist.data.islandScreen) ? Persist.data.islandScreen : "focused"
+                onPicked: id => Persist.data.islandScreen = id
+            }
+        }
         SetRow {
             icon: "calendar_today"
             title: "Show the date"
@@ -37,12 +49,6 @@ Page {
                 current: Persist.data.barVitals ?? "busy"
                 onPicked: id => Persist.data.barVitals = id
             }
-        }
-        SetRow {
-            icon: "folder_special"
-            title: "Folders in the bar"
-            description: "Your pinned folders, beside the workspaces"
-            LSwitch { checked: Persist.data.folderPortals ?? false; onToggled: Persist.data.folderPortals = !checked }
         }
         SetRow {
             icon: "picture_in_picture"

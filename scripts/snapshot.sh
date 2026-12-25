@@ -2,7 +2,7 @@
 # snapshot.sh — save and restore a whole setup of windows.
 #   snapshot.sh save <name>      apps, workspaces, floating geometry, terminal folders,
 #                                Focus mode and wallpaper → ~/.local/state/lumen/snapshots/<name>.json
-#   snapshot.sh restore <name>   relaunch what isn't already open, onto the same workspaces
+#   snapshot.sh restore <name>   move what's open into place, start the rest (snapshot-restore.py)
 #   snapshot.sh list             JSON: [{name, windows, saved}]
 #   snapshot.sh delete <name>
 # Apps are relaunched from their desktop entry when one matches (Flatpaks
@@ -12,6 +12,7 @@ set -eu
 DIR=${XDG_STATE_HOME:-$HOME/.local/state}/lumen/snapshots
 mkdir -p "$DIR"
 name() { printf '%s' "${1:?name}" | tr -cd 'A-Za-z0-9 _.-' | tr ' ' '_' | cut -c1-40; }
+label() { [ "$1" = last-session ] && echo "Last session" || printf '%s layout' "$(printf '%s' "$1" | tr '_' ' ')"; }
 ipc="${LUMEN_ROOT:-$HOME/.config/lumen}/bin/lumen-shell-ipc"
 
 # desktop-file id for a window class (StartupWMClass, then file name)
@@ -47,30 +48,16 @@ save)
             --arg wall "$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/lumen/wallpaper" 2>/dev/null)" \
             '{name: $name, saved: (now | floor), focus: $focus, wallpaper: $wall, windows: .}' > "$DIR/$n.json"
     count=$(jq '.windows | length' "$DIR/$n.json")
-    "$ipc" island event bookmark_added "Saved “$n”" "$count windows" >/dev/null 2>&1 || true
+    "$ipc" island event bookmark_added "Saved $(label "$n")" "$count windows" >/dev/null 2>&1 || true
     echo "saved $n ($count windows)" ;;
 restore)
     n=$(name "${2:-}"); f="$DIR/$n.json"
     [ -f "$f" ] || { echo "no snapshot '$n'" >&2; exit 1; }
-    running=$(hyprctl -j clients | jq -c '[.[] | {class, ws: .workspace.id}]')
-    jq -c '.windows[]' "$f" | while IFS= read -r w; do
-        class=$(printf '%s' "$w" | jq -r .class); ws=$(printf '%s' "$w" | jq -r .workspace)
-        # already open on that workspace → leave it
-        printf '%s' "$running" | jq -e --arg c "$class" --argjson ws "$ws" 'any(.[]; .class == $c and .ws == $ws)' >/dev/null && continue
-        cwd=$(printf '%s' "$w" | jq -r .cwd); desk=$(printf '%s' "$w" | jq -r .desktop)
-        if [ -n "$cwd" ] && [ "$class" = kitty ]; then launch="kitty --directory '$(printf '%s' "$cwd" | sed "s/'/'\\\\''/g")'"
-        elif [ -n "$desk" ]; then launch="gtk-launch $desk"
-        else launch=$(printf '%s' "$w" | jq -r '.cmd | map(@sh) | join(" ")'); fi
-        [ -n "$launch" ] || continue
-        rules=$(printf '%s' "$w" | jq -r --argjson ws "$ws" '"{ workspace = \"\($ws) silent\"" +
-            (if .floating then ", float = true, size = \"\(.size[0]) \(.size[1])\", move = \"\(.at[0]) \(.at[1])\"" else "" end) + " }"')
-        esc=$(printf '%s' "$launch" | sed 's/\\/\\\\/g; s/"/\\"/g')
-        hyprctl dispatch "hl.dsp.exec_cmd(\"$esc\", $rules)" >/dev/null
-        sleep 0.15
-    done
+    out=$("${LUMEN_ROOT:-$HOME/.config/lumen}/scripts/snapshot-restore.py" "$f" 2>/dev/null) || out='{"placed":0,"missing":0}'
+    missing=$(printf '%s' "$out" | jq -r '.missing // 0')
     focus=$(jq -r .focus "$f"); [ "$focus" != off ] && [ "$focus" != null ] && "$ipc" focus set "$focus" >/dev/null 2>&1 || true
     wall=$(jq -r .wallpaper "$f"); [ -f "$wall" ] && "${LUMEN_ROOT:-$HOME/.config/lumen}/scripts/wallpaper.sh" set "$wall" >/dev/null 2>&1 || true
-    "$ipc" island event bookmark "Restored “$n”" "$(jq '.windows | length' "$f") windows" >/dev/null 2>&1 || true ;;
+    "$ipc" island event bookmark "$(label "$n")" "$([ "$missing" = 0 ] && echo "Everything in place" || echo "$missing didn't open")" >/dev/null 2>&1 || true ;;
 list)
     for f in "$DIR"/*.json; do [ -f "$f" ] && jq -c '{name, saved, windows: (.windows | length), apps: ([.windows[].class] | unique)}' "$f"; done | jq -s -c 'sort_by(-.saved)' ;;
 delete)

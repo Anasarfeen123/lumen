@@ -1,5 +1,6 @@
 // The Ribbon's window strip: this workspace's windows as app icons, right
 // after the focused app's name. The focused one wears a small accent bar.
+//   scroll: that app's volume
 //   click: focus · middle-click: close · hover: Peek (live preview + stats)
 import QtQuick
 import Quickshell
@@ -54,6 +55,9 @@ Row {
                 Hyprland.dispatch(m.button === Qt.MiddleButton ? `hl.dsp.window.close({ window = "address:${addr}" })`
                                                                : `hl.dsp.focus({ window = "address:${addr}" })`);
             }
+            readonly property var sound: Audio.groupFor(cls, entry?.name, ipc.pid)
+            ScrollSteps { id: appVolume; onStep: dir => Audio.nudgeApp(slot.sound, dir * 0.05, slot.entry?.name) }
+            onWheel: w => appVolume.feed(w.angleDelta.y)
             onContainsMouseChanged: {
                 if (containsMouse) root.peek.peek([modelData], "", mapToItem(root.barWindow.contentItem, width / 2, 0).x);
                 else root.peek.leave();

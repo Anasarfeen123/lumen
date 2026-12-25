@@ -21,14 +21,18 @@ PanelWindow {
     property bool typing: false
 
     visible: showing || rise > 0.01
-    anchors { left: true; right: true; bottom: true }
-    implicitHeight: Math.min(screen?.height ?? 800, 620)
+    anchors { top: true; left: true; right: true; bottom: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "lumen-voice"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: showing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: Region { item: showing ? sheet : null }
+    // Everywhere takes clicks from the moment it appears (no mask), nothing while it leaves.
+    mask: showing ? null : nothing
+    Region { id: nothing }
+
+    // A click anywhere else closes it
+    MouseArea { id: outside; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Converse.close() }
 
     // arriving: a spring up from below; leaving: down and away
     property real rise: showing ? 1 : 0
@@ -43,6 +47,7 @@ PanelWindow {
     // ── the sheet ──
     Rectangle {
         id: sheet
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }        // the sheet itself isn't "outside"
         width: Math.min(760, win.width - 48)
         height: col.implicitHeight + Theme.space.s5 * 2
         anchors.horizontalCenter: parent.horizontalCenter

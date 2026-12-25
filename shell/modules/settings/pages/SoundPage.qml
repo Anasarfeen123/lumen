@@ -39,6 +39,16 @@ Page {
     }
 
     Group {
+        title: "Sound preset"
+        SetRow {
+            icon: "graphic_eq"
+            title: Audio.deviceName || "This output"
+            description: "Each output keeps its own"
+            LDropdown { options: SoundPresets.options; current: SoundPresets.current; onPicked: id => SoundPresets.set(id) }
+        }
+    }
+
+    Group {
         title: "Input"
         SetRow {
             icon: Audio.micMuted ? "mic_off" : "mic"

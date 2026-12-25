@@ -52,7 +52,9 @@ Singleton {
             property bool linkBluetoothWithAudio: false // …even while Bluetooth headphones play (one radio: audio drops)
             property string islandClock: "roll"       // the island's clock: "roll" (digits slide) | "flip" (split-flap cards)
             property string islandScroll: "timeline"
-            property string themeAuto: "off"          // theme by time of day: "off" | "sun" | "custom" (services/ThemeSchedule.qml)
+            property var soundPresets: ({})           // { output name: preset } (services/SoundPresets.qml)
+            property string islandScreen: "focused"   // more than one screen: "focused" | "all" | a screen's name (services/Island.qml)
+            property string themeAuto: "off"          // theme by itself: "off" | "sun" | "custom" | "wallpaper" (services/ThemeSchedule.qml)
             property string themeDay: "light"
             property string themeNight: "oled"
             property string themeDayFrom: "07:00"
@@ -63,18 +65,15 @@ Singleton {
             property int pointerShakeCount: 6           // … and how many swings
             property bool aiUsageTools: false          // opt-in: AI usage page, its scans and reset reminders (services/AiUsage.qml, AiLimits.qml)
             property bool aiLimitReminders: true       // Claude / Codex limit resets (services/AiLimits.qml), once aiUsageTools is on
-            property bool folderPortals: false         // opt-in: folder shortcuts beside the workspaces in the Ribbon
             property var aiLimitsSaid: []              // …which reminders were already given
             property var studySaid: []                 // study reminders already given (services/Study.qml)
             property bool pointerShake: true           // shake the pointer to find it (services/PointerGestures.qml)
             property bool touchGestures: false        // rest 3 fingers: circle to search · 4: talk (services/TouchGestures.qml)
             property var widgetsEnabled: []           // your widgets that are turned on (services/Widgets.qml)
-            property bool desktopVisualizer: false    // faint audio bars on the wallpaper while music plays
             property bool desktopWidgets: false       // clock, weather and now playing on the wallpaper
             property bool workspaceIcons: true        // the bar's workspaces: each one's app icon (false: dots)
             property bool screenCorners: false        // rounded screen corners (modules/corners/ScreenCorners.qml)
             property int screenCornerRadius: 14
-            property bool todoBoard: false           // the planner's to-dos as a board (Next / Doing / Done)
             property var savedCommands: []            // launcher shortcuts: "> cmd", right-click → Save as a shortcut
             property string barVitals: "busy"         // CPU line + memory in the bar: "always" | "busy" | "never"
             property bool pipAuto: true               // a playing video follows you when you leave its workspace
@@ -113,7 +112,6 @@ Singleton {
             property int batteryDim: 15           // …dims the screen this many percent (0: no)
             property bool batteryCalm: true       // …calmer animations
             property bool batteryDefer: true      // …heavy background jobs wait for the charger
-            property bool batteryVisualizer: true // …the music visualiser rests
             property var wallpaperSlots: ({ dawn: "", day: "", dusk: "", night: "" })
             // Shown while locked (Lumen Settings → Lock screen)
             property bool lockMedia: true
@@ -146,9 +144,6 @@ Singleton {
             property var haloMemory: []           // [{ text, at }] — what you asked Halo to remember (Settings → Halo lists it)
             property bool haloUseMemory: false    // experimental, opt-in
             property bool haloConversation: false // experimental, opt-in: after an answer, listen for a follow-up
-            property bool haloBreaks: false       // experimental, opt-in: a nudge after about an hour at the screen
-            property string haloBirthday: ""      // "MM-DD" — "my birthday is 12 March"
-            property string haloLastBirthday: ""  // the year's wish, said once
         }
     }
 }

@@ -41,7 +41,9 @@ PanelWindow {
     WlrLayershell.namespace: "lumen-ai"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: showing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: Region { item: showing ? catcher : null }
+    // Everywhere takes clicks from the moment it appears (no mask), nothing while it leaves.
+    mask: showing ? null : nothing
+    Region { id: nothing }
 
     property bool attaching: false          // the + in the prompt box: what Halo may look at
 
@@ -58,8 +60,6 @@ PanelWindow {
         else if (Ai.busy) Ai.stop();
         else Ai.open = false; // Keep an unsent draft when dismissing the panel.
     }
-
-    // Halo's eyes follow the pointer anywhere on this screen while the panel is open
 
     // Click outside the panel closes it
     MouseArea { id: catcher; anchors.fill: parent; onClicked: { modelMenu.visible = false; Ai.open = false; } }
@@ -256,12 +256,14 @@ PanelWindow {
                                 : Ai.provider === "ollama" ? (Ai.status.ollama ? "No local model yet" : "Ollama isn't running")
                                 : "Add your " + Ai.providerLabel + " key" }
                     LText { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary
-                            text: Ai.provider === "ollama" ? (Ai.status.ollama ? "Gemma 3 4B is a good start, and it can read your screen."
+                            text: Ai.localReady ? Ai.textModel.replace(/:latest$/, "") + " is already on this computer. What you ask stays here."
+                                : Ai.provider === "ollama" ? (Ai.status.ollama ? "Gemma 3 4B is a good start, and it can read your screen."
                                                                                : "Start it with “systemctl start ollama”, or pick Claude instead.")
                                 : "A model on this computer keeps everything here; a cloud one needs your own key." }
                     Row {
                         spacing: Theme.space.s2
-                        PillButton { primary: true; text: "Set up"; onClicked: { Ai.open = false; SettingsState.launch("ai-models"); } }
+                        PillButton { visible: Ai.localReady; primary: true; text: "Use it"; onClicked: Ai.setModel("ollama", "auto") }
+                        PillButton { primary: !Ai.localReady; text: Ai.localReady ? "Other models" : "Set up"; onClicked: { Ai.open = false; SettingsState.launch("ai-models"); } }
                         PillButton { visible: Ai.provider === "ollama"; text: "Check again"; onClicked: Ai.refreshStatus() }
                     }
                 }

@@ -248,11 +248,11 @@ Singleton {
             if (at > Date.now()) return { glyph: "alarm", title: "I'll remind you " + whenText(at) + " — " + what, plain: true,
                                           run: () => addReminder(at, what) };
         }
-        // Web pages, tidying, repairs, battery, updates, music, journal, lectures, birthdays
+        // Web pages, tidying, repairs, battery, updates, music, journal, lectures
         const ex = HaloExtras.intent(q);
         if (ex) return ex;
         // Windows, music, quick answers, files, reading aloud
-        const extra = more(q, lower);
+        const extra = around(q, lower) ?? more(q, lower);
         if (extra) return extra;
         // Everything Lumen's search can do (actions, settings, timers, volume, apps, windows…)
         if (!/^(turn|switch|set|open|launch|start|stop|show|hide|lock|mute|unmute|enable|disable|toggle|play|pause|resume|next|previous|skip|take|record|go|put|make|close|end|kill|restore|save|dim|brighten|raise|lower|increase|decrease|change|run|timer|volume|vol|brightness|bright|caffeine|awake|stay awake|keep awake|screenshot|night light|dark mode|light mode|wifi|wi-fi|bluetooth|airplane|do not disturb|dnd|focus|sleep|suspend|restart|reboot|shut ?down|power off|log ?out)\b/i.test(lower))
@@ -273,6 +273,161 @@ Singleton {
         if (r.kind === "action" && want !== null && r.badge !== "On" && r.badge !== "Off" && r.group === "Settings") return null;
         return { glyph: r.glyph ?? "bolt", icon: r.icon ?? "", title: r.title, run: () => r.run(), ask: !!r.destructive, kind: r.kind, doneTitle: doneTitle(r) };
     }
+    // ── a question for a model, and there isn't one ──
+    function webSearch(q) { Quickshell.execDetached(["xdg-open", Search.webSearchUrl.replace("%s", encodeURIComponent(q))]); }
+    function noModel(q) {
+        return { key: "nomodel", icon: "travel_explore", title: "That one needs a model or the web", text: "", level: "asked", duration: 14000, speak: "I'd need a model for that, or I can search the web.",
+                 actions: [{ label: "Search the web", icon: "travel_explore", run: () => webSearch(q) }]
+                     .concat(Ai.localReady ? [{ label: "Use " + Ai.textModel.replace(/:.*$/, "") + " here", icon: "memory", run: () => { Ai.setModel("ollama", "auto"); Ai.show(); Ai.send("ai: " + q); } }]
+                                           : [{ label: "Choose a model", icon: "settings", run: () => SettingsState.launch("ai-models") }]) };
+    }
+
+    // ── several things in one go: "dark theme, volume 40 and pause the music" ──
+    // Only when Halo can do every part itself and none of them needs asking first.
+    readonly property var doing: /^(turn|switch|set|open|launch|start|stop|show|hide|mute|unmute|enable|disable|play|pause|resume|next|skip|dim|brighten|lower|raise|close|maximi[sz]e|minimi[sz]e|volume|brightness|timer|lock|more|clear|move|put|go|keep|dark|light|dusk|midnight|oled|paper)\b/i
+    function steps(raw) {
+        const q = raw.trim().replace(/[.!?]+$/, "").replace(/^(?:(?:hey|ok|okay|please|halo|can you|could you)[ ,]+)+/i, "");
+        if (q.length > 160 || !doing.test(q)) return null;
+        const parts = q.split(/\s*,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+(?:then\s+)?|\s+then\s+|\s*;\s*/i).filter(p => p);
+        if (parts.length < 2 || parts.length > 5) return null;
+        const out = [];
+        let verb = "";
+        for (const p of parts) {
+            const v = /^((?:turn|switch) (?:on|off)|open|launch|close|start|enable|disable|mute|unmute)\b/i.exec(p);
+            if (v) verb = v[1];
+            else if (!doing.test(p) && (!verb || p.split(/\s+/).length > 3)) return null;        // "rock and roll" isn't two things
+            const it = intent(doing.test(p) ? p : verb + " " + p);
+            if (!it || it.ask || (!it.run && !it.already)) return null;
+            out.push(it);
+        }
+        return out;
+    }
+    function can(raw) { return !!(steps(raw) || intent(raw)); }
+
+    // ── "undo that": the sound, the light, the theme, Do Not Disturb… as they were ──
+    property var before: null           // how things were before the last thing Halo did
+    function now() {
+        return { at: Date.now(), volume: Audio.volume, muted: Audio.muted, mic: Audio.micMuted, brightness: Brightness.value, theme: Theme.tokens.theme ?? "", accent: Theme.tokens.accent_name ?? "",
+                 dnd: Notifications.dnd, night: NightLight.enabled, awake: Caffeine.on, preset: SoundPresets.current };
+    }
+    function undo() {
+        const b = before, n = now(), back = [];
+        before = null;
+        if (!b || n.at - b.at > 600000) return "";
+        if (Math.abs(b.volume - n.volume) > 0.005) { Audio.setVolume(b.volume); back.push("volume"); }
+        if (b.muted !== n.muted) { Audio.toggleMute(); back.push("sound"); }
+        if (b.mic !== n.mic) { Audio.toggleMicMute(); back.push("microphone"); }
+        if (Brightness.available && Math.abs((b.brightness ?? 0) - (n.brightness ?? 0)) > 0.005) { Brightness.set(b.brightness); back.push("brightness"); }
+        if (b.theme && b.theme !== n.theme) { Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "theme", b.theme]); back.push("theme"); }
+        else if (b.accent && b.accent !== n.accent) { Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "accent", b.accent]); back.push("accent"); }
+        if (b.dnd !== n.dnd) { Notifications.setDnd(b.dnd); back.push("Do Not Disturb"); }
+        if (b.night !== n.night) { NightLight.toggle(); back.push("night light"); }
+        if (b.awake !== n.awake) { Caffeine.toggle(); back.push("staying awake"); }
+        if (b.preset !== n.preset) { SoundPresets.set(b.preset); back.push("sound preset"); }
+        return back.join(", ");
+    }
+
+    // ── sums and conversions, by libqalculate ──
+    function sum(q, raw) {
+        sumProc.raw = raw; sumProc.running = false;
+        sumProc.expr = Calc.normalise(q);
+        sumProc.command = ["qalc", "-t", sumProc.expr];
+        sumProc.running = true;
+    }
+    Process {
+        id: sumProc
+        property string raw: ""
+        property string expr: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = text.trim();
+                if (!r || r === sumProc.expr || /error|warning/i.test(r) || /[A-Za-z]{2,}\(/.test(r)) {      // not a sum after all
+                    if (Ai.configured) Ai.send("ai: " + sumProc.raw); else root.say(root.noModel(sumProc.raw));
+                    return;
+                }
+                const v = Calc.indian(r);
+                root.say({ key: "fact", icon: "calculate", title: v, text: Calc.words(v), level: "asked", duration: 12000, speak: v,
+                           actions: [{ label: "Copy", icon: "content_copy", run: () => Quickshell.execDetached(["wl-copy", "--", v.replace(/^≈\s*/, "")]) }] });
+            }
+        }
+    }
+    function weather(day) {
+        if (!Weather.place) return { icon: "location_on", title: "Which city?", text: "Set it in the planner: click its weather line." };
+        if (!Weather.ready) { Weather.refresh(); return { icon: "cloud_off", title: "No forecast yet", text: Weather.error || "Ask again in a moment." }; }
+        const d = Weather.days[day], wet = d && d.code >= 51 && d.code <= 99;
+        const range = d ? Math.round(d.min) + "° to " + Math.round(d.max) + "°" : "";
+        const umbrella = wet ? " Take an umbrella." : "";
+        if (day === 0) return { icon: Weather.icon(Weather.now.code, Weather.now.isDay), title: Math.round(Weather.now.temp) + "°, " + Weather.describe(Weather.now.code).toLowerCase(),
+                                text: "Today: " + (d ? Weather.describe(d.code).toLowerCase() + ", " : "") + range + (umbrella ? "." + umbrella : "") };
+        return { icon: Weather.icon(d?.code ?? 0, true), title: "Tomorrow: " + (d ? Weather.describe(d.code).toLowerCase() : "no forecast"), text: range ? range + (umbrella ? "." + umbrella : "") : "" };
+    }
+
+    // ── games, layouts, one app's sound, sound presets, translations, sums, the weather ──
+    function around(q, lower) {
+        let m;
+        const card = (glyph, title, c) => ({ glyph, title, own: () => root.say(Object.assign({ key: "fact", icon: glyph, title, text: "", level: "asked", duration: 9000 }, c())) });
+        if (/^(undo( (that|it|this|the last (thing|change)))?|change (it|that) back)$/.test(lower))
+            return card("undo", "Undo", () => { const what = undo(); return what ? { title: "Put back", text: what.charAt(0).toUpperCase() + what.slice(1) } : { title: "Nothing to put back" }; });
+        // layouts
+        if ((m = /^save (?:this|my|the|these)?\s*(?:layout|setup|windows)(?: as| called)? (.+)$/i.exec(q)))
+            return { glyph: "bookmark_add", title: "Saved the layout “" + m[1] + "”", plain: true, run: () => Layouts.save(m[1]) };
+        if ((m = /^(?:open|restore|load|start|switch to|bring back) (?:my |the )?(.+?) (?:layout|setup|windows)$/.exec(lower))) {
+            const l = Layouts.find(m[1]);
+            return l ? { glyph: "dashboard", title: "Opening the layout “" + Layouts.label(l) + "”", plain: true, run: () => Layouts.open(l) }
+                     : { glyph: "dashboard", title: "No layout called “" + m[1] + "”", already: true };
+        }
+        // games
+        if ((m = /^(?:play|launch|start|open) (?:the game )?(.{3,})$/.exec(lower))) {
+            const g = Games.find(m[1]);
+            if (g) return { glyph: "sports_esports", title: "Starting " + g.name, plain: true, run: () => Games.play(g) };
+        }
+        // one app's sound: "spotify volume 30", "turn librewolf down", "mute spotify"
+        if ((m = /^(?:set |turn |change )?(?:the )?(.+?)(?:'s)? volume (?:to |at )?(\d{1,3}) ?%?$/.exec(lower)) ?? (m = /^(?:set |turn )(.+?) (?:to )(\d{1,3}) ?%$/.exec(lower))) {
+            const g = Audio.groupFor("", m[1]), v = Math.min(100, +m[2]);
+            if (g) return { glyph: "volume_up", title: g.name + " at " + v + "%", plain: true, run: () => Audio.setGroupVolume(g, v / 100) };
+        }
+        if ((m = /^turn (up|down) (.+)$/.exec(lower)) || (m = /^(?:turn|make) (.+?) (up|down|louder|quieter|softer)$/.exec(lower))) {
+            const first = /^(up|down)$/.test(m[1]), g = Audio.groupFor("", first ? m[2] : m[1]), up = /up|louder/.test(first ? m[1] : m[2]);
+            if (g) return { glyph: up ? "volume_up" : "volume_down", title: g.name + (up ? " louder" : " quieter"), plain: true, run: () => Audio.setGroupVolume(g, Audio.groupVolume(g) + (up ? 0.2 : -0.2)) };
+        }
+        if ((m = /^(un)?mute (.+)$/.exec(lower))) {
+            const g = Audio.groupFor("", m[2]);
+            if (g) return Audio.groupMuted(g) === !m[1] ? { glyph: "volume_off", title: g.name + " is already " + (m[1] ? "on" : "muted"), already: true }
+                                                       : { glyph: m[1] ? "volume_up" : "volume_off", title: g.name + (m[1] ? " unmuted" : " muted"), plain: true, run: () => Audio.toggleGroupMute(g) };
+        }
+        // sound presets
+        if ((m = /^(?:(?:use |set |turn on )?(?:the )?(?:sound )?(?:preset )?(?:to )?)(more bass|bass boost|clear voices|warm|laptop speakers|plain|normal)(?: (?:sound|preset|sound preset))?$/.exec(lower)) && (/sound|preset|bass|voices/.test(lower))) {
+            const id = ({ "more bass": "bass", "bass boost": "bass", "clear voices": "voice", warm: "warm", "laptop speakers": "speakers" })[m[1]] ?? "off";
+            return { glyph: "graphic_eq", title: "Sound: " + SoundPresets.label(id), plain: true, run: () => SoundPresets.set(id) };
+        }
+        // translations
+        if ((m = /^translate (.+)$/i.exec(q)) || (m = /^how (?:do|would) (?:you|i) say (.+)$/i.exec(q)) || (m = /^what(?:'s| is) (.+ in \w+)$/i.exec(q))) {
+            const p = Translator.parse(m[1]);
+            const named = p && new RegExp("(in|into|to)\\s+" + p.language + "$", "i").test(m[1]);
+            if (p && !/^(this|that|it|the selection)$/i.test(p.text) && (named || /^translate/i.test(q)))
+                return { glyph: "translate", title: "Translating", own: () => Translator.ask(p, (r, err) => root.say({ key: "fact", icon: "translate", title: r || "Couldn't translate that", text: r ? p.text + " · " + p.title : err, level: "asked", duration: 14000, speak: r || err,
+                         actions: r ? [{ label: "Copy", icon: "content_copy", run: () => Quickshell.execDetached(["wl-copy", "--", r]) }] : [] })) };
+        }
+        // the theme, by name or just light and dark
+        if ((m = /^(?:(?:turn on|switch to|change to|use|set|go|enable)\s+)?(?:the )?(dark|light|dusk|midnight|oled|paper)(?: (?:mode|theme))$/.exec(lower)) || (m = /^(?:set |change )(?:the )?theme to (dark|light|dusk|midnight|oled|paper)$/.exec(lower))) {
+            const light = t => t === "light" || t === "paper", day = Persist.data.themeDay ?? "light", night = Persist.data.themeNight ?? "dark";
+            const t = m[1] === "light" ? (light(day) ? day : "light") : m[1] === "dark" ? (light(night) ? "dark" : night) : m[1], name = t === "oled" ? "OLED" : t.charAt(0).toUpperCase() + t.slice(1);
+            return Theme.tokens.theme === t ? { glyph: "palette", title: name + " is already on", already: true }
+                : { glyph: light(t) ? "light_mode" : "dark_mode", title: name + " theme", plain: true, run: () => Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "theme", t]) };
+        }
+        // the weather
+        if (lower.split(/\s+/).length <= 9 && (/^(what|how|is|will|do|should|tell|show|weather|forecast)\b/.test(lower) && /\b(weather|forecast|umbrella|rain|raining|temperature outside|hot outside|cold outside)\b/.test(lower)))
+            return card("partly_cloudy_day", "Weather", () => weather(/tomorrow/.test(lower) ? 1 : 0));
+        // sums: "15% of 240", "what's 5 ft in cm", "$40"
+        if ((m = /^(?:(?:what(?:'?s| is)|how much is|calculate|compute|work out|convert|solve)\s+)?([\d(√$€£₹.-].*|(?:sqrt|sin|cos|tan|log|ln)\(.*)$/.exec(lower))
+            && !/^\d{1,2}([:.]\d{2})?\s*(am|pm)?$/.test(m[1]) && (Calc.looksLikeMath(Calc.normalise(m[1])) || Calc.currencyWords.test(m[1]))) {
+            const expr = m[1];
+            if (/\b(in|to) the\b/.test(expr)) return null;            // "2 in the morning"
+            return { glyph: "calculate", title: "Working it out", own: () => root.sum(expr, q) };
+        }
+        return null;
+    }
+
     // ── more things Halo can simply do ──
     function hyprDo(cmd) { Quickshell.execDetached(["hyprctl", "dispatch", cmd]); }
     function answer(icon, title, text) { return { glyph: icon, title, own: () => root.say({ key: "fact", icon, title, text: text ?? "", level: "asked", tone: "normal", duration: 7000 }) }; }
@@ -466,6 +621,14 @@ Singleton {
     // Do it (or ask first). Answers in the panel when it's open, else as a card.
     // Returns true when Halo handled the request itself.
     function handle(raw, where) {
+        const many = steps(raw);
+        if (many) {
+            const was = now();
+            for (const s of many) s.run?.();
+            before = was;
+            say({ key: "act", icon: "done_all", title: many.map(s => s.plain || s.already ? s.title : (s.doneTitle ?? s.title)).join(" · "), level: "asked", tone: "happy", duration: 5000 });
+            return true;
+        }
         const it = intent(raw);
         if (!it) return false;
         if (it.own) { it.own(); return true; }
@@ -478,6 +641,7 @@ Singleton {
             card.duration = 15000;
             card.actions = [{ label: it.title, icon: it.glyph, run: it.run }, { label: "Cancel", icon: "close", run: () => {} }];
         } else {
+            before = now();
             it.run();
             card.title = it.plain ? it.title : done(it.doneTitle ?? it.title);
             card.tone = "happy";
@@ -525,8 +689,7 @@ Singleton {
         if (Ai.open) { Ai.send(text); return; }
         if (handle(text, "island")) return;
         if (!Ai.configured) {
-            say({ key: "live", icon: "psychology", title: "“" + text + "”", text: "To answer that I need a brain — choose one in Settings → Halo.", level: "asked",
-                  actions: [{ label: "Settings → Halo", icon: "settings", run: () => SettingsState.launch("ai") }] });
+            say(noModel(text));
             return;
         }
         session = true;
@@ -583,7 +746,7 @@ Singleton {
         function say(title: string, text: string): void { root.say({ key: "ipc", icon: "auto_awesome", title, text, level: "asked" }); }
         function handle(text: string): bool { return root.handle(text, "island"); }
         // what Halo would do with it, without doing it
-        function check(text: string): string { const it = root.intent(text); return it ? (it.ask ? "asks: " : "") + (it.doneTitle ?? it.title) : "(not mine — the model)"; }
+        function check(text: string): string { const many = root.steps(text); if (many) return many.map(s => s.doneTitle ?? s.title).join(" + "); const it = root.intent(text); return it ? (it.ask ? "asks: " : "") + (it.doneTitle ?? it.title) : "(not mine — the model)"; }
         function state(): string { return JSON.stringify({ quiet: root.quietWhy, islandHovered: Island.hovered, variant: Island.variant }); }
     }
 }

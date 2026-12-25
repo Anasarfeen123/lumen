@@ -71,6 +71,28 @@ class LensTest(unittest.TestCase):
             lens.keep(str(source), str(target))
 
     @unittest.skipUnless(shutil.which('magick'), 'ImageMagick is needed for image integration')
+
+    def test_google_page_is_private_and_holds_the_picture(self):
+        piece = self.session / 'piece.png'
+        piece.write_bytes(b'picture')
+        with patch.dict(os.environ, XDG_CACHE_HOME=str(self.base / 'cache')), patch.object(lens.subprocess, 'Popen') as later:
+            page = Path(lens.google(str(piece))['path'])
+        self.assertEqual(page.stat().st_mode & 0o777, 0o600)
+        self.assertIn('cGljdHVyZQ==', page.read_text())
+        self.assertIn(str(page), later.call_args.args[0])       # and it's deleted again
+        outside = self.base / 'secret.png'
+        outside.write_bytes(b'x')
+        with self.assertRaises(ValueError):
+            lens.google(str(outside))
+
+    def test_translate_passes_text_as_text(self):
+        with patch.object(lens.shutil, 'which', return_value='/usr/bin/trans'), patch.object(lens, 'checked', return_value='hello') as run:
+            self.assertEqual(lens.translate('--help me', 'en'), {'text': 'hello'})
+            command = run.call_args.args[0]
+            self.assertEqual(command[command.index('--') + 1:], ['--help me'])
+            with self.assertRaises(ValueError):
+                lens.translate('hi', 'en; rm')
+
     def test_crop_clamps_to_screen_and_rejects_empty_selection(self):
         source = self.session / 'screen.png'
         subprocess.run(['magick', '-size', '120x80', 'xc:red', str(source)], check=True)

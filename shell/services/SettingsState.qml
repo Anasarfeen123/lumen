@@ -48,7 +48,7 @@ Singleton {
         { id: "wallpaper", icon: "wallpaper",           label: "Wallpaper",           keys: "background picture shuffle match accent" },
         { id: "bar", icon: "top_panel_open",      label: "Bar & Island",        keys: "island date workspace hot corners" },
         { id: "windows", icon: "select_window",       label: "Windows",             keys: "gaps corners rounding border animation speed focus follows mouse terminal swallow replace" },
-        { id: "ai", icon: "auto_awesome",        label: "General",             keys: "halo on off name character personality chattiness jarvis voice talk speak speech whisper piper listen microphone memory remember brief wrap-up away reminders doctor breaks birthday" },
+        { id: "ai", icon: "auto_awesome",        label: "General",             keys: "halo on off name character personality chattiness jarvis voice talk speak speech whisper piper listen microphone memory remember brief wrap-up away reminders doctor" },
         { id: "ai-models", icon: "neurology",           label: "Models",              keys: "halo ai provider model claude anthropic openai gemini ollama local cloud api key server download privacy" },
         { id: "network", icon: "wifi",                label: "Network",             keys: "wifi wi-fi internet airplane vpn warp cloudflare dns" },
         { id: "bluetooth", icon: "bluetooth",           label: "Bluetooth",           keys: "devices headphones pair connect battery" },

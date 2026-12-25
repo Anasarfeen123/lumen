@@ -38,6 +38,7 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - **Wi-Fi list**, grouped into Connected, Saved networks and Other networks, with "Connecting…", a password field in place (with show/hide), and **⋯** for Disconnect, Join or Forget. Ethernet is detected too.
   - **Bluetooth list:** your devices (with battery levels), then **Nearby** devices, searched for only while the list is open. Click one to pair it; it's trusted, so it reconnects by itself next time. **⋯** offers Disconnect and Forget.
   - **Up to four toggles**, chosen in Settings → Bar & Island: Focus, Caffeine, Night light, Power mode, Microphone, Airplane, Game mode, Dark, Glass, keyboard backlight, WARP or VPN. All of them, and the capture tools, are in the launcher.
+  - Scroll on an app's icon or name in the bar for that app's volume; a sound preset per output (Settings → Sound).
   - Volume and brightness with live percentages, per-app volume, now playing, and the battery.
 - **Notifications** (<kbd>Super</kbd>+<kbd>N</kbd>): one card per app. Busy apps collapse into a stack. Swipe to dismiss, or dismiss a whole app at once. There's a Do Not Disturb pill, and the panel is only as tall as what is in it.
 - **Keyboard:** arrow keys move between toggles, Space toggles, Enter opens a tile's list, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches tabs, Esc closes.
@@ -56,7 +57,9 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - Actions with their state: "Night light · On", "Do Not Disturb · Off"; every Settings page is searchable.
   - `ask …` sends a question straight to Lumen Halo.
   - Workspaces show live previews; drag a window onto one to move it.
-- **Workspace snapshots:** `save coding` in the overview (or `lumen snapshot save coding`) remembers which apps are open, on which workspace, their size, and each terminal's folder; `restore coding` brings the whole setup back.
+- **Window layouts:** `save study` in search remembers the open apps, their places and each terminal's folder. Later just type `study`: windows already open move back into place, missing ones start, nothing is closed.
+- **Games:** Steam, Heroic and Lutris games in search (`games` lists them). Game mode turns on once the game runs and off when you quit.
+- **Straight to a site:** `yt`, `gh`, `wiki`, `maps`, `img`, `reddit`, `so`, `amazon` and your words. **Translate:** `tr good morning to tamil`.
 - **Workspaces:** <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>←</kbd>/<kbd>→</kbd> moves between workspaces; add <kbd>Alt</kbd> to jump only between workspaces that have windows, wrapping from the last to the first.
 - **Alt+Tab:** live previews in the order you last used windows. Release Alt to switch, press <kbd>Q</kbd> to close the selected window, or use <kbd>Alt</kbd>+<kbd>`</kbd> to cycle one app's windows.
 - **Clipboard** (<kbd>Super</kbd>+<kbd>V</kbd>): text and image history with thumbnails.
@@ -124,12 +127,13 @@ The assistant built into the desktop. It's off until you choose where answers co
 **Experimental** (each needs its own checks before it can be relied on):
 
 - **Other providers**, with your own key: Claude (Anthropic), OpenAI, Gemini, OpenRouter, Groq and Mistral; **your own server** (any OpenAI-compatible endpoint: LM Studio, llama.cpp, vLLM, LocalAI, Jan); and **Smart**, which picks a model per question from the free tiers you've added keys for and this computer. With a cloud provider, what you ask and any context you attach leave your computer; free tiers may use it for training.
-- **Vision:** the Screen chip, `/screen`, `/window`, circle to search (<kbd>Super</kbd>+<kbd>Z</kbd>) and images in files need a model that reads images.
+- **Vision:** the Screen chip, `/screen`, `/window`, circle to search (<kbd>Super</kbd>+<kbd>Z</kbd>) and images in files need a model that reads images. Circle to search reads text, links and QR codes, translates and opens Google Lens without one.
+- **Without a model** Halo still does settings, several at once (`dark theme, volume 40 and open files`), sums and conversions, the weather, translations, games, layouts, one app's volume (`mute spotify`) and `undo that`.
 - **Files and PDFs:** `/pdf`, `/file`, `/rename` (you apply, with undo), `/quiz`.
 - **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs whisper.cpp), spoken replies.
 - **Off until you turn them on** (Settings → Halo): memory, follow-up listening, and every proactive card below.
 - **Memory** you control (Settings → Halo lists and forgets it), plus calendar and email context, college and WhatsApp context.
-- **Proactive cards:** the watchful doctor, morning brief, "while you were away", evening wrap-up and break nudges.
+- **Proactive cards:** the watchful doctor, morning brief, "while you were away", and the evening wrap-up.
 
 ## Capture
 
@@ -154,6 +158,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Evening:** after local sunset the accent warms a little, motion calms, and banners are briefer (Settings → Appearance → Adapt to the time of day).
 - **Soften bright windows** (Settings → Display, off by default): after sunset the screen turns down while it's mostly white.
 - **Night light** by hand, from sunset to sunrise (calculated on your machine), or at custom hours.
+- **Theme from the wallpaper:** a light picture gets your light theme, a dark one your dark theme (Appearance → Change theme by itself).
 - **Wallpaper by time of day:** dawn, day, dusk and night slots.
 - **Idle:** dim, lock, screen off and sleep, all adjustable. Sleep can be limited to battery only. A Lumen session running on another TTY never suspends the laptop.
 
@@ -176,7 +181,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 Twenty-four pages in five groups, all searchable; the sidebar scrolls and keeps your page in view.
 
-- **Personalise:** Appearance (themes, accents, glass, icons, sounds), Wallpaper, Bar & Island, Windows (gaps, corners, borders, animation speed, snapshots), Default apps (browser, files, editor, terminal, system monitor).
+- **Personalise:** Appearance (themes, accents, glass, icons, sounds), Wallpaper, Bar & Island, Windows (gaps, corners, borders, animation speed, layouts), Default apps (browser, files, editor, terminal, system monitor).
 - **Connections:** Network, Bluetooth, Lumen Link (your phone).
 - **Devices:** Sound (including your music app), Display, Keyboard & Gestures (read live from the config), Mouse & touchpad (pointer speed, acceleration, tap to click, natural and scroll speed, palm rejection, key repeat, layouts), Power (modes, charge limit, idle).
 - **Focus & privacy:** Notifications (Focus, schedules, per-app rules), Lock screen, Face ID, Security.

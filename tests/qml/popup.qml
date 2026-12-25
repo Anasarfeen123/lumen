@@ -85,7 +85,7 @@ Scope {
             }
             if (step === 18) {
                 expect(!pop.shown && !pop.visible, "reduced-motion close releases the window");
-                for (const path of ["modules/ai/AiPanel.qml", "modules/bar/AppMenu.qml", "modules/bar/Tray.qml", "modules/bar/FolderPortals.qml", "modules/sidebar/ControlCenter.qml", "modules/settings/pages/UpdatesPage.qml", "modules/settings/pages/AppearancePage.qml", "modules/settings/pages/AiPage.qml", "modules/settings/pages/BarPage.qml", "modules/settings/pages/BackupPage.qml", "modules/settings/pages/PhonePage.qml", "modules/settings/pages/UpdatesPage.qml"]) {
+                for (const path of ["modules/ai/AiPanel.qml", "modules/bar/AppMenu.qml", "modules/bar/Tray.qml", "modules/sidebar/ControlCenter.qml", "modules/settings/pages/UpdatesPage.qml", "modules/settings/pages/AppearancePage.qml", "modules/settings/pages/AiPage.qml", "modules/settings/pages/BarPage.qml", "modules/settings/pages/BackupPage.qml", "modules/settings/pages/PhonePage.qml", "modules/settings/pages/UpdatesPage.qml"]) {
                     const component = Qt.createComponent(path);
                     expect(component.status === Component.Ready, path + ": " + component.errorString());
                 }

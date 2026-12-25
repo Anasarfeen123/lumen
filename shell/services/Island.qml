@@ -26,6 +26,7 @@ pragma Singleton
 // happened).
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 Singleton {
@@ -54,6 +55,30 @@ Singleton {
     // starts from exactly this shape so the island appears to become it.
     property real shapeWidth: 120
     property real shapeY: 8
+
+    // ── which screen ──
+    // Settings → Bar & Island, with more than one: the screen you're using, every
+    // screen, or always the same one. A card stays on the screen it came up on while
+    // you move to another; resting on any screen's island opens it there. A card
+    // doesn't cover a fullscreen game or film when another screen is free.
+    readonly property string choice: Persist.data.islandScreen ?? "focused"
+    readonly property bool everywhere: choice === "all"
+    readonly property var screenNames: Hyprland.monitors.values.map(m => m.name)
+    readonly property string home: screenNames.includes(choice) ? choice : (Hyprland.focusedMonitor?.name ?? screenNames[0] ?? "")
+    property string holder: ""
+    readonly property bool held: active !== null || pinned || hovered || timelineOpen
+    readonly property string screen: held && screenNames.includes(holder) ? holder : home
+    function pickScreen(kind) {
+        const busy = m => m?.activeWorkspace?.hasFullscreen ?? false, all = Hyprland.monitors.values, at = all.find(m => m.name === home);
+        if (kind === "osd" || choice === home || !busy(at)) return home;       // volume keys answer where you are
+        return all.find(m => !busy(m))?.name ?? home;
+    }
+    // The pointer rests on another screen's island: it opens there
+    function claim(name) {
+        if (active !== null || pinned || timelineOpen) return false;
+        holder = name; pointerInside = true;
+        return true;
+    }
 
     // ── persistent sources (fed by IslandSources) ──
     property bool recording: false
@@ -132,6 +157,7 @@ Singleton {
         }
         if (!active || ev.priority <= active.priority) {
             if (active && active.queueable) enqueue(active);
+            if (!pinned && !hovered && !timelineOpen) holder = pickScreen(ev.kind);      // (a card that isn't shown moves nothing)
             active = ev;
             dismissTimer.restart();
         } else if (ev.queueable) {
@@ -161,7 +187,7 @@ Singleton {
         pinned = false;
     }
 
-    function togglePinned() { pinned = !pinned; }
+    function togglePinned() { if (!held) holder = home; pinned = !pinned; }
     function unpin() { pinned = false; timelineOpen = false; }
 
     // ── "Now" timeline ─────────────────────────────────────────────────────
@@ -208,6 +234,7 @@ Singleton {
         let i = timeline.length - 1;
         while (i > 0 && timeline[i].future && timeline[i].time > now) i--;       // start at "just now", not the future
         timelineIndex = Math.max(0, i);
+        if (!held) holder = home;
         timelineOpen = true;
         pinned = true;                  // keyboard: ←/→ scrub, Esc closes
     }

@@ -74,11 +74,7 @@ Singleton {
 
     // ── to-dos ──
     function addTodo(t) { t = t.trim(); if (t) data.todos = data.todos.concat([{ text: t, done: false }]); }
-    function toggleTodo(i) { const a = data.todos.slice(); a[i] = { text: a[i].text, done: !a[i].done, stage: !a[i].done ? "done" : "next" }; data.todos = a; }
-    // the board: next → doing → done (a to-do without a stage is "next", or "done" when ticked)
-    function stageOf(t) { return t.stage ?? (t.done ? "done" : "next"); }
-    function setStage(i, st) { const a = data.todos.slice(); a[i] = { text: a[i].text, done: st === "done", stage: st }; data.todos = a; }
-    function advance(i) { const order = ["next", "doing", "done"]; setStage(i, order[(order.indexOf(stageOf(data.todos[i])) + 1) % 3]); }
+    function toggleTodo(i) { const a = data.todos.slice(); a[i] = { text: a[i].text, done: !a[i].done }; data.todos = a; }
     function removeTodo(i) { data.todos = data.todos.filter((_, j) => j !== i); }
     function clearDone() { data.todos = data.todos.filter(t => !t.done); }
 

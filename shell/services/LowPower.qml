@@ -26,7 +26,6 @@ Singleton {
     readonly property bool onBattery: inShell && Persist.automates && Battery.available && !Battery.pluggedIn && (Persist.data.batteryAware ?? true)
     readonly property bool calm: onBattery && (Persist.data.batteryCalm ?? true)
     readonly property bool defer: onBattery && (Persist.data.batteryDefer ?? true)
-    readonly property bool restVisualizer: active || (onBattery && (Persist.data.batteryVisualizer ?? true))
     Binding { target: Theme; property: "calm"; value: root.calm }
 
     property real dimmedFrom: -1        // your brightness before the battery step (-1: not dimmed)
@@ -48,7 +47,7 @@ Singleton {
     Connections { target: Brightness; function onChangedByUser() { root.dimmedFrom = -1; root.dimmedTo = -1; } }
     IpcHandler {
         target: "lowpower"
-        function state(): string { return JSON.stringify({ onBattery: root.onBattery, calm: root.calm, defer: root.defer, low: root.active, dimmedFrom: root.dimmedFrom, visualizerRests: root.restVisualizer }); }
+        function state(): string { return JSON.stringify({ onBattery: root.onBattery, calm: root.calm, defer: root.defer, low: root.active, dimmedFrom: root.dimmedFrom }); }
     }
 
     onActiveChanged: active ? lighten() : restore()

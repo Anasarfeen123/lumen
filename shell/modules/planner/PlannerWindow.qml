@@ -555,6 +555,7 @@ PanelWindow {
                         delegate: Item {
                             required property var modelData
                             width: parent.width; height: 38
+                            HoverHandler { id: eventHover }
                             readonly property bool soon: !modelData.allDay && modelData.when - clock.date.getTime() < 60 * 60 * 1000
                             Rectangle { width: 3; height: 26; radius: 1.5; anchors.verticalCenter: parent.verticalCenter
                                         color: parent.soon ? Theme.accent : Theme.withAlpha(Theme.textMuted, 0.5) }
@@ -568,6 +569,9 @@ PanelWindow {
                             LIcon { visible: !!modelData.external; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
                                     icon: "school"; size: 14; color: Theme.textMuted }
                             HoverTarget { id: del; visible: !modelData.external; width: 24; height: 24; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                          activeFocusOnTab: true; Accessible.role: Accessible.Button; Accessible.name: "Remove " + modelData.title
+                                          Keys.onReturnPressed: Planner.removeEvent(modelData.index)
+                                          opacity: eventHover.hovered || activeFocus ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                                           onClicked: Planner.removeEvent(modelData.index)
                                           LIcon { anchors.centerIn: parent; icon: "close"; size: 14; color: Theme.textMuted } }
                         }
@@ -599,56 +603,20 @@ PanelWindow {
                 visible: tabMotion.presentedKey === "today"
                 id: todoCard
                 title: "To-do"
-                property bool board: Persist.data.todoBoard ?? false
                 headerRight: [
-                    HoverTarget { width: 26; height: 24; onClicked: Persist.data.todoBoard = !todoCard.board
-                                  LIcon { anchors.centerIn: parent; icon: todoCard.board ? "list" : "view_kanban"; size: 16; color: Theme.textMuted } },
                     HoverTarget { visible: Planner.todos.some(t => t.done); width: clearLbl.implicitWidth + 16; height: 24; onClicked: Planner.clearDone()
                                   LText { id: clearLbl; anchors.centerIn: parent; role: "panelCaption"; color: Theme.textMuted; text: "Clear done" } }
                 ]
                 Column {
                     width: parent.width
                     spacing: 2
-                    // the board: three columns; click a card to move it on, right-click back
-                    Row {
-                        visible: todoCard.board
-                        width: parent.width
-                        spacing: Theme.space.s2
-                        Repeater {
-                            model: [{ id: "next", label: "Next" }, { id: "doing", label: "Doing" }, { id: "done", label: "Done" }]
-                            Column {
-                                id: colm
-                                required property var modelData
-                                width: (parent.width - 2 * Theme.space.s2) / 3
-                                spacing: 4
-                                LText { role: "panelCaption"; font.weight: Font.DemiBold; color: colm.modelData.id === "doing" ? Theme.accent : Theme.textMuted
-                                        text: colm.modelData.label + " " + Planner.todos.filter(t => Planner.stageOf(t) === colm.modelData.id).length }
-                                Repeater {
-                                    model: Planner.todos.map((t, i) => ({ t, i })).filter(x => Planner.stageOf(x.t) === colm.modelData.id)
-                                    MouseArea {
-                                        required property var modelData
-                                        width: colm.width; height: cardText.implicitHeight + 12
-                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        hoverEnabled: true
-                                        onClicked: m => { if (m.button === Qt.RightButton) { const o = ["next", "doing", "done"]; Planner.setStage(modelData.i, o[Math.max(0, o.indexOf(colm.modelData.id) - 1)]); } else Planner.advance(modelData.i); }
-                                        Rectangle { anchors.fill: parent; radius: Theme.radius.sm
-                                                    color: colm.modelData.id === "doing" ? Theme.withAlpha(Theme.accent, parent.containsMouse ? 0.22 : 0.14) : Theme.withAlpha(Theme.text, parent.containsMouse ? 0.1 : 0.06)
-                                                    border.width: 1; border.color: Theme.border }
-                                        LText { id: cardText; x: 6; y: 6; width: parent.width - 12; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
-                                                role: "panelCaption"; text: modelData.t.text; color: colm.modelData.id === "done" ? Theme.textMuted : Theme.text
-                                                font.strikeout: colm.modelData.id === "done" }
-                                    }
-                                }
-                            }
-                        }
-                    }
                     Repeater {
-                        model: todoCard.board ? [] : Planner.todos
+                        model: Planner.todos
                         delegate: Item {
                             required property var modelData
                             required property int index
                             width: parent.width; height: 32
+                            HoverHandler { id: todoHover }
                             HoverTarget {
                                 anchors.fill: parent
                                 radius: Theme.radius.sm
@@ -665,6 +633,9 @@ PanelWindow {
                                         elide: Text.ElideRight; text: modelData.text
                                         color: modelData.done ? Theme.textMuted : Theme.text; font.strikeout: modelData.done }
                                 HoverTarget { id: x; width: 22; height: 22; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                              activeFocusOnTab: true; Accessible.role: Accessible.Button; Accessible.name: "Remove " + modelData.text
+                                              Keys.onReturnPressed: Planner.removeTodo(index)
+                                              opacity: todoHover.hovered || activeFocus ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                                               onClicked: Planner.removeTodo(index)
                                               LIcon { anchors.centerIn: parent; icon: "close"; size: 14; color: Theme.textMuted } }
                             }

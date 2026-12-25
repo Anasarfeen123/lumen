@@ -84,13 +84,14 @@ Scope {
           check: () => { stopPoll.stop(); expect(!Ai.configured, "not ready once Ollama stops"); } },
         { name: "clear errors when not ready", limit: 4000,
           run: () => Ai.send("NOTREADY question"),
-          done: () => Ai.error !== "",
+          done: () => Ai.messages.length > 0,
           check: () => {
-              expect(/Ollama isn't running/.test(Ai.error), "says Ollama is not running, got: " + Ai.error);
-              expect(!Ai.busy && Ai.messages.length === 0, "nothing sent");
+              const offers = () => Ai.messages[Ai.messages.length - 1].card?.actions?.map(a => a.label) ?? [];
+              expect(!Ai.busy && Ai.error === "", "nothing sent, no bare error");
+              expect(offers().includes("Search the web"), "offers the web instead, got: " + offers());
               Persist.data.aiProvider = "off";
               Ai.send("OFF question");
-              expect(/Settings → Halo/.test(Ai.error), "says where to choose a provider, got: " + Ai.error);
+              expect(offers().length === 2, "and a model, got: " + offers());
           } },
     ]
 

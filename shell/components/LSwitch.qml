@@ -38,7 +38,8 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
 
         Rectangle {
-            width: 18; height: 18; radius: height / 2
+            width: tap.pressed && !Theme.reducedMotion ? 23 : 18; height: 18; radius: height / 2       // stretches towards where it will go
+            Behavior on width { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.OutCubic } }
             y: 3
             x: root.checked ? parent.width - width - 3 : 3
             color: root.checked ? Theme.accentInk : Theme.textSecondary
@@ -51,5 +52,5 @@ Item {
         color: "transparent"; border.width: 2; border.color: Theme.accent
         visible: root.activeFocus
     }
-    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(Qt.MouseFocusReason); root.activate(); } }
+    MouseArea { id: tap; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(Qt.MouseFocusReason); root.activate(); } }
 }

@@ -58,11 +58,11 @@ Page {
         }
         SetRow {
             icon: "routine"
-            title: "Change theme by time"
+            title: "Change theme by itself"
             description: (Persist.data.themeAuto ?? "off") === "sun" && !Sun.known ? "Set your city in the planner first (click its weather line)" : ""
             Segmented {
-                width: 240
-                options: [{ id: "off", label: "Off" }, { id: "sun", label: "Sun" }, { id: "custom", label: "Hours" }]
+                width: 330
+                options: [{ id: "off", label: "Off" }, { id: "sun", label: "Sun" }, { id: "custom", label: "Hours" }, { id: "wallpaper", label: "Wallpaper" }]
                 current: Persist.data.themeAuto ?? "off"
                 onPicked: id => Persist.data.themeAuto = id
             }
@@ -70,15 +70,15 @@ Page {
         SetRow {
             visible: (Persist.data.themeAuto ?? "off") !== "off"
             icon: "light_mode"
-            title: "Day theme"
-            description: (Persist.data.themeAuto ?? "off") === "custom" ? "From " + (Persist.data.themeDayFrom ?? "07:00") : "From sunrise"
+            title: Persist.data.themeAuto === "wallpaper" ? "Light theme" : "Day theme"
+            description: (Persist.data.themeAuto ?? "off") === "custom" ? "From " + (Persist.data.themeDayFrom ?? "07:00") : Persist.data.themeAuto === "wallpaper" ? "With a light wallpaper" : "From sunrise"
             LDropdown { options: page.themeOptions; current: Persist.data.themeDay ?? "light"; onPicked: id => Persist.data.themeDay = id }
         }
         SetRow {
             visible: (Persist.data.themeAuto ?? "off") !== "off"
             icon: "dark_mode"
-            title: "Night theme"
-            description: (Persist.data.themeAuto ?? "off") === "custom" ? "From " + (Persist.data.themeNightFrom ?? "19:00") : "From sunset"
+            title: Persist.data.themeAuto === "wallpaper" ? "Dark theme" : "Night theme"
+            description: (Persist.data.themeAuto ?? "off") === "custom" ? "From " + (Persist.data.themeNightFrom ?? "19:00") : Persist.data.themeAuto === "wallpaper" ? "With a dark wallpaper" : "From sunset"
             LDropdown { options: page.themeOptions; current: Persist.data.themeNight ?? "oled"; onPicked: id => Persist.data.themeNight = id }
         }
         SetRow {
@@ -250,12 +250,6 @@ Page {
             title: "Desktop widgets"
             description: "On the wallpaper of an empty workspace"
             LSwitch { checked: Persist.data.desktopWidgets ?? false; onToggled: Persist.data.desktopWidgets = !checked }
-        }
-        SetRow {
-            icon: "graphic_eq"
-            title: "Music on the wallpaper"
-            description: "Bars that move with what's playing, along the bottom of the wallpaper"
-            LSwitch { checked: Persist.data.desktopVisualizer ?? false; onToggled: Persist.data.desktopVisualizer = !checked }
         }
         // KDE's greeter with Lumen's wallpaper (scripts/login-theme.sh)
         SetRow {

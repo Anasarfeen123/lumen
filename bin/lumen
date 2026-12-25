@@ -16,7 +16,6 @@
 #   lumen run [--title T] -- <command…>   run it; the island shows it working, then ✓ or ✗
 #   lumen snapshot save|restore|list|delete [name]   a whole setup of windows, saved and restored
 #   lumen update [check|apply|rollback]   Lumen itself: what changed on GitHub · fast-forward to it · back again
-#   lumen otp add <name>|list|code <name>|remove <name>   two-factor codes (secrets in the keyring)
 #   lumen ipc [<target> <function> [args…]]   list everything the shell exposes, or call one
 #   lumen sync export [file] | import <file> | list <file>   your whole setup as one file
 #   lumen sync theme-export [file] | theme-import <file>     just the look (theme, accent, glass, wallpaper)
@@ -247,9 +246,6 @@ case ${1:-} in
     sync)
         # your whole setup as one file: lumen sync export [file] · import <file> · list <file>
         shift; exec "$LUMEN_ROOT/scripts/lumen-sync.sh" "$@" ;;
-    otp)
-        # two-factor codes: lumen otp add <name> (secret on stdin) · list · code <name> · remove <name>
-        shift; exec "$LUMEN_ROOT/scripts/otp.py" "$@" ;;
     reload)
         hyprctl reload >/dev/null 2>&1 || true
         "$LUMEN_ROOT/bin/lumen-shell-ipc" shell reload ;;

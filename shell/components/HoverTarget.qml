@@ -14,6 +14,10 @@ MouseArea {
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
+    // It gives a little under the finger and springs back: small things more, whole rows barely
+    scale: pressed && !Theme.reducedMotion ? 1 - Math.min(0.06, 5 / Math.max(width, 1)) : 1
+    Behavior on scale { enabled: !Theme.reducedMotion; NumberAnimation { duration: root.pressed ? 70 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: root.pressed ? Theme.curveStandard : Theme.curveOvershoot } }
+
     Rectangle {
         anchors.fill: parent
         radius: root.radius

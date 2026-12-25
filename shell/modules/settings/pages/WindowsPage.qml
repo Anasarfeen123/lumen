@@ -93,11 +93,11 @@ Page {
     Timer { id: relist; interval: 1500; onTriggered: snapList.running = true }
 
     Group {
-        title: "Snapshots"
+        title: "Window layouts"
         SetRow {
             icon: "bookmark_add"
-            title: "Save this setup"
-            description: "Apps, their places, Focus mode and wallpaper"
+            title: "Save what's open now"
+            description: "Apps and their places. Open one by typing its name in search."
             LField { width: 220; icon: "edit"; placeholder: "Name, e.g. “Study”"; onAccepted: t => { if (t.trim()) page.snap("save", t.trim()); } }
         }
         Repeater {
@@ -105,11 +105,11 @@ Page {
             delegate: SetRow {
                 required property var modelData
                 icon: "bookmark"
-                title: modelData.name.replace(/_/g, " ")
+                title: modelData.name === "last-session" ? "Last session" : modelData.name.replace(/_/g, " ")
                 description: modelData.windows + " windows · " + modelData.apps.slice(0, 5).join(", ") + " · saved " + Qt.formatDateTime(new Date(modelData.saved * 1000), "d MMM, " + Theme.timeFormatFull)
                 Row {
                     spacing: Theme.space.s2
-                    Button { primary: true; text: "Restore"; onActivated: page.snap("restore", modelData.name) }
+                    Button { primary: true; text: "Open"; onActivated: page.snap("restore", modelData.name) }
                     Button { icon: "delete"; text: ""; onActivated: page.snap("delete", modelData.name) }
                 }
             }

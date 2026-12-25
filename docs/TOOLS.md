@@ -31,10 +31,6 @@ the underlying files. The shelf holds up to 500 references for this shell
 session; it is cleared when the shell restarts. File names with spaces, Unicode,
 `#` and `?` are encoded correctly for drag and drop.
 
-Folders in the bar are off by default: turn them on in **Settings → Appearance → Bar & Island → Folders in the bar**. The folder button then opens a compact portal with Downloads, Projects
-and your first six pinned folders. Browse and open files or add them to the shelf
-without leaving your current app. Open Folders & shelf for the full view.
-
 Directory portals list up to 2,000 entries. **File manager** opens the complete
 folder. Pinning saves a path, not a copy of its contents.
 
@@ -100,12 +96,14 @@ Notification titles and message bodies have separate weights and line spacing.
 Nested test sessions use `tools-test.json` instead of the live preferences.
 Run `python3 -m unittest discover -s tests -v` for file safety regressions.
 
-## Circle to Search fixes
+## Circle to search
 
-Super+Z now waits for a completed crop before enabling image actions. Copy image
-and Copy text wait for the clipboard command to succeed; a failure stays in the
-sheet with its error so you can retry. Save uses your XDG Pictures directory and
-a unique filename. Phone sharing starts after the saved copy exists. Selecting
-again invalidates old crop/OCR responses, and closing cleans only that capture's
-private runtime directory. The action sheet consumes clicks across its whole
-background so clicks do not fall through and erase the selection.
+Super+Z freezes the screen; circle anything (a stroke may start at the very edge) or click
+a window. The sheet then offers what fits the piece: the text in it (select a part to copy
+just that), a link or email address, what a QR code says, a translation, Google Lens, or the
+picture itself. With a model the field asks Halo; without one it searches the web.
+
+Nothing leaves the computer until you press something. **Translate** sends the words to
+Google Translate when Halo has no model; **Google Lens** sends the picture to Google, through
+a private page that's deleted a minute later. An action reports success only once it has
+happened, and closing removes the pieces of that capture.

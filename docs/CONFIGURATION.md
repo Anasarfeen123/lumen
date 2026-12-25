@@ -41,7 +41,7 @@ lumen check                                # contrast report for the active them
 lumen progress "Backing up" 40             # 0-100, -1 (no estimate), done or fail
 lumen run --title "Building" -- make -j8   # shows it working, then ✓ or ✗ with the time taken
 
-# Workspace snapshots: which apps are open, where, and each terminal's folder
+# Window layouts: which apps are open, where, and each terminal's folder
 lumen snapshot save coding
 lumen snapshot restore coding
 lumen snapshot list | delete <name>
@@ -60,7 +60,7 @@ Values outside these lists are refused, so a typo can't break your config.
 | `~/.local/state/lumen/notifications.json` | Notification history |
 | `~/.local/state/lumen/ai/` | Your AI API key, if you added one (mode 600) |
 | `~/.local/state/lumen/clip-pins/` | Pinned clipboard images |
-| `~/.local/state/lumen/snapshots/` | Saved workspace snapshots |
+| `~/.local/state/lumen/snapshots/` | Saved window layouts |
 | `~/.face` | Your lock-screen picture |
 | `~/Pictures/Wallpapers` | Wallpapers; sub-folders become categories in the picker |
 

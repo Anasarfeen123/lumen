@@ -216,8 +216,8 @@ fullscreen is forced opaque. Context menus and the scratchpad backdrop are frost
 
 | Token | Tint (surface @ alpha) | Blur | Shadow | Edge |
 |---|---|---|---|---|
-| `glass-chrome` (L2) | surface @ 0.72 | medium | `shadow-sm` | inner hairline `border` |
-| `glass-panel` (L3) | surface @ 0.80 | medium | `shadow-md` | inner hairline `border` |
+| `glass-chrome` (L2) | surface @ 0.58 | medium | `shadow-sm` | inner hairline `border` |
+| `glass-panel` (L3) | surface @ 0.86 | medium | `shadow-md` | inner hairline `border` |
 | `glass-oled` | surface @ 0.90 | medium | none | inner hairline `border` |
 | `solid-card` (L4) | surface-elevated @ 1.0 | none | none | none |
 
@@ -573,7 +573,8 @@ only one page shows.
 
 **On a picture, the theme's text colours don't apply.** The lock screen darkens the wallpaper in every theme, so it
 uses `onMedia` on `scrim` glass, never `text` on `surface`. Light glass has a floor (0.84, `theme/build.py`): dark
-text needs a light backing however clear the glass slider is set. Check a new surface in Light as well as OLED.
+text needs a light backing however clear the glass slider is set. Panels have one in every theme (0.82 dark,
+0.88 light): they are read over whatever is behind them, a white page included, and secondary text keeps 4.5:1 there. Check a new surface in Light as well as OLED.
 
 ## 13. ii parity map
 
@@ -850,6 +851,12 @@ is doing (listening, thinking, speaking) is one icon and a word. Rules:
   there's room) and pulls back into it when it closes.
 - **Circle to search** (Super+Z) freezes the screen; you draw round anything and a sheet rises with
   what you can do with it. The circled piece lifts out of a dim; the stroke is light, and fades.
+
+- **Everything you press gives a little** and springs back (`HoverTarget`: small things more, rows barely). Don't add
+  another press effect on top.
+- **Removing is quiet:** the × of a list row shows under the pointer or with keyboard focus, not on every row.
+- **A panel that covers the screen for outside clicks** sets `mask: showing ? null : nothing`, never a mask bound to an item.
+- **More than one screen:** a card stays on the screen it came up on (`Island.screen`).
 
 ### 29.2 The planner
 

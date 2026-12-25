@@ -97,6 +97,7 @@ Singleton {
         { title: "WARP", glyph: "cloud", keys: "warp cloudflare vpn 1.1.1.1", when: () => Warp.available, state: () => Warp.connected, fn: () => Warp.toggle() },
         { title: "VPN", glyph: "vpn_key", keys: "vpn wireguard openvpn tunnel", when: () => Vpn.available, state: () => Vpn.active, fn: () => Vpn.toggle() },
         { title: "Caffeine (keep awake)", glyph: "coffee", keys: "caffeine awake keep awake no sleep inhibit", state: () => Caffeine.on, fn: () => Caffeine.toggle() },
+        ...SoundPresets.options.map(o => ({ title: "Sound: " + o.label, glyph: "graphic_eq", keys: "sound preset equaliser equalizer eq " + o.label, when: () => Audio.ready && SoundPresets.current !== o.id, fn: () => SoundPresets.set(o.id) })),
         { title: "Night light", glyph: "nightlight", keys: "night light warm blue light filter", state: () => NightLight.enabled, fn: () => NightLight.toggle() },
         { title: "Do Not Disturb", glyph: "do_not_disturb_on", keys: "dnd do not disturb quiet silence notifications focus", state: () => Notifications.dnd, fn: () => Notifications.setDnd(!Notifications.dnd) },
         { title: "Focus: Deep work", glyph: "psychology", keys: "focus deep work pomodoro concentrate", fn: () => Focus.set("deep") },
@@ -122,7 +123,7 @@ Singleton {
         { title: "Send clipboard to my phone", glyph: "content_paste_go", keys: "send clipboard phone copy link", fn: () => Link.connected ? Link.sendClipboard() : SettingsState.launch("phone") },
         { title: "Send a screenshot to my phone", glyph: "screenshot_region", keys: "screenshot phone send share link", fn: () => Link.connected ? Link.screenshotToPhone() : SettingsState.launch("phone") },
         { title: "Lumen Link", glyph: "phonelink", keys: "phone link kde connect pair connect android iphone", fn: () => SettingsState.launch("phone") },
-        { title: "Settings", glyph: "settings", keys: "settings preferences options configure lumen", fn: () => SettingsState.launch("") },
+        { title: "Settings", glyph: "settings", keys: "settings preferences options configure lumen", common: true, fn: () => SettingsState.launch("") },
         { title: "Keyboard shortcuts", glyph: "keyboard", keys: "shortcuts keybinds cheatsheet keys help", fn: () => CheatsheetState.open = true },
     ]
     function windowsHere() {
@@ -137,15 +138,6 @@ Singleton {
     }
     readonly property var settingsActions: SettingsState.pages.map(pg => ({
         title: settingsTitle(pg), label: pg.label, setting: true, glyph: pg.icon, keys: "settings preferences " + pg.label + " " + pg.keys, fn: () => SettingsState.launch(pg.id) }))
-
-    // Workspace snapshots ("save radar", "restore radar")
-    property var snapshots: []
-    Process {
-        id: snapScan
-        command: [Theme.lumenRoot + "/scripts/snapshot.sh", "list"]
-        stdout: StdioCollector { onStreamFinished: { try { root.snapshots = JSON.parse(text); } catch (e) { root.snapshots = []; } } }
-    }
-    function snap(cmd, name) { Quickshell.execDetached([Theme.lumenRoot + "/scripts/snapshot.sh", cmd, name]); }
 
     // ~/Projects folders for "open project …"
     property var projects: []
@@ -167,9 +159,10 @@ Singleton {
             if (Overview.mode !== "search") return;
             Calc.evaluate(Overview.query.trim());
             if (/^(kill|end|top)\b/i.test(Overview.query.trim())) SearchMore.refreshProcs();
-            if (/^(otp|2fa|code)\b/i.test(Overview.query.trim())) SearchMore.refreshOtp();
             const fq = /^f\s+(.+)$/i.exec(Overview.query.trim());
             if (fq) SearchMore.find(fq[1].trim());
+            const tr = root.translateQuery(Overview.query);
+            if (tr) Translator.soon(tr);
             const tq = root.timeQuery(Overview.query);
             if (tq) SearchMore.findTimes(tq);
             const sq = /^s\s+(.+)$/i.exec(Overview.query.trim());
@@ -182,12 +175,29 @@ Singleton {
         function onOpenChanged() {
             if (!Overview.open) return;
             projectScan.running = true;
-            snapScan.running = true;
+            Layouts.refresh();
+            Games.refresh();
             Notes.refresh();                // "n …" searches today's notes
             SearchMore.refresh();           // recent files, tmux sessions
             if (Overview.mode === "clipboard") Clipboard.refresh();
             if (Overview.mode === "emoji") Emoji.ensure();
         }
+    }
+
+    // "tr good morning to tamil", "translate where is the station into french"
+    function translateQuery(q) { const m = /^(?:tr|translate)\s+(\S.*)$/i.exec(q.trim()); return m ? Translator.parse(m[1]) : null; }
+    // straight to a site's own search: "yt lofi", "gh quickshell", "wiki pipewire"
+    readonly property var sites: ({
+        yt: ["YouTube", "smart_display", "https://www.youtube.com/results?search_query=%s"], gh: ["GitHub", "code", "https://github.com/search?q=%s"],
+        wiki: ["Wikipedia", "menu_book", "https://en.wikipedia.org/w/index.php?search=%s"], maps: ["Google Maps", "map", "https://www.google.com/maps/search/%s"],
+        img: ["Images", "image_search", "https://duckduckgo.com/?iax=images&ia=images&q=%s"], reddit: ["Reddit", "forum", "https://www.reddit.com/search/?q=%s"],
+        so: ["Stack Overflow", "integration_instructions", "https://stackoverflow.com/search?q=%s"], amazon: ["Amazon", "shopping_cart", "https://www.amazon.in/s?k=%s"]
+    })
+    function gameRow(g) {
+        return { kind: "game", title: g.name, subtitle: g.store, icon: g.icon ? "file://" + g.icon : "", glyph: "sports_esports", badge: "Game", run: () => Games.play(g) };
+    }
+    function layoutRow(l) {
+        return { kind: "layout", title: Layouts.label(l), subtitle: l.windows + (l.windows === 1 ? " window" : " windows"), glyph: "dashboard", badge: "Layout", run: () => Layouts.open(l) };
     }
 
     // "time in tokyo", "time tokyo", "tokyo time" → "tokyo"
@@ -297,7 +307,7 @@ Singleton {
                 a.push({ label: "Open in a terminal", icon: "terminal", run: () => Quickshell.execDetached(["kitty", "--hold", "sh", "-c", r.shellCmd]) });
                 break;
             }
-            a.push({ label: r.on === true ? "Turn off" : r.on === false ? "Turn on" : r.badge === "Action" ? "Do it" : (r.badge || "Open"),
+            a.push({ label: r.on === true ? "Turn off" : r.on === false ? "Turn on" : r.kind === "action" && !r.badge ? "Do it" : (r.badge || "Open"),
                      icon: r.on === true ? "toggle_off" : r.on === false ? "toggle_on" : "play_arrow", run: () => r.run() });
             if (settingsFor[r.title]) a.push({ label: "Settings for it", icon: "settings", run: () => SettingsState.launch(settingsFor[r.title]) });
             a.push({ label: "Copy the name", icon: "content_copy", run: copy(r.title) });
@@ -321,10 +331,10 @@ Singleton {
             if ((m = /^(?:caffeine|awake|stay awake|keep awake|no sleep)(?:\s+(?:for\s+)?(\d+(?:\.\d+)?)\s*(m|min|mins|minutes?|h|hr|hrs|hours?)?|\s+(off|stop))?$/i.exec(q))) {
                 if (m[3]) out.push({ kind: "command", group: "Commands", title: "Caffeine off", glyph: "bedtime", badge: "Run", run: () => Caffeine.stop(false) });
                 else {
-                    const n = m[1] ? Number(m[1]) : 0;
+                    const timed = !!m[1], n = timed ? Number(m[1]) : 0;       // (`m` is reused below: rows must not read it later)
                     const mins = Math.round(m[2] && /^h/i.test(m[2]) ? n * 60 : (m[2] ? n : n * 60));
                     if (!m[1] || (mins >= 1 && mins <= 1440))
-                        out.push({ kind: "command", group: "Commands", title: "Stay awake " + Caffeine.nice(m[1] ? mins : 0), glyph: "coffee", badge: "Run", run: () => Caffeine.start(m[1] ? mins : 0) });
+                        out.push({ kind: "command", group: "Commands", title: "Stay awake " + Caffeine.nice(m[1] ? mins : 0), glyph: "coffee", badge: "Run", run: () => Caffeine.start(timed ? mins : 0) });
                 }
             }
             if ((m = /^(?:vol|volume)\s+(\d{1,3})%?$/i.exec(q))) {
@@ -360,16 +370,34 @@ Singleton {
                     out.push({ kind: "command", group: "Commands", title: "End every “" + want + "” process", subtitle: "pkill -x " + want + " · press Enter twice",
                                glyph: "dangerous", badge: "Kill", destructive: true, run: () => Quickshell.execDetached(["pkill", "-x", "-u", Quickshell.env("USER"), "--", want]) });
             }
-            if ((m = /^(?:save|snapshot)\s+(?:workspace\s+|setup\s+)?(.+)$/i.exec(q)))
-                out.push({ kind: "command", group: "Snapshots", title: "Save this setup as “" + m[1].trim() + "”", subtitle: "Apps, workspaces, terminal folders, Focus mode and wallpaper",
-                           glyph: "bookmark_add", badge: "Save", run: () => root.snap("save", m[1].trim()) });
+            // a site's own search
+            if ((m = /^([a-z]+)\s+(\S.*)$/i.exec(q)) && root.sites[m[1].toLowerCase()]) {
+                const site = root.sites[m[1].toLowerCase()], what = m[2];
+                out.push({ kind: "web", title: site[0] + ": " + what, subtitle: "", glyph: site[1], badge: "Web",
+                           run: () => Quickshell.execDetached(["xdg-open", site[2].replace("%s", encodeURIComponent(what))]) });
+            }
+            const tr = root.translateQuery(q);
+            if (tr) {
+                const here = Translator.key === Translator.keyOf(tr), answer = here ? Translator.result : "";
+                out.push({ kind: "calc", group: tr.title, title: answer || (here && Translator.error ? Translator.error : "Translating…"), subtitle: tr.text, glyph: "translate",
+                           badge: answer ? "Copy" : "", run: () => { if (answer) Quickshell.execDetached(["wl-copy", "--", answer]); } });
+            }
+            if (/^games?$/i.test(q)) {
+                out.push(...Games.list.slice(0, 12).map(g => root.gameRow(g)));
+                if (!Games.list.length) out.push({ kind: "command", title: "No games installed", subtitle: "Steam, Heroic and Lutris games show up here", glyph: "sports_esports", badge: "", run: () => {} });
+            }
+            if (/^layouts?$/i.test(q) && Layouts.list.length) out.push(...Layouts.list.map(l => root.layoutRow(l)));
+            const saveAs = /^(?:save|snapshot)\s+(?:workspace\s+|setup\s+)?(.+)$/i.exec(q);
+            if ((m = saveAs))
+                out.push({ kind: "command", group: "Window layouts", title: "Save what's open as “" + m[1].trim() + "”", subtitle: "Apps and their places",
+                           glyph: "bookmark_add", badge: "Save", run: () => Layouts.save(saveAs[1]) });
             if ((m = /^(?:restore|load)\s*(.*)$/i.exec(q))) {
                 const want = m[1].trim();
-                const hits = root.snapshots.map(x => ({ x, s: want ? Fuzzy.score(want, x.name) : 1 })).filter(y => y.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
+                const hits = Layouts.list.map(x => ({ x, s: want ? Fuzzy.score(want, Layouts.label(x)) : 1 })).filter(y => y.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
                 for (const h of hits)
-                    out.push({ kind: "command", group: "Snapshots", title: "Restore “" + h.x.name + "”", subtitle: h.x.windows + " windows · " + h.x.apps.slice(0, 4).join(", "),
-                               glyph: "bookmark", badge: "Restore", run: () => root.snap("restore", h.x.name) });
-                if (!hits.length) out.push({ kind: "command", group: "Snapshots", title: want ? "No snapshot “" + want + "”" : "No snapshots yet",
+                    out.push({ kind: "command", group: "Window layouts", title: Layouts.label(h.x), subtitle: h.x.windows + " windows · " + h.x.apps.slice(0, 4).join(", "),
+                               glyph: "bookmark", badge: "Open", run: () => Layouts.open(h.x) });
+                if (!hits.length) out.push({ kind: "command", group: "Window layouts", title: want ? "No layout called “" + want + "”" : "No layouts yet",
                                               subtitle: "Save one: type “save <name>”", glyph: "bookmark_border", badge: "", run: () => {} });
             }
             // WhatsApp: "wa arya", "whatsapp unread" — chat names only, never message text
@@ -438,26 +466,14 @@ Singleton {
                         out.push({ kind: "command", group: "Exams", title: e.kind + " · " + e.title, glyph: "edit_note", badge: "",
                                    subtitle: Planner.whenLabel(e.when, !e.timed) + [e.venue, e.seat].filter(x => x).map(x => " · " + x).join(""), run: () => { Planner.open = true; } });
             }
-            if ((m = /^(?:define|meaning of|what does)\s+([a-z' -]{2,40}?)(?:\s+mean)?$/i.exec(q)))
+            const word = /^(?:define|meaning of|what does)\s+([a-z' -]{2,40}?)(?:\s+mean)?$/i.exec(q);
+            if ((m = word))
                 out.push({ kind: "command", group: "Halo", title: "Define “" + m[1].trim() + "”", subtitle: Ai.configured ? "Meaning, part of speech and an example — in Halo" : "Set up Halo first (Settings → Halo)",
-                           glyph: "dictionary", badge: "Ask", run: () => { Ai.show(); Ai.send("ai: Define the word \"" + m[1].trim() + "\": part of speech, a one-line meaning, one example sentence. Short."); } });
-            if ((m = /^(?:ask|ai)\s+(.+)$/i.exec(q)))
+                           glyph: "dictionary", badge: "Ask", run: () => { Ai.show(); Ai.send("ai: Define the word \"" + word[1].trim() + "\": part of speech, a one-line meaning, one example sentence. Short."); } });
+            const asked = /^(?:ask|ai)\s+(.+)$/i.exec(q);
+            if ((m = asked))
                 out.push({ kind: "command", group: "Halo", title: "Ask Halo: " + m[1], subtitle: Ai.configured ? "Answers in the AI panel" : "Set up AI first (Settings → Halo → Models)",
-                           glyph: "auto_awesome", badge: "Ask", run: () => { Ai.show(); Ai.send(m[1]); } });
-            // two-factor codes: "otp", "2fa github" — Enter copies the code
-            {
-                const om = /^(?:otp|2fa)\s*(.*)$/i.exec(q);
-                if (om) {
-                    const want = om[1].trim().toLowerCase();
-                    const rows = SearchMore.otp.filter(o => !want || o.name.toLowerCase().includes(want));
-                    out.push(...rows.map(o => ({ kind: "command", group: "Two-factor codes", title: o.name,
-                                                 subtitle: o.code.slice(0, 3) + " " + o.code.slice(3) + " · " + o.left + " s left", glyph: "password", badge: "Copy",
-                                                 run: () => Quickshell.execDetached(["sh", "-c", 'c=$("$1" code "$2") && printf %s "$c" | wl-copy', "sh", Theme.lumenRoot + "/scripts/otp.py", o.name]) })));
-                    if (!rows.length)
-                        out.push({ kind: "command", group: "Two-factor codes", title: SearchMore.otp.length ? "No code matches" : "No two-factor codes yet", glyph: "password", badge: "",
-                                   subtitle: "Add one in a terminal: lumen otp add <name>   (then paste the secret or otpauth:// link)", run: () => {} });
-                }
-            }
+                           glyph: "auto_awesome", badge: "Ask", run: () => { Ai.show(); Ai.send(asked[1]); } });
             // processes: "kill firefox", "top" — the busiest first; ending one asks twice
             {
                 const pm = /^(?:kill|end|top)\s*(.*)$/i.exec(q);
@@ -507,7 +523,11 @@ Singleton {
             // No headings: the badge on each row says what it is. What you've
             // chosen for these letters before moves up (Picks).
             const found = [];
-            found.push(...Apps.search(text).slice(0, 12).map(r => ({ match: r.score, row: { kind: "app", title: r.entry.name,
+            const names = Games.list.map(g => g.name.toLowerCase());
+            found.push(...Games.list.map(g => ({ match: Fuzzy.score(text, g.name), row: root.gameRow(g) })).filter(x => x.match >= 600));
+            found.push(...Layouts.list.map(l => ({ match: Fuzzy.score(text, Layouts.label(l)), row: root.layoutRow(l) })).filter(x => x.match >= 700));
+            // (a game's own shortcut would be the same thing twice)
+            found.push(...Apps.search(text).filter(r => !names.includes(r.entry.name.toLowerCase())).slice(0, 12).map(r => ({ match: r.score, row: { kind: "app", title: r.entry.name,
                            subtitle: [r.entry.genericName, r.entry.comment].find(x => x && x !== r.entry.name) ?? "",
                            icon: Apps.iconFor(r.entry), badge: "App", entry: r.entry,
                            run: () => Apps.launch(r.entry) } })));
@@ -534,7 +554,8 @@ Singleton {
                 // word "settings" isn't what makes a settings page a match)
                 .map(a => {
                     const name = a.setting ? Math.max(Fuzzy.score(text, a.label), Fuzzy.score(text, a.title.replace(/ settings\b/, "")) - 40) : Fuzzy.score(text, a.title), key = Fuzzy.score(text, a.keys);
-                    return { a, s: Math.max(name >= 600 ? name : 0, key >= 600 ? key * (a.setting ? 0.65 : 0.8) : 0) + (a.common && name >= 600 ? 60 : 0) + (name === 1000 ? 100 : 0) };
+                    // (a page about a thing comes after the thing itself)
+                    return { a, s: (a.setting ? 0.92 : 1) * Math.max(name >= 600 ? name : 0, key >= 600 ? key * (a.setting ? 0.65 : 0.8) : 0) + (a.common && name >= 600 ? 60 : 0) + (name === 1000 ? 100 : 0) };
                 })
                 .filter(x => x.s > 0)
                 .sort((a, b) => b.s - a.s)
@@ -543,7 +564,7 @@ Singleton {
                 const st = x.a.state ? x.a.state() : null;
                 return { match: x.s, row: { kind: "action", title: x.a.title,
                          subtitle: x.a.destructive ? "Press Enter twice to confirm" : st === null ? "" : st ? "On — Enter turns it off" : "Off — Enter turns it on",
-                         glyph: x.a.glyph, badge: x.a.setting ? "Settings" : st === null ? "Action" : st ? "On" : "Off", destructive: x.a.destructive ?? false,
+                         glyph: x.a.glyph, badge: x.a.setting ? "Settings" : st === null ? "" : st ? "On" : "Off", destructive: x.a.destructive ?? false,
                          on: st,
                          run: () => x.a.fn ? (x.a.delay ? root.later(x.a.fn) : x.a.fn()) : root.exec(x.a.cmd, x.a.delay) } };
             }));

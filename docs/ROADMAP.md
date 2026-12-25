@@ -26,7 +26,7 @@ Tick items off as they land.
       pinned images in `~/.cache/lumen`, or hide the thumbnail when the file is missing.
 - [x] **`HaloCard.qml:143` assigns undefined to a string.** `label: modelData.label` →
       `label: modelData.label ?? ""`.
-- [x] **Visualizer reads its config before writing it.** No preload; cava waits until it's saved. `services/Visualizer.qml` reads
+- [x] (removed since) **Visualizer reads its config before writing it.** No preload; cava waits until it's saved. `services/Visualizer.qml` reads
       `$XDG_RUNTIME_DIR/lumen-cava.conf` before it exists, so the first start fails.
 - [ ] **PipeWire volume warnings (~150).** Tried filtering the tracked streams; it made the shell
       crash in Quickshell's PipeWire unbind (2026-11-01), so it's back to tracking every stream.
@@ -116,7 +116,7 @@ Tick items off as they land.
       were already searchable.
 
 ### Power and display
-- [x] Battery-aware visuals below 20 %: one light blur pass, the visualiser rests; your blur
+- [x] Battery-aware visuals below 20 %: one light blur pass, your blur
       comes back on plugging in (services/LowPower.qml). Animation rates unchanged.
 - [x] Per-app night-light exceptions: night light steps aside while GIMP, Krita, Inkscape,
       darktable, Figma, Blender… is focused (list in Settings → Display).
@@ -210,8 +210,6 @@ it's rough (Settings already has Display and Windows pages, for example).
       gives the whole screen rounded edges. Check `modules/corners` first.
 - [x] **Desktop widgets** (Settings → Appearance → Desktop): clock, date, weather, now playing on the wallpaper. Was: (Noctalia, Caelestia): optional clock, weather or now-playing on the
       wallpaper, drawn in Lumen glass.
-- [x] **Desktop audio visualiser** (Settings → Appearance → Music on the wallpaper): accent bars along the bottom of an empty workspace while music plays; cava stops otherwise. Was: (Caelestia): the existing cava bars drawn faintly on the
-      wallpaper while music plays.
 - [~] **Magnifier**: the full-screen zoom around the pointer already exists (Super+= / Super+−, Super+Alt+scroll, Super+3-finger pinch); no separate small loupe. Was: (Pyprland *magnify*): a small zoom loupe that follows the pointer,
       next to the existing full-screen zoom.
 - [x] **Exposé** (Super+Shift+Tab, "All windows" in search): every window of every workspace, live, in one grid; type to filter, arrows, Enter/click to go, middle-click closes. Was: (Pyprland): every window of every workspace tiled on one screen. Overview
@@ -242,12 +240,8 @@ it's rough (Settings already has Display and Windows pages, for example).
 - [x] **QR scanner**: "Scan a QR code" in search or "scan qr" to Halo — pick the region; open a link, copy, or join a Wi-Fi code (OpenCV, on this computer; no barcodes or webcam). Was: (Ambxst): scan a region on screen, or the webcam; open the
       link or Wi-Fi details it contains.
 - [x] **Webcam mirror**: "Mirror" in search — a small, pinned, mirrored preview; again closes it.
-- [x] **OTP / 2FA codes**: `otp` / `2fa` in the launcher (Enter copies); `lumen otp add <name>`
-      stores the secret (or an otpauth:// link) in the keyring. Checked against RFC 6238.
 - [x] **tmux session picker**: "tmux" in the launcher lists sessions (Enter attaches in kitty)
       and offers a new one.
-- [x] **Kanban board**: the To-do card's board view — Next / Doing / Done; click a card to move it
-      on, right-click back.
 - [x] **Process manager in the launcher**: `kill <name>` / `top` lists processes, busiest first,
       with PID, CPU and memory; ending one is Enter twice.
 - [x] **File search in the launcher**: `f <name>` searches your home folder with fd (open, show in
@@ -260,8 +254,7 @@ it's rough (Settings already has Display and Windows pages, for example).
       when you type part of them (or "saved"), Enter runs, right-click forgets or opens in kitty.
 
 ### Audio, power and hardware
-- [ ] **EasyEffects presets** (Ambxst): switch EQ presets (Speakers, Headphones, Voice) from
-      the output picker. (No presets saved yet.)
+- [x] **Sound presets per output** with PipeWire's own equaliser (scripts/sound-preset.py), no EasyEffects needed.
 - [x] **Low-battery warnings with levels**: 20 % and 10 % were there; at 5 % a 60-second
       countdown to sleep, cancelled by plugging in or "Not now".
 - [~] **Separate idle times on AC and battery**: idle sleep has a "battery only" option; hibernate isn't possible here (the only swap is zram, in RAM). Was: (DankMaterialShell), plus hibernate in the

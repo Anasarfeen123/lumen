@@ -179,8 +179,10 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
     glass_mult = 1.25 - glass_level / 100 * 0.5
     # Dark text needs a light backing whatever the wallpaper: light glass never
     # gets as clear as dark glass can
-    clearest = 0.3 if dark else 0.84
-    glass = {k: max(clearest, min(1.0, v * scale * glass_mult)) for k, v in tokens["glass"].items()}
+    clearest = {"chrome_alpha": 0.3 if dark else 0.84,
+                # panels are for reading, also over a white page: secondary text keeps 4.5:1 there
+                "panel_alpha": 0.82 if dark else 0.88}
+    glass = {k: max(clearest[k], min(1.0, v * scale * glass_mult)) for k, v in tokens["glass"].items()}
 
     # Contrast gate: every text role must meet WCAG AA on surface.
     checks = {

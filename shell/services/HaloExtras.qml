@@ -7,10 +7,8 @@ pragma Singleton
 //   updates    "what's in the updates" — the ones that matter, in words
 //   music      "play something for studying" (and focus, chill, sleep, workout…)
 //   journal    "journal" — today's note with what happened and three prompts
-//   breaks     after ~55 minutes at the screen: a short break, if you like
 //   sharing    while your screen is shared, Halo keeps its cards to itself
 //   lecture    "record the lecture" … "stop recording" → audio (+ transcript with whisper.cpp)
-//   birthday   "my birthday is 12 March" — a wish that day
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -197,12 +195,6 @@ Singleton {
             return { glyph: "mic", title: "Recording the lecture", own: () => root.lectureStart() };
         if (/^stop (the )?(recording|lecture)( recording)?$/.test(l) && lecture.running)
             return { glyph: "stop_circle", title: "Stopped", own: () => root.lectureStop() };
-        if ((m = /^my birthday is (?:on )?(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*$/.exec(l))
-            ?? (m = /^my birthday is (?:on )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* (\d{1,2})(?:st|nd|rd|th)?$/.exec(l))) {
-            const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-            const day = /^\d/.test(m[1]) ? +m[1] : +m[2], mon = months.indexOf(/^\d/.test(m[1]) ? m[2] : m[1]) + 1;
-            return { glyph: "cake", title: "I'll remember your birthday", plain: true, run: () => { Persist.data.haloBirthday = (mon < 10 ? "0" : "") + mon + "-" + (day < 10 ? "0" : "") + day; } };
-        }
         return null;
     }
 
@@ -370,25 +362,6 @@ Singleton {
         });
     }
 
-    // ── breaks: about an hour at the screen, then a nudge ──
-    property int activeMin: 0
-    property int idleMin: 0
-    property real snoozeUntil: 0
-    Timer {
-        interval: 60000; repeat: true
-        running: Persist.automates && (Persist.data.haloBreaks ?? false)
-        onTriggered: {
-            if (ScreenTime.counting) { root.activeMin++; root.idleMin = 0; }
-            else if (++root.idleMin >= 5) root.activeMin = 0;           // a real break resets it
-            if (root.activeMin < 55 || Date.now() < root.snoozeUntil || Countdown.active || Halo.quiet) return;
-            root.activeMin = 0;
-            Halo.say({ key: "break", icon: "self_improvement", title: "Time for a short break?", text: "About an hour at the screen. Stand up, stretch, look far away, drink some water.",
-                       level: "important", duration: 15000, tone: "normal",
-                       actions: [{ label: "5-minute break", icon: "timer", run: () => Countdown.startTimer(5 * 60000, "Break") },
-                                 { label: "In 20 minutes", icon: "snooze", run: () => { root.snoozeUntil = Date.now() + 20 * 60000; root.activeMin = 35; } }] });
-        }
-    }
-
     // ── sharing your screen: Halo keeps its cards to itself ──
     property bool sharing: false
     Connections {
@@ -397,17 +370,6 @@ Singleton {
     }
 
     SystemClock { id: clock; precision: SystemClock.Hours }
-    Timer {        // happy birthday, once, in the morning
-        interval: 600000; repeat: true; triggeredOnStart: true
-        running: Persist.automates && !!Persist.data.haloBirthday
-        onTriggered: {
-            const k = Qt.formatDate(new Date(), "yyyy-MM-dd");
-            if (k.slice(5) !== Persist.data.haloBirthday || Persist.data.haloLastBirthday === k || new Date().getHours() < 8) return;
-            Persist.data.haloLastBirthday = k;
-            Halo.say({ key: "birthday", icon: "cake", title: "Happy birthday" + (Halo.you ? ", " + Halo.you : "") + "!", text: "Hope it's a great one. 🎂", level: "important", tone: "happy", duration: 15000 });
-        }
-    }
-
     // ── lecture recording (with whisper.cpp: a transcript and notes too) ──
     property var lecture: ({ running: false, file: "", started: 0 })
     function lectureStart() {

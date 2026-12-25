@@ -35,7 +35,9 @@ PanelWindow {
     WlrLayershell.namespace: "lumen-inbox"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: showing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: Region { item: showing ? catcher : null }
+    // Everywhere takes clicks from the moment it appears (no mask), nothing while it leaves.
+    mask: showing ? null : nothing
+    Region { id: nothing }
 
     onShowingChanged: {
         if (!showing) return;

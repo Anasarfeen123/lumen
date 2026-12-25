@@ -98,7 +98,7 @@ sheet_enter = 260
 sheet_exit = 180
 fade_in = 120
 fade_out = 100
-popup_scale = 0.985
+popup_scale = 0.97
 dialog_scale = 0.98
 page_out = 60
 page_in = 140
@@ -126,7 +126,7 @@ startup_grace   = 2000     # ms; ignore state "changes" while services settle
 
 [glass]
 chrome_alpha = 0.58   # bar pills, island — light enough to read the frost
-panel_alpha  = 0.66   # sidebars, launcher, notifications, lock-screen cards
+panel_alpha  = 0.86   # sidebars, launcher, notifications, lock-screen cards
 
 [blur]   # one blur for the whole desktop (Hyprland has a single global blur)
 size       = 8

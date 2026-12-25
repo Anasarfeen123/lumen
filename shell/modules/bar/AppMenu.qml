@@ -48,6 +48,9 @@ Item {
         radius: Theme.radius.sm
         highlighted: menu.shown
         onClicked: menu.shown ? menu.close() : menu.open()
+        // scroll: this app's volume
+        ScrollSteps { id: appVolume; onStep: dir => Audio.nudgeApp(Audio.groupFor(root.cls, root.appName, root.ipc.pid), dir * 0.05, root.appName) }
+        onWheel: w => appVolume.feed(w.angleDelta.y)
 
         Row {
             id: row

@@ -99,13 +99,6 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
-        delegate: DesktopVisualizer {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    Variants {
-        model: Quickshell.screens
         delegate: DesktopPlugins {
             required property var modelData
             screen: modelData

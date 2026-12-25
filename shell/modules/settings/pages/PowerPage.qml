@@ -69,13 +69,6 @@ Page {
             LSwitch { checked: Persist.data.batteryDefer ?? true; onToggled: Persist.data.batteryDefer = !checked }
         }
         SetRow {
-            visible: Persist.data.batteryAware ?? true
-            icon: "graphic_eq"
-            title: "Rest the music visualiser"
-            description: "It runs cava all the time it's on screen"
-            LSwitch { checked: Persist.data.batteryVisualizer ?? true; onToggled: Persist.data.batteryVisualizer = !checked }
-        }
-        SetRow {
             icon: "insights"
             visible: !!Battery.usualText
             title: "Usual battery life"

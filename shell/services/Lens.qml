@@ -32,6 +32,17 @@ Singleton {
     readonly property bool busy: action.busy || keeper.busy
     readonly property bool cropping: cropper.busy
     property bool autoTranslate: false
+    property var codes: []              // QR codes in the piece
+    property string translation: ""
+    readonly property bool translating: translator.busy
+    readonly property var tidy: text.replace(/-\n(?=[a-z])/g, "").replace(/([^.!?:\n])\n(?=[a-z(])/g, "$1 ")       // lines a paragraph was wrapped into
+    // things in the text you can act on
+    readonly property string link: {
+        const c = codes.find(x => /^https?:\/\//i.test(x)); if (c) return c;
+        const m = /\bhttps?:\/\/[^\s<>"')\]]+|\bwww\.[^\s<>"')\]]+\.[^\s<>"')\]]+/i.exec(text);
+        return m ? (/^http/i.test(m[0]) ? m[0] : "https://" + m[0]).replace(/[.,;:]+$/, "") : "";
+    }
+    readonly property string email: /\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b/.exec(text)?.[0] ?? ""
 
     function start() {
         if (Lock.locked || open || shooter.busy || later.running) return;
@@ -59,7 +70,7 @@ Singleton {
     function reset() {
         version++;
         sel = Qt.rect(0, 0, 0, 0); crop = ""; cropReady = ""; text = "";
-        message = ""; reading = false; asked = false;
+        codes = []; translation = ""; message = ""; reading = false; asked = false;
     }
     function retire(value) {
         if (value && !retired.includes(value)) retired = retired.concat([value]);
@@ -72,7 +83,7 @@ Singleton {
     Timer {
         id: cleanup; interval: 360
         onTriggered: {
-            if (root.busy || shooter.busy || cropper.busy || ocr.busy || cleaner.busy) { restart(); return; }
+            if (root.busy || shooter.busy || cropper.busy || ocr.busy || reader.busy || cleaner.busy) { restart(); return; }
             if (!root.retired.length) return;
             const next = root.retired[0]; root.retired = root.retired.slice(1);
             cleaner.start(["clean", next]);
@@ -84,7 +95,7 @@ Singleton {
     function current(token) { return open && token?.session === session && token?.version === version; }
     function pick(r) {
         if (!open || !shot) return;
-        version++; sel = r; cropReady = ""; text = ""; message = ""; asked = false;
+        version++; sel = r; cropReady = ""; text = ""; codes = []; translation = ""; message = ""; asked = false;
         crop = session + "/piece-" + version + ".png";
         reading = true;
         cropper.start(["crop", shot, String(r.x), String(r.y), String(r.width), String(r.height), crop], { session, version });
@@ -96,6 +107,19 @@ Singleton {
             if (value.error) { root.message = value.error; root.reading = false; return; }
             root.cropReady = value.path;
             ocr.start(["ocr", value.path], token);
+            reader.start(["codes", value.path], token);
+        }
+    }
+    ToolsRequest { id: reader; helper: root.helper; onAnswered: (value, token) => {
+            if (!root.current(token)) return;
+            root.codes = value.codes ?? [];
+            root.preferCode();
+        } }
+    ToolsRequest {
+        id: translator; helper: root.helper
+        onAnswered: (value, token) => {
+            if (!root.current(token)) return;
+            if (value.error) root.message = value.error; else root.translation = value.text;
         }
     }
     ToolsRequest {
@@ -103,8 +127,11 @@ Singleton {
         onAnswered: (value, token) => {
             if (!root.current(token)) return;
             root.text = value.text ?? ""; root.message = value.error ?? ""; root.reading = false;
+            root.preferCode();
         }
     }
+    // the squares of a code read as stray letters: show what it says instead (either may finish first)
+    function preferCode() { if (codes.length && !reading && !/[A-Za-z]{5,}/.test(text)) text = codes.join("\n"); }
     function requireImage() {
         if (!ready) { message = "Wait for the selection to finish, then try again"; return false; }
         return !busy;
@@ -128,13 +155,22 @@ Singleton {
     }
     function startTranslate() { autoTranslate = true; start(); }
     onReadingChanged: if (!reading && autoTranslate && ready) { autoTranslate = false; translate(); }
-    function translate() { ask("Translate this into English. Reply with only the translation."); }
+    // with a model: Halo. Without: Google Translate (translate-shell), only when you press it
+    function translate() {
+        if (Ai.configured) { ask("Translate this into English. Reply with only the translation."); return; }
+        if (!text || translating) return;
+        message = ""; translation = "";
+        translator.start(["translate", tidy, "en"], { session, version });
+    }
+    function openLink() { const url = link; if (!url) return; close(); webLater.url = url; webLater.restart(); }
+    function writeEmail() { const to = email; if (!to) return; close(); webLater.url = "mailto:" + to; webLater.restart(); }
+    function copy(value) { if (!busy) action.start(["copy-text", value], { session, version, kind: "text" }); }
     function perform(kind) {
         if (!requireImage()) return;
         if (kind === "text" && !text) { message = reading ? "Still reading the selection…" : "No text found in this selection"; return; }
         if (kind === "phone" && !Link.connected) { message = "Connect your phone in Lumen Link first"; return; }
         message = "";
-        const command = kind === "image" || kind === "google" ? ["copy-image", cropReady] : kind === "text" ? ["copy-text", text] : ["save", cropReady];
+        const command = kind === "image" ? ["copy-image", cropReady] : kind === "google" ? ["google", cropReady] : kind === "text" ? ["copy-text", tidy] : ["save", cropReady];
         action.start(command, { session, version, kind });
     }
     ToolsRequest {
@@ -143,8 +179,7 @@ Singleton {
             if (!root.current(token)) return;
             if (value.error) { root.message = value.error; return; }
             if (token.kind === "google") {
-                root.close(); googleLater.restart();
-                Island.notice("image_search", "Picture copied for Google Lens", "Paste it into Google Lens with Ctrl+V");
+                root.close(); webLater.url = "file://" + value.path; webLater.restart();
             } else if (token.kind === "phone") {
                 Link.sendFiles([value.path]); root.close();
             } else if (token.kind === "save") {
@@ -154,15 +189,16 @@ Singleton {
             } else { Island.system("content_copy", value.message, ""); root.close(); }
         }
     }
-    Timer { id: googleLater; interval: 400; onTriggered: Qt.openUrlExternally("https://lens.google/") }
     function copyText() { perform("text"); }
     function copyImage() { perform("image"); }
     function google() { perform("google"); }
     function save() { perform("save"); }
     function toPhone() { perform("phone"); }
-    function webSearch() {
-        if (!text || reading || busy) return;
-        const url = Search.webSearchUrl.replace("%s", encodeURIComponent(text.replace(/\s+/g, " ").slice(0, 300)));
+    // `about`: what you typed; it goes in front of the words in the piece
+    function webSearch(about) {
+        const words = ((about ?? "").trim() + " " + tidy).trim();
+        if (!words || reading || busy) return;
+        const url = Search.webSearchUrl.replace("%s", encodeURIComponent(words.replace(/\s+/g, " ").slice(0, 300)));
         close(); webLater.url = url; webLater.restart();
     }
     Timer { id: webLater; property string url: ""; interval: 400; onTriggered: Qt.openUrlExternally(url) }
@@ -173,7 +209,7 @@ Singleton {
         function start(): void { root.start(); }
         function close(): void { root.close(); }
         function ask(q: string): void { root.ask(q); }
-        function state(): string { return JSON.stringify({ open: root.open, ready: root.ready, busy: root.busy, reading: root.reading, sel: [root.sel.x, root.sel.y, root.sel.width, root.sel.height], text: root.text, crop: root.cropReady, error: root.message }); }
+        function state(): string { return JSON.stringify({ open: root.open, ready: root.ready, busy: root.busy, reading: root.reading, sel: [root.sel.x, root.sel.y, root.sel.width, root.sel.height], text: root.text, crop: root.cropReady, error: root.message, codes: root.codes, link: root.link, email: root.email, translation: root.translation }); }
         function pick(x: int, y: int, w: int, h: int): void { if (Quickshell.env("LUMEN_DEV") === "1") root.pick(Qt.rect(x, y, w, h)); }
     }
 }
