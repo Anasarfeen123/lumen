@@ -1,8 +1,8 @@
 #!/bin/sh
 # lumen — small control CLI.
 #   lumen theme                     rebuild tokens + reload everything
-#   lumen theme <dark|midnight|oled|light>
-#   lumen accent <ion|ember|iris|jade|wallpaper>
+#   lumen theme <dark|midnight|oled|dusk|light|paper>
+#   lumen accent <ion|sky|iris|orchid|rose|ember|lime|jade|wallpaper>
 #   lumen transparency [on|off|toggle]   window transparency (shell glass stays)
 #   lumen accent-hue <0-360>         set the wallpaper-derived accent hue (used by the picker)
 #   lumen clock <12h|24h>  ·  lumen motion <full|reduced>  ·  lumen reload
@@ -162,6 +162,7 @@ case ${1:-} in
                 # GTK apps read it from gsettings
                 gsettings set org.gnome.desktop.interface cursor-theme "$cur" 2>/dev/null || true
                 gsettings set org.gnome.desktop.interface cursor-size "$size" 2>/dev/null || true ;;
+            surface_tint=off|surface_tint=soft|surface_tint=rich|\
             accent_style=adaptive|accent_style=exact|accent_style=subtle|accent_style=mono)
                 set_state "$2" "$3"; reload ;;
             # Mouse, touchpad and keyboard (Settings → Mouse & touchpad / Keyboard)

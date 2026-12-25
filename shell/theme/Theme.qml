@@ -51,27 +51,46 @@ Singleton {
     function hex(name, fallback) { return "#" + (_c[name] ?? fallback); }
     function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
 
+    // A new theme or accent washes over everything instead of snapping. Not at
+    // startup, where the first colours just appear. (Nothing assigns these.)
+    property bool settled: false
+    property Timer settle: Timer { interval: 1500; running: true; onTriggered: root.settled = true }
+    component Fade: Behavior { enabled: root.settled && !root.reducedMotion; ColorAnimation { duration: 360; easing.type: Easing.InOutQuad } }
+
     // ── Colour roles (DESIGN.md §2) ──
     readonly property bool dark: (tokens.mode ?? "dark") === "dark"
-    readonly property color bg: hex("bg", "0d1014")
-    readonly property color surface: hex("surface", "161a1f")
-    readonly property color surfaceElevated: hex("surface_elevated", "1f2329")
-    readonly property color surfaceHover: hex("surface_hover", "2a2e34")
-    readonly property color text: hex("text", "f0f2f4")
-    readonly property color textSecondary: hex("text_secondary", "b3b8be")
-    readonly property color textMuted: hex("text_muted", "83888f")
+    property color bg: hex("bg", "0d1014")
+    Fade on bg {}
+    property color surface: hex("surface", "161a1f")
+    Fade on surface {}
+    property color surfaceElevated: hex("surface_elevated", "1f2329")
+    Fade on surfaceElevated {}
+    property color surfaceHover: hex("surface_hover", "2a2e34")
+    Fade on surfaceHover {}
+    property color text: hex("text", "f0f2f4")
+    Fade on text {}
+    property color textSecondary: hex("text_secondary", "b3b8be")
+    Fade on textSecondary {}
+    property color textMuted: hex("text_muted", "83888f")
+    Fade on textMuted {}
     // Evening (Settings → Appearance → Adapt to the time of day): after sunset
     // the accent warms a little, motion slows a touch and glows soften.
     // Set by the shell (SessionSources) from the local sunset time.
     property bool evening: false
-    readonly property color accent: evening ? Qt.tint(hex("accent", "52d1e9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent", "52d1e9")
-    readonly property color accentHover: evening ? Qt.tint(hex("accent_hover", "64e2f9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent_hover", "64e2f9")
+    property color accent: evening ? Qt.tint(hex("accent", "52d1e9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent", "52d1e9")
+    Fade on accent {}
+    property color accentHover: evening ? Qt.tint(hex("accent_hover", "64e2f9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent_hover", "64e2f9")
+    Fade on accentHover {}
     readonly property real glow: evening ? 0.6 : 1          // multiply decorative glows by this
     // (not "onAccent": QML takes a bound on… name for a signal handler and it stays black)
-    readonly property color accentInk: hex("on_accent", "0b181b")
-    readonly property color success: hex("success", "71d790")
-    readonly property color warning: hex("warning", "f1c961")
-    readonly property color error: hex("error", "f66d67")
+    property color accentInk: hex("on_accent", "0b181b")
+    Fade on accentInk {}
+    property color success: hex("success", "71d790")
+    Fade on success {}
+    property color warning: hex("warning", "f1c961")
+    Fade on warning {}
+    property color error: hex("error", "f66d67")
+    Fade on error {}
 
     readonly property color _edgeBase: "#" + _edge.base
     readonly property color border: withAlpha(_edgeBase, _edge.border)

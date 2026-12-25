@@ -1,0 +1,33 @@
+# Dusk — warm dark: charcoal with a little ember in it, for evenings.
+name = "Dusk"
+mode = "dark"
+neutral_hue = 48
+own_tint = true     # its colour is the point: Tinted surfaces → Soft leaves it alone
+
+[neutral]
+bg               = [0.165, 0.012]
+surface          = [0.212, 0.015]
+surface_elevated = [0.252, 0.017]
+surface_hover    = [0.300, 0.018]
+text             = [0.955, 0.010]
+text_secondary   = [0.785, 0.018]
+text_muted       = [0.635, 0.020]
+
+[edge]
+base   = "ffffff"
+border = 0.08
+strong = 0.14
+
+[accent]
+l = 0.80
+c = 0.115
+hover_dl  = 0.05
+on_accent = [0.20, 0.02]
+
+[status]
+success = [0.80, 0.14, 152]
+warning = [0.85, 0.13, 88]
+error   = [0.70, 0.17, 25]
+
+[glass]
+alpha_scale = 1.0

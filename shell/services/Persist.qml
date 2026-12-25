@@ -58,7 +58,9 @@ Singleton {
             property string themeDayFrom: "07:00"
             property string themeNightFrom: "19:00"
             property var controlToggles: ["focus", "caffeine", "nightlight", "power"]   // the control centre's toggles, up to four (services/QuickToggles.qml)
-            property string pointerShakeSens: "normal"  // gentle | normal | firm (how hard a shake must be)
+            property string pointerShakeSens: "normal"  // easy | normal | hard | yours (how hard a shake must be)
+            property real pointerShakeFit: 0            // "yours", as taught: × the usual length …
+            property int pointerShakeCount: 6           // … and how many swings
             property bool aiUsageTools: false          // opt-in: AI usage page, its scans and reset reminders (services/AiUsage.qml, AiLimits.qml)
             property bool aiLimitReminders: true       // Claude / Codex limit resets (services/AiLimits.qml), once aiUsageTools is on
             property bool folderPortals: false         // opt-in: folder shortcuts beside the workspaces in the Ribbon

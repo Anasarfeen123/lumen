@@ -93,6 +93,15 @@ def avoid_status_hues(h: float, theme: dict, margin: float = 25.0) -> float:
     return h
 
 
+def tint_neutrals(theme: dict, tint: str, accent_hue: float) -> tuple[dict, float]:
+    amount = {"soft": 0.016, "rich": 0.034}.get(tint, 0.0) * (1.0 if theme["mode"] == "dark" else 0.6)
+    n = theme["neutral"]
+    if not amount or (tint == "soft" and theme.get("own_tint")):
+        return n, theme["neutral_hue"]
+    # surfaces take it fully, text only a hint; a theme that is stronger already keeps its strength
+    return {k: (L, C if L == 0 or C == 0 and L == 1 else max(C, amount * (0.4 if k.startswith("text") else 1.0))) for k, (L, C) in n.items()}, accent_hue
+
+
 def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float | None) -> dict:
     tokens = tomllib.loads((THEME_DIR / "tokens.toml").read_text())
     state = load_state()
@@ -131,8 +140,11 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
         else:
             sys.exit(f"build.py: unknown accent '{accent_name}'")
 
-    nh = theme["neutral_hue"]
-    colors = {k: oklch_to_hex(L, C, nh) for k, (L, C) in theme["neutral"].items()}
+    # Tinted surfaces (Settings → Appearance): the greys lean towards the accent.
+    # Lightness stays, so contrast does too; pure black stays black.
+    tint = state.get("surface_tint", "soft")
+    neutral, nh = tint_neutrals(theme, tint, accent_hue)
+    colors = {k: oklch_to_hex(L, C, nh) for k, (L, C) in neutral.items()}
     acc = theme["accent"]
     chroma = acc["c"] * intensity * {"subtle": 0.55, "mono": 0.0}.get(style, 1.0)
     if style == "mono":
@@ -243,7 +255,7 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
                                                   ("anim_speed", "normal"), ("follow_mouse", "on"), ("swallow", "off"),
                                                   ("cursor", "Bibata-Modern-Classic"), ("cursor_size", "24"),
                                                   ("pointer_hide", "5"), ("pointer_hide_typing", "on"),
-                                                  ("accent_style", "adaptive"), ("accent_intensity", "100"),
+                                                  ("accent_style", "adaptive"), ("accent_intensity", "100"), ("surface_tint", "soft"),
                                                   ("glass_level", "50"), ("motion_scale", ""),
                                                   ("pointer_speed", "0"), ("accel", "adaptive"), ("natural_scroll", "on"),
                                                   ("tap_click", "on"), ("scroll_speed", "70"), ("dwt", "on"), ("left_handed", "off"),
@@ -635,7 +647,7 @@ def emit_previews(t: dict) -> str:
     themes = []
     for f in sorted((THEME_DIR / "themes").glob("*.toml")):
         th = tomllib.loads(f.read_text())
-        nh, n, a = th["neutral_hue"], th["neutral"], th["accent"]
+        (n, nh), a = tint_neutrals(th, t["prefs"]["surface_tint"], t["accent_hue"]), th["accent"]
         themes.append({
             "id": f.stem, "name": th["name"], "mode": th["mode"],
             "bg": oklch_to_hex(*n["bg"], nh), "surface": oklch_to_hex(*n["surface"], nh),
@@ -644,7 +656,7 @@ def emit_previews(t: dict) -> str:
             "accent": oklch_to_hex(a["l"], a["c"], t["accent_hue"]),
         })
     cur = tomllib.loads((THEME_DIR / "themes" / f"{t['theme']}.toml").read_text())["accent"]
-    accents = [{"id": k, "hex": oklch_to_hex(cur["l"], cur["c"], h)} for k, h in tokens["accents"].items()]
+    accents = [{"id": k, "hex": oklch_to_hex(cur["l"], cur["c"], h)} for k, h in sorted(tokens["accents"].items(), key=lambda a: a[1])]      # round the colour wheel
     return json.dumps({"themes": themes, "accents": accents}, indent=1) + "\n"
 
 

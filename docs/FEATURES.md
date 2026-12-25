@@ -159,7 +159,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 ## Look and feel
 
-- **Theme engine:** every colour is computed in OKLCH from the tokens, and every combination passes a contrast check. Themes: Dark, Midnight, OLED, Light. Accents: Ion, Ember, Iris, Jade, or taken from your wallpaper, with a style (Exact, Adaptive, Subtle, Mono), an intensity, a glass level and an animation speed.
+- **Theme engine:** every colour is computed in OKLCH from the tokens, and every combination passes a contrast check. Themes: Dark, Dusk, Midnight, OLED, Light, Paper. Accents: Rose, Ember, Lime, Jade, Ion, Sky, Iris, Orchid, or taken from your wallpaper, with a style (Exact, Adaptive, Subtle, Mono), an intensity, a glass level and an animation speed.
 - **Your apps match:** Dolphin, Kate, Okular, Ark and other Qt/KDE apps use a generated Lumen colour scheme, the Darkly style and your icon theme, only inside Lumen; Plasma and your own settings are untouched. Kitty and starship follow the theme too.
 
 ## Lock screen and security

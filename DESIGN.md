@@ -884,7 +884,12 @@ same. Esc closes a surface in one press if you haven't typed or gone deeper.
 - The island opens on the player whenever there is one, playing or paused, whatever window has focus. The work and
   game cards show only when there is no player.
 - Shake to find it only grows the pointer (no rings, no dimming), and only a real shake counts: even swings along one
-  line that end where they began, measured in millimetres of finger on a touchpad (`tests/test_pointer_shake.py`). The ring is for Ctrl+Super+F.
+  line that end where they began, measured in millimetres of finger on a touchpad and taught by the person if they like (`tests/test_pointer_shake.py`). The ring is for Ctrl+Super+F.
 - A setting is in one place: pointer look and shake are under Mouse, animation speed under Windows.
 - Popups (`LumenPopup`) use Hyprland's focus grab, never the xdg-popup grab: that one is refused without a click first,
   so shortcuts couldn't open them. ↑/↓ and Enter walk every `HoverTarget` and `ToolButton` in one.
+- Greys lean towards the accent (`surface_tint`: off, soft, rich). Themes with a colour of their own (`own_tint`:
+  Midnight, Dusk, Paper) keep it under Soft. Every theme × tint × accent must pass the contrast check.
+- Theme colours fade (360 ms) when they change; never at startup.
+- Windows and workspaces move on springs (`hypr/animations.lua`), so an interrupted move carries on. Workspaces don't bounce.
+- The bar tells more only when the pointer rests on it (350 ms). One mark per window at most: the focused one.

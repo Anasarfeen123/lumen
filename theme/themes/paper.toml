@@ -1,0 +1,33 @@
+# Paper — warm light: cream instead of white, easier on the eyes by day.
+name = "Paper"
+mode = "light"
+neutral_hue = 82
+own_tint = true     # its colour is the point: Tinted surfaces → Soft leaves it alone
+
+[neutral]
+bg               = [0.935, 0.014]
+surface          = [0.968, 0.012]
+surface_elevated = [0.985, 0.008]
+surface_hover    = [0.912, 0.018]
+text             = [0.215, 0.018]
+text_secondary   = [0.420, 0.022]
+text_muted       = [0.530, 0.022]
+
+[edge]
+base   = "000000"
+border = 0.08
+strong = 0.14
+
+[accent]
+l = 0.52
+c = 0.115
+hover_dl  = -0.05
+on_accent = [1.00, 0.00]
+
+[status]
+success = [0.51, 0.14, 152]
+warning = [0.55, 0.13, 70]
+error   = [0.54, 0.19, 25]
+
+[glass]
+alpha_scale = 1.0

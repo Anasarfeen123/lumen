@@ -132,7 +132,27 @@ Item {
                 if (!p?.volumeSupported) return;
                 p.volume = Math.max(0, Math.min(1, p.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05)));
             }
+            // how far the song is: a hairline under the title. Read here, not through
+            // positionChanged(), which would wake every other media widget too
+            property real at: 0
+            function readAt() { at = Media.length > 0 ? Math.max(0, Math.min(1, (Media.active?.position ?? 0) / Media.length)) : 0; }
+            Timer { interval: 3000; repeat: true; running: media.fits && root.shown && Media.playing && Media.length > 0; triggeredOnStart: true; onTriggered: media.readAt() }
             LText {
+                id: song
+                // a new song slides up into place
+                onTextChanged: { media.readAt(); if (media.fits && !Theme.reducedMotion) swap.restart(); }
+                transform: Translate { id: songMove }
+                ParallelAnimation {
+                    id: swap
+                    NumberAnimation { target: songMove; property: "y"; from: 8; to: 0; duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized }
+                    NumberAnimation { target: song; property: "opacity"; from: 0; to: 1; duration: Theme.motion.normal }
+                }
+                Rectangle {
+                    visible: Media.length > 0
+                    anchors { left: parent.left; right: parent.right; top: parent.bottom; topMargin: 2 }
+                    height: 2; radius: 1; color: Theme.withAlpha(Theme.text, 0.12)
+                    Rectangle { height: parent.height; radius: 1; color: Theme.withAlpha(Theme.text, 0.55); width: parent.width * media.at }
+                }
                 anchors.verticalCenter: parent.verticalCenter
                 role: "barCaption"
                 width: Math.min(implicitWidth, 200)

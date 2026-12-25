@@ -13,8 +13,8 @@ Eleven sections, some with tabs (Personalise, Connections, Devices, Focus & priv
 `~/.config/lumen/bin/lumen` is what Settings uses underneath, so you can script anything it does.
 
 ```sh
-lumen theme dark|midnight|oled|light      # colour theme
-lumen accent ion|ember|iris|jade|wallpaper
+lumen theme dark|dusk|midnight|oled|light|paper   # colour theme
+lumen accent rose|ember|lime|jade|ion|sky|iris|orchid|wallpaper
 lumen transparency on|off|toggle          # window glass (Super+Shift+G)
 lumen clock 12h|24h
 lumen motion full|reduced
@@ -31,6 +31,7 @@ lumen set idle_sleep 15|30|60|battery|never
 lumen set accent_style exact|adaptive|subtle|mono
 lumen set accent_intensity 50-130           # percent
 lumen set glass_level 0-100                 # how frosted panels and windows are
+lumen set surface_tint off|soft|rich          # panels lean towards the accent
 lumen set motion_scale 50-200               # animation speed, percent
 lumen reload                               # reload Hyprland and the shell
 lumen rebuild                              # regenerate app themes (Qt/KDE, kitty…)

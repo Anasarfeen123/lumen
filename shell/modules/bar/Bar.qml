@@ -108,7 +108,7 @@ PanelWindow {
         ParallelAnimation {
             id: openAnim
             NumberAnimation { target: merged; property: "opacity"; to: 1; duration: Theme.motion.micro }
-            NumberAnimation { id: openSpan; target: merged; property: "span"; duration: Theme.reducedMotion ? 0 : 500; easing.type: Easing.InOutCubic }   // measured: an emphasized 320 ms leapt 262 → 1558 px in one frame
+            NumberAnimation { id: openSpan; target: merged; property: "span"; duration: Theme.reducedMotion ? 0 : 420; easing.type: Easing.InOutCubic }   // measured: an emphasized 320 ms leapt 262 → 1558 px in one frame
             // fully open: follow the screen's width from now on
             onFinished: merged.span = Qt.binding(() => merged.fullWidth)
         }

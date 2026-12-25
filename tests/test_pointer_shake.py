@@ -6,9 +6,9 @@ spec = importlib.util.spec_from_file_location("pg", Path(__file__).parent.parent
 pg = importlib.util.module_from_spec(spec); spec.loader.exec_module(pg)
 
 
-def play(path, hz=125, travel=pg.MOUSE):
+def play(path, hz=125, travel=pg.MOUSE, count=pg.SWINGS):
     """path(t) → (x, y) or None when it ends; returns the times it was called a shake."""
-    ax, ay, hits, i = pg.Shake(travel), pg.Shake(travel), [], 0
+    ax, ay, hits, i = pg.Shake(travel, count), pg.Shake(travel, count), [], 0
     x0, y0 = path(0)
     while True:
         i += 1
@@ -39,14 +39,38 @@ class ShakeTest(unittest.TestCase):
         self.assertTrue(play(lambda t: f(t) and f(t)[::-1]))
 
     def test_a_few_quick_swings_do_not(self):
-        self.assertEqual(play(swing(4.5, 900, 0.8)), [])
+        self.assertEqual(play(swing(4.5, 900, 0.55)), [])
 
-    def test_on_a_touchpad_a_small_rub_does_not(self):
-        # a 101 × 52 mm pad, 32 units per mm: two centimetres of finger isn't a shake, four is
+    def test_on_a_touchpad(self):
+        # a 101 × 52 mm pad, 32 units per mm: a small rub isn't a shake, two and a half centimetres is
         need = pg.pad_travel(0, 0, 3252, 32)
-        self.assertEqual(play(swing(5, 20 * 32, 3), travel=need), [])
-        self.assertTrue(play(swing(5, 42 * 32, 3), travel=need))
-        self.assertLess(pg.pad_travel(1, 0, 1670, 32) * pg.SENS["firm"], 1670 * 0.8)      # still possible up and down
+        self.assertEqual(play(swing(5, 14 * 32, 3), travel=need), [])
+        for mm in (24, 40):
+            for hz in (2.6, 4, 5.5):
+                self.assertTrue(play(swing(hz, mm * 32, 3, jitter=3), travel=need), (mm, hz))
+        self.assertLess(pg.pad_travel(1, 0, 1670, 32) * pg.SENS["hard"], 1670 * 0.8)      # still possible up and down
+
+    def test_a_trembling_turn_does_not_break_it(self):
+        # the finger slows to turn, and the pad reports a hair back and forth
+        f, r = swing(4, 30 * 32, 3), random.Random(3)
+        self.assertTrue(play(lambda t: f(t) and (f(t)[0] + r.uniform(-4, 4), r.uniform(-4, 4)), travel=pg.pad_travel(0, 0, 3252, 32)))
+
+    def test_a_slanted_shake_counts(self):
+        f = swing(4, 30 * 32, 3)
+        self.assertTrue(play(lambda t: f(t) and (f(t)[0], f(t)[0] * 0.6), travel=pg.pad_travel(0, 0, 3252, 32)))
+
+    def test_it_learns_your_shake(self):
+        """whatever you taught it is found again, and half of it isn't"""
+        for mm, hz in ((12, 4), (22, 3), (45, 3.5)):
+            t = (pg.pad_travel(0, 0, 3252, 32), pg.pad_travel(1, 0, 1670, 32))
+            l, f, x0, i = pg.Learn(t), swing(hz, mm * 32, 1.6, jitter=2), 0, 0
+            while f(i / 125):
+                x = round(f(i / 125)[0]); l.feed(x - x0, 0, i / 125); x0 = x; i += 1
+            got = l.result()
+            self.assertTrue(l.done(3))
+            again = lambda size: play(swing(hz, size * 32, 2, seed=9), travel=t[0] * got["fit"], count=got["count"])
+            self.assertTrue(again(mm), (mm, got)); self.assertEqual(again(mm * 0.5), [], (mm, got))
+        self.assertIsNone(pg.Learn((640, 512)).result())
 
     def test_going_somewhere_does_not(self):
         self.assertEqual(play(swing(4.5, 900, 2, vx=4000)), [])

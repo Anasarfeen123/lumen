@@ -24,6 +24,8 @@ Page {
                 id: themeRow
                 x: Theme.space.s4; y: Theme.space.s4
                 spacing: Theme.space.s3
+                readonly property int n: Math.max(1, SettingsState.previews.themes?.length ?? 1)
+                readonly property real card: Math.min(150, (parent.width - 2 * x - (n - 1) * spacing) / n)      // all in one row
                 Repeater {
                     model: SettingsState.previews.themes
                     delegate: Column {
@@ -31,11 +33,14 @@ Page {
                         spacing: Theme.space.s2
                         readonly property bool on: modelData.id === curTheme
                         // Miniature desktop in the theme's own colours
+                        Item {
+                            width: themeRow.card; height: Math.round(96 * themeRow.card / 150)
                         Rectangle {
                             width: 150; height: 96; radius: Theme.radius.md
+                            scale: themeRow.card / 150; transformOrigin: Item.TopLeft
                             color: "#" + modelData.bg
-                            border.width: parent.on ? 2 : 1
-                            border.color: parent.on ? Theme.accent : Theme.border
+                            border.width: parent.parent.on ? 3 : 1
+                            border.color: parent.parent.on ? Theme.accent : Theme.border
                             Rectangle { x: 10; y: 8; width: 130; height: 12; radius: height / 2; color: "#" + modelData.surface
                                 Rectangle { x: 6; y: 4; width: 14; height: 4; radius: 2; color: "#" + modelData.accent } }
                             Rectangle { x: 10; y: 28; width: 80; height: 58; radius: Theme.radius.xs; color: "#" + modelData.elevated
@@ -44,6 +49,7 @@ Page {
                                 Rectangle { x: 8; y: 40; width: 28; height: 10; radius: height / 2; color: "#" + modelData.accent } }
                             Rectangle { x: 98; y: 28; width: 42; height: 58; radius: Theme.radius.xs; color: "#" + modelData.surface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: SettingsState.lumen(["theme", modelData.id]) }
+                        }
                         }
                         LText { anchors.horizontalCenter: parent.horizontalCenter; role: parent.on ? "bodyStrong" : "body"; text: modelData.name; color: parent.on ? Theme.text : Theme.textSecondary }
                     }
@@ -66,14 +72,14 @@ Page {
             icon: "light_mode"
             title: "Day theme"
             description: (Persist.data.themeAuto ?? "off") === "custom" ? "From " + (Persist.data.themeDayFrom ?? "07:00") : "From sunrise"
-            Segmented { width: 320; options: page.themeOptions; current: Persist.data.themeDay ?? "light"; onPicked: id => Persist.data.themeDay = id }
+            LDropdown { options: page.themeOptions; current: Persist.data.themeDay ?? "light"; onPicked: id => Persist.data.themeDay = id }
         }
         SetRow {
             visible: (Persist.data.themeAuto ?? "off") !== "off"
             icon: "dark_mode"
             title: "Night theme"
             description: (Persist.data.themeAuto ?? "off") === "custom" ? "From " + (Persist.data.themeNightFrom ?? "19:00") : "From sunset"
-            Segmented { width: 320; options: page.themeOptions; current: Persist.data.themeNight ?? "oled"; onPicked: id => Persist.data.themeNight = id }
+            LDropdown { options: page.themeOptions; current: Persist.data.themeNight ?? "oled"; onPicked: id => Persist.data.themeNight = id }
         }
         SetRow {
             visible: (Persist.data.themeAuto ?? "off") === "custom"
@@ -152,6 +158,17 @@ Page {
                 options: [{ id: "adaptive", label: "Adaptive" }, { id: "exact", label: "Exact" }, { id: "subtle", label: "Subtle" }, { id: "mono", label: "Mono" }]
                 current: prefs.accent_style ?? "adaptive"
                 onPicked: id => SettingsState.lumen(["set", "accent_style", id])
+            }
+        }
+        SetRow {
+            icon: "format_color_fill"
+            title: "Tinted surfaces"
+            description: "Panels and windows lean towards the accent"
+            Segmented {
+                width: 260
+                options: [{ id: "off", label: "Off" }, { id: "soft", label: "Soft" }, { id: "rich", label: "Rich" }]
+                current: prefs.surface_tint ?? "soft"
+                onPicked: id => SettingsState.lumen(["set", "surface_tint", id])
             }
         }
         SetRow {

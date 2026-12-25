@@ -34,10 +34,11 @@ GlassSurface {
 
     readonly property bool icons: Persist.data.workspaceIcons ?? true
     readonly property int slot: icons ? 28 : 22           // slot pitch
-    // the app that best stands for a workspace: its first window
+    // the app that best stands for a workspace: the window you're in, else its first
     function appOf(wsId) {
         const ws = workspaces.find(w => w.id === wsId);
-        const t = ws?.toplevels?.values?.[0];
+        const all = ws?.toplevels?.values ?? [], cur = Hyprland.activeToplevel;
+        const t = all.includes(cur) ? cur : all[0];
         const cls = t?.lastIpcObject?.class ?? t?.wayland?.appId ?? "";
         return cls ? Apps.entryFor(cls) : null;
     }
@@ -141,6 +142,18 @@ GlassSurface {
                     else root.peek.leave();
                 }
 
+                // a window there is asking for you
+                readonly property bool calling: !isActive && (root.workspaces.find(w => w.id === wsId)?.urgent ?? false)
+                Rectangle {
+                    visible: cell.calling
+                    anchors { horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: 8; verticalCenter: parent.verticalCenter; verticalCenterOffset: -8 }
+                    width: 7; height: 7; radius: height / 2; z: 1
+                    color: Theme.warning
+                    SequentialAnimation on scale {
+                        running: cell.calling && !Theme.reducedMotion; loops: 4; alwaysRunToEnd: true
+                        NumberAnimation { to: 1.4; duration: 260; easing.type: Easing.OutQuad } NumberAnimation { to: 1; duration: 420; easing.type: Easing.InOutQuad }
+                    }
+                }
                 readonly property var entry: root.icons && cell.isOccupied ? root.appOf(cell.wsId) : null
                 IconImage {
                     anchors.centerIn: parent
@@ -149,6 +162,8 @@ GlassSurface {
                     source: cell.entry ? Apps.iconFor(cell.entry) : ""
                     opacity: cell.isActive || cell.containsMouse ? 1 : 0.62
                     asynchronous: true
+                    scale: cell.pressed ? 0.86 : 1
+                    Behavior on scale { NumberAnimation { duration: Theme.motion.micro } }
                     Behavior on implicitSize { NumberAnimation { duration: Theme.motion.micro } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                 }

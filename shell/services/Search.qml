@@ -69,12 +69,18 @@ Singleton {
         { title: "Colour picker", glyph: "colorize", keys: "color colour picker eyedropper hex", fn: () => DesktopTools.pickColour(), delay: true },
         { title: "Dark theme", glyph: "dark_mode", keys: "theme dark", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "dark"] },
         { title: "Midnight theme", glyph: "nights_stay", keys: "theme midnight blue", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "midnight"] },
+        { title: "Dusk theme", glyph: "wb_twilight", keys: "theme dusk warm dark brown", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "dusk"] },
+        { title: "Paper theme", glyph: "menu_book", keys: "theme paper warm light cream sepia", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "paper"] },
         { title: "OLED theme", glyph: "contrast", keys: "theme oled black amoled", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "oled"] },
         { title: "Light theme", glyph: "light_mode", keys: "theme light day", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "light"] },
         { title: "Accent: Ion", glyph: "palette", keys: "accent colour color ion cyan blue", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "ion"] },
         { title: "Accent: Ember", glyph: "palette", keys: "accent colour color ember amber orange", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "ember"] },
         { title: "Accent: Iris", glyph: "palette", keys: "accent colour color iris violet purple", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "iris"] },
         { title: "Accent: Jade", glyph: "palette", keys: "accent colour color jade green mint", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "jade"] },
+        { title: "Accent: Sky", glyph: "palette", keys: "accent colour color sky blue", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "sky"] },
+        { title: "Accent: Orchid", glyph: "palette", keys: "accent colour color orchid pink magenta purple", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "orchid"] },
+        { title: "Accent: Rose", glyph: "palette", keys: "accent colour color rose red pink", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "rose"] },
+        { title: "Accent: Lime", glyph: "palette", keys: "accent colour color lime green yellow", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "lime"] },
         { title: "Accent from wallpaper", glyph: "wallpaper", keys: "accent colour color wallpaper match adaptive", cmd: [Theme.lumenRoot + "/bin/lumen", "accent", "wallpaper"] },
 
         // Live system actions — they run here, no terminal needed

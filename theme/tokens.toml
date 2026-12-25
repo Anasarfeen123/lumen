@@ -13,6 +13,10 @@ ion   = 212
 ember = 62
 iris  = 285
 jade  = 165
+lime  = 128
+sky   = 245
+orchid = 322
+rose  = 2
 
 [type]
 ui   = "Google Sans Flex"   # installed (variable: wght · wdth · ROND · opsz)

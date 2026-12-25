@@ -2,6 +2,7 @@
 name = "Midnight"
 mode = "dark"
 neutral_hue = 265
+own_tint = true     # its colour is the point: Tinted surfaces → Soft leaves it alone
 
 [neutral]
 bg               = [0.150, 0.030]

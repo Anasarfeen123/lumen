@@ -116,17 +116,42 @@ Page {
         SetRow {
             icon: "swipe_left"
             title: "Shake to find it"
-            description: "Shake hard, about five times back and forth, and the pointer grows"
+            description: "The pointer grows when you shake it back and forth"
+            LSwitch { checked: Persist.data.pointerShake ?? true; onToggled: Persist.data.pointerShake = !checked }
+        }
+        SetRow {
+            visible: Persist.data.pointerShake ?? true
+            icon: "gesture"
+            title: "How hard to shake"
+            description: teach.running ? (teach.swings ? "Keep going… " + teach.swings : "Shake now, the way you'd like it to work")
+                       : teach.note !== "" ? teach.note : ""
             Row {
                 spacing: Theme.space.s2
                 Segmented {
-                    visible: Persist.data.pointerShake ?? true
-                    width: 230
-                    options: [{ id: "gentle", label: "Easy" }, { id: "normal", label: "Normal" }, { id: "firm", label: "Hard" }]
-                    current: Persist.data.pointerShakeSens ?? "normal"
-                    onPicked: id => Persist.data.pointerShakeSens = id
+                    readonly property bool taught: (Persist.data.pointerShakeFit ?? 0) > 0
+                    width: taught ? 290 : 220
+                    options: [{ id: "easy", label: "Easy" }, { id: "normal", label: "Normal" }, { id: "hard", label: "Hard" }].concat(taught ? [{ id: "yours", label: "Yours" }] : [])
+                    current: ({ gentle: "normal", firm: "normal" })[Persist.data.pointerShakeSens] ?? Persist.data.pointerShakeSens ?? "normal"
+                    onPicked: id => { teach.note = ""; Persist.data.pointerShakeSens = id; }
                 }
-                LSwitch { anchors.verticalCenter: parent.verticalCenter; checked: Persist.data.pointerShake ?? true; onToggled: Persist.data.pointerShake = !checked }
+                Button { text: teach.running ? "Stop" : "Teach it"; onActivated: { teach.note = ""; teach.swings = 0; teach.running = !teach.running; } }
+            }
+            // scripts/pointer-gestures.py learn: watches one shake, says how to recognise it
+            Process {
+                id: teach
+                property int swings: 0
+                property string note: ""
+                command: [Theme.lumenRoot + "/scripts/pointer-gestures.py", "learn"]
+                stdout: SplitParser {
+                    onRead: line => {
+                        let o = {}; try { o = JSON.parse(line); } catch (e) { return; }
+                        if (o.swings) teach.swings = o.swings;
+                        else if (o.fit) {
+                            Persist.data.pointerShakeFit = o.fit; Persist.data.pointerShakeCount = o.count;
+                            Persist.data.pointerShakeSens = "yours"; teach.note = "Learned. Try it";
+                        } else if (o.error) teach.note = "Didn't catch that. Four quick strokes or more";
+                    }
+                }
             }
         }
         SetRow {
