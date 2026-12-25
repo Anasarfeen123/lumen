@@ -14,9 +14,9 @@ FrostPane {
     implicitHeight: 48
     radius: height / 2
     // Darker than the widgets: it holds text, and must read on any wallpaper
-    tint: Theme.withAlpha(Theme.bg, 0.58)
-    edge: Lock.status === "failed" ? Theme.error
-        : input.activeFocus && input.text !== "" ? Theme.withAlpha(Theme.text, 0.35) : Theme.border
+    tint: Theme.withAlpha(Theme.scrim, 0.58)
+    edge: Lock.status === "failed" ? Qt.tint(Theme.error, Theme.withAlpha(Theme.onMedia, 0.25))
+        : input.activeFocus && input.text !== "" ? Theme.withAlpha(Theme.onMedia, 0.35) : Theme.withAlpha(Theme.onMedia, 0.18)
 
     Connections {
         target: Lock
@@ -53,7 +53,7 @@ FrostPane {
             model: Math.min(input.text.length, 20)
             delegate: Rectangle {
                 width: 8; height: 8; radius: height / 2
-                color: Theme.text
+                color: Theme.onMedia
                 scale: 0
                 Component.onCompleted: scale = 1
                 Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.OutBack } }
@@ -65,7 +65,7 @@ FrostPane {
         anchors.centerIn: parent
         visible: input.text === "" && (Lock.status === "idle" || Lock.status === "failed")
         role: "body"
-        color: Theme.textSecondary
+        color: Theme.withAlpha(Theme.onMedia, 0.72)
         text: "Enter password"
     }
 
@@ -73,7 +73,7 @@ FrostPane {
         anchors.centerIn: parent
         visible: Lock.status === "checking"
         icon: "progress_activity"
-        color: Theme.textSecondary
+        color: Theme.withAlpha(Theme.onMedia, 0.72)
         RotationAnimation on rotation { running: Lock.status === "checking"; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
     }
 
@@ -91,7 +91,7 @@ FrostPane {
         visible: input.text !== "" && Lock.status !== "checking"
         icon: "arrow_forward"
         size: Theme.size.iconSmall
-        color: Theme.textSecondary
+        color: Theme.withAlpha(Theme.onMedia, 0.72)
     }
 
     SequentialAnimation {

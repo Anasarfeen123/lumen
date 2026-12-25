@@ -25,7 +25,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         rotation: 0
         ShapePath {
-            strokeColor: root.st === "matched" ? Theme.success : root.st === "failed" ? Theme.error : Theme.accent
+            strokeColor: root.st === "matched" ? Theme.success : root.st === "failed" ? Qt.tint(Theme.error, Theme.withAlpha(Theme.onMedia, 0.25)) : Theme.accent
             strokeWidth: 3
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
@@ -51,7 +51,7 @@ Item {
         color: Theme.success
         scale: visible ? 1 : 0
         Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack } }
-        Text { anchors.centerIn: parent; text: "check"; font.family: Theme.fontIcon; font.pixelSize: 16; color: Theme.bg; font.variableAxes: ({ "FILL": 1, "wght": 600 }) }
+        Text { anchors.centerIn: parent; text: "check"; font.family: Theme.fontIcon; font.pixelSize: 16; color: Theme.scrim; font.variableAxes: ({ "FILL": 1, "wght": 600 }) }
     }
 
     // Failed: one red pulse

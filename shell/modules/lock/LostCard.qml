@@ -17,16 +17,16 @@ FrostPane {
         Row {
             spacing: Theme.space.s2
             LIcon { icon: FindMy.ringing ? "crisis_alert" : "travel_explore"; size: 22; fill: 1; color: Theme.warning; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "heading"; text: "This laptop is lost"; anchors.verticalCenter: parent.verticalCenter }
+            LText { color: Theme.onMedia; role: "heading"; text: "This laptop is lost"; anchors.verticalCenter: parent.verticalCenter }
         }
-        LText { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; role: "body"; text: FindMy.lost.message ?? "" }
-        LText { visible: (FindMy.lost.phone ?? "") !== ""; width: parent.width; role: "title"; text: "Please call " + (FindMy.lost.phone ?? "") }
+        LText { color: Theme.onMedia; visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; role: "body"; text: FindMy.lost.message ?? "" }
+        LText { color: Theme.onMedia; visible: (FindMy.lost.phone ?? "") !== ""; width: parent.width; role: "title"; text: "Please call " + (FindMy.lost.phone ?? "") }
         HoverTarget {
             visible: FindMy.ringing
             width: stopText.implicitWidth + 40; height: 38; radius: height / 2
             onClicked: FindMy.stop()
-            Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.text }
-            LText { id: stopText; anchors.centerIn: parent; color: Theme.bg; role: "bodyStrong"; text: "Stop the sound" }
+            Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.onMedia }
+            LText { id: stopText; anchors.centerIn: parent; color: Theme.scrim; role: "bodyStrong"; text: "Stop the sound" }
         }
     }
 }

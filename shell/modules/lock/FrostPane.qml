@@ -11,8 +11,8 @@ Item {
     id: root
     required property Item frost
     property real radius: Theme.radius.lg
-    property color tint: Theme.withAlpha(Theme.surface, 0.34)
-    property color edge: Theme.border
+    property color tint: Theme.withAlpha(Theme.scrim, 0.34)     // dark in every theme: the wallpaper behind is darkened too
+    property color edge: Theme.withAlpha(Theme.onMedia, 0.1)
     default property alias content: inner.data
 
     // This pane's rectangle in frost's coordinates. The dependency list makes

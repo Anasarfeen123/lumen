@@ -63,7 +63,7 @@ Item {
     }
 
     // ── Backdrop ────────────────────────────────────────────────────────────
-    Rectangle { anchors.fill: parent; color: Theme.bg }
+    Rectangle { anchors.fill: parent; color: Theme.scrim }
 
     Image {
         id: wp
@@ -218,7 +218,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatDate(clock.date, "dddd, d MMMM")
-                color: Theme.withAlpha(Theme.text, 0.85)
+                color: Theme.withAlpha(Theme.onMedia, 0.85)
                 font.family: Theme.fontUi
                 font.pixelSize: 22
                 font.weight: Font.Medium
@@ -228,7 +228,7 @@ Item {
                 Text {
                     id: bigTime
                     text: Theme.timeDigits(clock.date)
-                    color: Theme.text
+                    color: Theme.onMedia
                     font.family: Theme.fontUi
                     font.pixelSize: 168
                     font.variableAxes: ({ "wght": 300, "ROND": 100 })
@@ -240,7 +240,7 @@ Item {
                     anchors.baseline: bigTime.baseline
                     leftPadding: 10
                     text: Theme.timePeriod(clock.date)
-                    color: Theme.withAlpha(Theme.text, 0.7)
+                    color: Theme.withAlpha(Theme.onMedia, 0.7)
                     font.family: Theme.fontUi
                     font.pixelSize: 30
                     font.variableAxes: ({ "wght": 560, "ROND": 100 })
@@ -251,8 +251,8 @@ Item {
                 visible: Weather.ready
                 topPadding: Theme.space.s2
                 spacing: 6
-                LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 20; fill: 1; color: Theme.withAlpha(Theme.text, 0.9); anchors.verticalCenter: wx.verticalCenter }
-                Text { id: wx; text: Math.round(Weather.now?.temp ?? 0) + "° " + Weather.describe(Weather.now?.code ?? 0); color: Theme.withAlpha(Theme.text, 0.85)
+                LIcon { icon: Weather.icon(Weather.now?.code ?? 0, Weather.now?.isDay); size: 20; fill: 1; color: Theme.withAlpha(Theme.onMedia, 0.9); anchors.verticalCenter: wx.verticalCenter }
+                Text { id: wx; text: Math.round(Weather.now?.temp ?? 0) + "° " + Weather.describe(Weather.now?.code ?? 0); color: Theme.withAlpha(Theme.onMedia, 0.85)
                        font.family: Theme.fontUi; font.pixelSize: 18 }
             }
         }
@@ -292,12 +292,12 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
-                    color: Theme.withAlpha(Theme.text, 0.16)
+                    color: Theme.withAlpha(Theme.onMedia, 0.16)
                     visible: face.status !== Image.Ready
                     Text {
                         anchors.centerIn: parent
                         text: root.userName.charAt(0).toUpperCase()
-                        color: Theme.text
+                        color: Theme.onMedia
                         font.family: Theme.fontUi
                         font.pixelSize: 30
                         font.weight: Font.DemiBold
@@ -330,6 +330,7 @@ Item {
             }
 
             LText {
+                color: Theme.onMedia
                 anchors.horizontalCenter: parent.horizontalCenter
                 role: "heading"
                 text: root.userName
@@ -345,8 +346,8 @@ Item {
             LText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 role: "caption"
-                color: Lock.status === "failed" ? Theme.error
-                     : Lock.faceStatus === "matched" ? Theme.success : Theme.textSecondary
+                color: Lock.status === "failed" ? Qt.tint(Theme.error, Theme.withAlpha(Theme.onMedia, 0.25))
+                     : Lock.faceStatus === "matched" ? Theme.success : Theme.withAlpha(Theme.onMedia, 0.72)
                 text: Lock.status === "checking" ? "Checking…"
                     : Lock.faceStatus === "scanning" ? "Looking for you…"
                     : Lock.faceStatus === "matched" ? "Welcome back"
@@ -362,20 +363,21 @@ Item {
             anchors { top: parent.top; right: parent.right; margins: Theme.space.s6 }
             opacity: root.heroIn
             spacing: Theme.space.s3
-            LIcon { icon: Network.icon; size: Theme.size.iconSmall; color: Theme.text }
-            LIcon { visible: Bluetooth.hasConnection; icon: "bluetooth_connected"; size: Theme.size.iconSmall; color: Theme.text }
+            LIcon { icon: Network.icon; size: Theme.size.iconSmall; color: Theme.onMedia }
+            LIcon { visible: Bluetooth.hasConnection; icon: "bluetooth_connected"; size: Theme.size.iconSmall; color: Theme.onMedia }
             Row {
                 readonly property var phone: Link.phone
                 visible: Persist.data.lockPhone && (phone?.reachable ?? false) && (phone?.battery ?? -1) >= 0
                 spacing: 2
-                LIcon { icon: "smartphone"; fill: 1; size: Theme.size.iconSmall; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                LText { role: "bodyStrong"; text: (parent.phone?.battery ?? 0) + "%"; anchors.verticalCenter: parent.verticalCenter }
+                LIcon { icon: "smartphone"; fill: 1; size: Theme.size.iconSmall; color: Theme.onMedia; anchors.verticalCenter: parent.verticalCenter }
+                LText { color: Theme.onMedia; role: "bodyStrong"; text: (parent.phone?.battery ?? 0) + "%"; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
                 visible: Battery.available
                 spacing: 2
-                LIcon { icon: Battery.icon; rotation: 90; fill: 1; size: Theme.size.iconSmall; color: Theme.text }
+                LIcon { icon: Battery.icon; rotation: 90; fill: 1; size: Theme.size.iconSmall; color: Theme.onMedia }
                 LText {
+                color: Theme.onMedia
                     role: "bodyStrong"; anchors.verticalCenter: parent.verticalCenter
                     text: Math.round(Battery.percentage * 100) + "%" + (!Battery.charging && !Battery.pluggedIn && Battery.timeToEmpty > 0 ? " · " + Battery.formatDuration(Battery.timeToEmpty) : "")
                 }
@@ -390,10 +392,10 @@ Item {
             property bool confirmOff: false
             Timer { id: confirmReset; interval: 3000; onTriggered: parent.confirmOff = false }
 
-            IconButton { icon: "bedtime"; tone: Theme.text; onActivated: Session.run("suspend") }
-            IconButton {
+            IconButton { hoverColor: Theme.withAlpha(Theme.onMedia, 0.16); icon: "bedtime"; tone: Theme.onMedia; onActivated: Session.run("suspend") }
+            IconButton { hoverColor: Theme.withAlpha(Theme.onMedia, 0.16);
                 icon: "power_settings_new"
-                tone: parent.confirmOff ? Theme.error : Theme.text
+                tone: parent.confirmOff ? Qt.tint(Theme.error, Theme.withAlpha(Theme.onMedia, 0.25)) : Theme.onMedia
                 highlighted: parent.confirmOff
                 onActivated: {
                     if (parent.confirmOff) Session.run("poweroff");
@@ -403,7 +405,7 @@ Item {
             LText {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: parent.confirmOff
-                role: "caption"; color: Theme.error; text: "Press again to shut down"
+                role: "caption"; color: Qt.tint(Theme.error, Theme.withAlpha(Theme.onMedia, 0.25)); text: "Press again to shut down"
             }
         }
     }

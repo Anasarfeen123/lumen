@@ -571,6 +571,10 @@ are one object.
 work every second: throttle it (`AiUsage`: one scan a minute), and never read a whole history for something
 only one page shows.
 
+**On a picture, the theme's text colours don't apply.** The lock screen darkens the wallpaper in every theme, so it
+uses `onMedia` on `scrim` glass, never `text` on `surface`. Light glass has a floor (0.84, `theme/build.py`): dark
+text needs a light backing however clear the glass slider is set. Check a new surface in Light as well as OLED.
+
 ## 13. ii parity map
 
 What makes illogical-impulse feel good, and where each feature lives in Lumen. The *capability*
@@ -615,11 +619,13 @@ tab, it never adds a sidebar entry without a reason. Rules: a row's title says w
 there only when the title can't (one line); no rows that only explain; sliders are neutral, the accent marks
 what is on or selected.
 
-**The other windows follow it.** Notes and AmazeCC have the same sidebar (`NavRow`), title and tabs
+**The other windows follow it.** Notes, AmazeCC, Monitor and Tools have the same sidebar (`NavRow`), title and tabs
 (`SectionTabs`). AmazeCC has six sections; its pages are tabs, their buttons sit beside the tabs, and text
 stops at 1120 px. Parts of a page are set apart by space (`Card` draws no box); a box means it can be pressed.
 More than two or three filters are dropdowns on one row, and there are none when there's nothing to filter. An empty state is one
 sentence, not a grid of empty rings. Actions on a note beyond pinning are in one menu.
+No taglines under titles, no keyboard hints printed on a surface (the shortcut sheet, Super+/, has them all). A pane or a
+page that would be empty isn't there: Tools shows the shelf when it holds files and File jobs when one has run.
 
 The settings app is a *client*: it never creates the notification server (`LUMEN_SETTINGS_APP=1`). It mirrors
 state files and sends changes to this session's shell through `bin/lumen-shell-ipc`, which picks the shell

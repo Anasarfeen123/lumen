@@ -8,7 +8,7 @@ import qs.components
 FrostPane {
     id: root
     property string icon: ""
-    property color tone: Theme.text
+    property color tone: Theme.onMedia
     property string heading: ""
     property string body: ""
     default property alias trailing: end.data
@@ -21,14 +21,14 @@ FrostPane {
         id: tileBox
         anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
         width: 40; height: 40
-        Rectangle { anchors.fill: parent; radius: Theme.radius.sm; color: Theme.withAlpha(Theme.text, 0.1); visible: root.icon !== "" }
+        Rectangle { anchors.fill: parent; radius: Theme.radius.sm; color: Theme.withAlpha(Theme.onMedia, 0.1); visible: root.icon !== "" }
         LIcon { anchors.centerIn: parent; visible: root.icon !== ""; icon: root.icon; fill: 1; size: 20; color: root.tone }
     }
     Column {
         anchors { left: tileBox.right; leftMargin: Theme.space.s3; right: end.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
         spacing: 1
-        LText { width: parent.width; role: "bodyStrong"; text: root.heading; elide: Text.ElideRight; textFormat: Text.PlainText; font.features: ({ "tnum": 1 }) }
-        LText { width: parent.width; visible: text !== ""; role: "caption"; color: Theme.textSecondary; text: root.body; elide: Text.ElideRight; textFormat: Text.PlainText }
+        LText { color: Theme.onMedia; width: parent.width; role: "bodyStrong"; text: root.heading; elide: Text.ElideRight; textFormat: Text.PlainText; font.features: ({ "tnum": 1 }) }
+        LText { width: parent.width; visible: text !== ""; role: "caption"; color: Theme.withAlpha(Theme.onMedia, 0.72); text: root.body; elide: Text.ElideRight; textFormat: Text.PlainText }
     }
     Row {
         id: end

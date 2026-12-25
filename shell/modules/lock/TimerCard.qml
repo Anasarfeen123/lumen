@@ -8,6 +8,6 @@ LockRow {
     icon: Countdown.mode === "stopwatch" ? "avg_pace" : "timer"
     heading: Countdown.display
     body: Countdown.paused ? "Paused" : Countdown.label !== "" ? Countdown.label : Countdown.mode === "stopwatch" ? "Stopwatch" : "Timer"
-    IconButton { icon: Countdown.paused ? "play_arrow" : "pause"; tone: Theme.text; iconSize: 20; onActivated: Countdown.toggle() }
-    IconButton { icon: "close"; tone: Theme.text; iconSize: 20; onActivated: Countdown.stop() }
+    IconButton { hoverColor: Theme.withAlpha(Theme.onMedia, 0.16); icon: Countdown.paused ? "play_arrow" : "pause"; tone: Theme.onMedia; iconSize: 20; onActivated: Countdown.toggle() }
+    IconButton { hoverColor: Theme.withAlpha(Theme.onMedia, 0.16); icon: "close"; tone: Theme.onMedia; iconSize: 20; onActivated: Countdown.stop() }
 }

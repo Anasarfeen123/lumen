@@ -161,7 +161,10 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
     # Glass slider: 0 = most solid … 50 = the design default … 100 = clearest
     glass_level = num("glass_level", 0, 100, 50)
     glass_mult = 1.25 - glass_level / 100 * 0.5
-    glass = {k: max(0.3, min(1.0, v * scale * glass_mult)) for k, v in tokens["glass"].items()}
+    # Dark text needs a light backing whatever the wallpaper: light glass never
+    # gets as clear as dark glass can
+    clearest = 0.3 if dark else 0.84
+    glass = {k: max(clearest, min(1.0, v * scale * glass_mult)) for k, v in tokens["glass"].items()}
 
     # Contrast gate: every text role must meet WCAG AA on surface.
     checks = {
