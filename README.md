@@ -41,7 +41,7 @@ One pill at the top of the screen tells you what just happened: music, notificat
 <td valign="top">
 
 ### Two sidebars
-**Controls** (<kbd>Super</kbd>+<kbd>A</kbd>): Wi-Fi and Bluetooth (pair nearby devices in one click), sixteen toggles, per-app volume, media, stats and a calendar.
+**Controls** (<kbd>Super</kbd>+<kbd>A</kbd>): Wi-Fi and Bluetooth (pair nearby devices in one click), four toggles you choose, per-app volume and media.
 **Notifications** (<kbd>Super</kbd>+<kbd>N</kbd>): grouped by app, swipe to dismiss.
 **Planner** (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>): weather, agenda (“fri 7pm Concert”), to-dos and notes.
 

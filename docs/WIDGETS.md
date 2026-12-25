@@ -8,8 +8,7 @@ widget.json   { "name": "…", "description": "…", "kind": "card" | "desktop",
 main.qml      the widget: one root item with `property var lumen`
 ```
 
-- **card**: a card in the Controls sidebar, in its own section ("Your widgets"; move or hide
-  it in Settings → Bar & Island → Sidebar).
+- **card**: a card in the Controls sidebar, under the player.
 - **desktop**: on the wallpaper, top-right, below the windows.
 - `needs: ["system"]` asks Lumen to sample CPU, memory and temperature while the widget shows.
 

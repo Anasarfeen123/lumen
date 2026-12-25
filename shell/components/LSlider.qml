@@ -10,6 +10,8 @@ Item {
     property real value: 0          // 0–1
     property string icon: ""
     property bool dimmed: false     // e.g. muted: fill turns neutral
+    property bool quiet: false      // neutral fill: a level is not "on" or "selected", so no accent
+    readonly property color onFill: dimmed ? Theme.textMuted : quiet ? Theme.text : Theme.onAccent
     property string accessibleLabel: ""
     property string valueText: ""   // "42%", at the right end; readable over the fill and the track
     readonly property real minimumValue: 0
@@ -64,7 +66,7 @@ Item {
             height: parent.height
             width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.value)))
             radius: height / 2
-            color: root.dimmed ? Theme.surfaceHover : Theme.accent
+            color: root.quiet ? Theme.withAlpha(Theme.text, root.dimmed ? 0.07 : 0.2) : root.dimmed ? Theme.surfaceHover : Theme.accent
             Behavior on width { enabled: !root.dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro } }
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         }
@@ -74,7 +76,7 @@ Item {
             icon: root.icon
             size: Theme.size.iconSmall
             fill: 1
-            color: root.dimmed ? Theme.textMuted : Theme.onAccent
+            color: root.onFill
         }
 
         // The value, drawn twice and cut at the fill's edge: dark where the
@@ -92,7 +94,7 @@ Item {
             anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
             width: fill.width
             clip: true
-            ValueLabel { x: track.width - width - Theme.space.s3; color: root.dimmed ? Theme.textMuted : Theme.onAccent }
+            ValueLabel { x: track.width - width - Theme.space.s3; color: root.onFill }
         }
     }
     component ValueLabel: LText {

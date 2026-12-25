@@ -37,9 +37,8 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - **Wi-Fi and Bluetooth tiles:** the round icon switches the radio; the rest of the tile opens its list.
   - **Wi-Fi list**, grouped into Connected, Saved networks and Other networks, with "Connecting…", a password field in place (with show/hide), and **⋯** for Disconnect, Join or Forget. Ethernet is detected too.
   - **Bluetooth list:** your devices (with battery levels), then **Nearby** devices, searched for only while the list is open. Click one to pair it; it's trusted, so it reconnects by itself next time. **⋯** offers Disconnect and Forget.
-  - sixteen toggles: Focus, Caffeine, Night light, Mic, Airplane, Power mode, Game mode, Dark, keyboard light, WARP, Glass, Lock, Record, Screenshot, Copy text, Pick colour;
-  - volume and brightness with live percentages, and per-app volume;
-  - your phone (KDE Connect), now playing, system stats and a month calendar.
+  - **Up to four toggles**, chosen in Settings → Bar & Island: Focus, Caffeine, Night light, Power mode, Microphone, Airplane, Game mode, Dark, Glass, keyboard backlight, WARP or VPN. All of them, and the capture tools, are in the launcher.
+  - Volume and brightness with live percentages, per-app volume, now playing, and the battery.
 - **Notifications** (<kbd>Super</kbd>+<kbd>N</kbd>): one card per app. Busy apps collapse into a stack. Swipe to dismiss, or dismiss a whole app at once. There's a Do Not Disturb pill, and an "All caught up" state when the list is empty.
 - **Keyboard:** arrow keys move between toggles, Space toggles, Enter opens a tile's list, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches tabs, Esc closes.
 
@@ -88,7 +87,7 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 
 - **Connects where Wi-Fi won't:** Settings → Lumen Link notices networks that keep devices apart (hostels, campuses, cafés) and offers ways around it: connect by the phone's address, a USB cable with USB tethering, Bluetooth, or the phone's hotspot.
 - The island announces your phone with its battery, warns when it's low, and tells you when a file arrives (Open / Show).
-- The sidebar card shows the battery and how it's linked, with Ring, send a file, send the clipboard and send a screenshot. Phone notifications arrive in the notification centre.
+- Settings → Lumen Link shows the battery and how it's linked. Ring, send a file, send the clipboard and send a screenshot are in the launcher. Phone notifications arrive in the notification centre.
 
 ## WhatsApp (through your WhatsApp Web session) · *needs setup, experimental*
 

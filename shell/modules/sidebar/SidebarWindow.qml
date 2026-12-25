@@ -52,7 +52,16 @@ PanelWindow {
         level: "panel"
         radius: Theme.radius.lg
         width: win.panelWidth
-        anchors { top: parent.top; bottom: parent.bottom; right: parent.right; topMargin: Theme.edgeGap; bottomMargin: Theme.edgeGap; rightMargin: Theme.edgeGap }
+        anchors { top: parent.top; right: parent.right; topMargin: Theme.edgeGap; rightMargin: Theme.edgeGap }
+
+        // Controls: only as tall as what's in it. Notifications: the full height.
+        readonly property real fullHeight: win.height - Theme.edgeGap * 2
+        readonly property real controlsHeight: tabs.height + Theme.space.s4 * 2 + controlsPage.contentHeight
+        height: Sidebar.tab === "controls" ? Math.min(fullHeight, controlsHeight) : fullHeight
+        Behavior on height {
+            enabled: panel.progress === 1 && !Theme.reducedMotion     // not while it slides in or out
+            NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized }
+        }
 
         focus: win.showing
         Keys.onEscapePressed: Sidebar.hide()
@@ -94,7 +103,7 @@ PanelWindow {
                 opacity: tabsMotion.reveal
                 visible: tabsMotion.presentedKey === "controls"
                 enabled: Sidebar.tab === "controls"
-                contentHeight: controls.implicitHeight + Theme.space.s5 * 2
+                contentHeight: controls.implicitHeight + Theme.space.s4
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
                 ControlCenter {

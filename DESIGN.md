@@ -727,15 +727,21 @@ above or below.
 
 ## 26. Sidebar tabs
 
-**Controls tab**, top to bottom:
-- a header with your picture (or initial) in an accent ring, a greeting for the time of day, the date and battery;
+**Controls tab**, top to bottom, and nothing else:
 - Wi-Fi and Bluetooth tiles;
-- four even rows of round toggles and actions: Focus, Caffeine, Night light, Mic, Airplane, Power mode,
-  Game mode, Dark, Keys, WARP, Glass (transparency), Lock, Record, Screenshot, Copy text, Pick colour;
-- volume and brightness sliders with live percentages (drawn in both colours, cut at the fill's edge, so they read at any level);
-- Tools: the everyday five (Screenshot, Record, Copy text, Circle, Colour); "More" shows the rest and is remembered;
-- now playing and system stats;
-- a month calendar with ‹ › to change month and the title to jump back; it resets whenever the sidebar opens.
+- up to four toggles, yours to choose (Settings → Bar & Island; Focus, Caffeine, Night light and Power mode to start with);
+- volume and brightness;
+- the player, only while there is one;
+- your own widgets, only the ones you turned on;
+- one quiet line: battery, settings, power.
+
+Rules that keep it that way:
+- **Four toggles is the limit.** A new feature goes in the launcher, not here.
+- **Spacing groups things, not boxes or titles.** A card means "press this whole thing".
+- **Accent means on or selected.** Volume and brightness are levels, so their fill is neutral.
+- **No filler:** no greeting, picture or date (the bar has the date).
+- The panel is as tall as its content. Notifications uses the full height.
+
 Super+A opens Controls, Super+N opens Notifications, and the top-right corner opens Controls.
 
 The sidebar has two tabs, **Controls** and **Notifications**, switched by a sliding pill. The

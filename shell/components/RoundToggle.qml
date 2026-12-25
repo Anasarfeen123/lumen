@@ -46,11 +46,9 @@ Item {
         id: disc
         width: 52; height: 52; radius: Theme.radius.md
         anchors.horizontalCenter: parent.horizontalCenter
-        // on: a clear accent tint and edge (it read as "slightly lighter grey"); off: quiet
-        color: root.active && !root.action ? Theme.withAlpha(Theme.accent, area.containsMouse ? .32 : .26)
+        // on: filled, like the Wi-Fi and Bluetooth discs, so "on" looks the same everywhere
+        color: root.checked ? (area.containsMouse ? Theme.accentHover : Theme.accent)
              : area.containsMouse ? Theme.surfaceHover : Theme.surfaceElevated
-        border.width: 1
-        border.color: root.active && !root.action ? Theme.withAlpha(Theme.accent, .6) : Theme.border
         scale: !Theme.reducedMotion && area.pressed ? 0.96 : 1
         Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.OutCubic } }
@@ -71,7 +69,7 @@ Item {
             anchors.centerIn: parent
             icon: root.icon
             fill: root.active ? 1 : 0
-            color: root.active && !root.action ? Theme.accent : Theme.text
+            color: root.checked ? Theme.onAccent : Theme.text
             opacity: root.busy ? 0.4 : 1
         }
     }
@@ -79,7 +77,7 @@ Item {
         visible: root.hasMore
         width: 6; height: 6; radius: 3
         x: disc.x + disc.width - 8; y: disc.y + disc.height - 8
-        color: root.active && !root.action ? Theme.accent : Theme.textMuted
+        color: root.checked ? Theme.onAccent : Theme.textMuted
         opacity: 0.7
     }
     LText {

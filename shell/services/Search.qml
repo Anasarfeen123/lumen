@@ -61,6 +61,9 @@ Singleton {
         { title: "Mess menu", glyph: "restaurant", keys: "mess menu breakfast lunch snacks dinner hostel food amazecc", fn: () => Amazecc.launch("mess") },
         { title: "Grades & GPA simulator", glyph: "school", keys: "grades cgpa sgpa semester history predictor simulator credits amazecc", fn: () => Amazecc.launch("grades") },
         { title: "Scrolling screenshot", glyph: "swipe_down", keys: "scrolling screenshot long screenshot full page capture scroll", cmd: [Theme.lumenRoot + "/scripts/screenshot.sh", "scroll"], delay: true },
+        { title: "Record a region", glyph: "screen_record", keys: "record region area recording video stop", cmd: [Theme.lumenRoot + "/scripts/screen-record.sh", "toggle", "region"], delay: true },
+        { title: "Picture in picture", glyph: "picture_in_picture", keys: "pip picture in picture float video window on top", state: () => Pip.active, fn: () => Pip.toggle(), delay: true },
+        { title: "Choose a wallpaper", glyph: "wallpaper", keys: "wallpaper background picker choose change", fn: () => Wallpapers.show() },
         { title: "Record screen", glyph: "screen_record", keys: "record screen recording video", cmd: [Theme.lumenRoot + "/scripts/screen-record.sh", "toggle", "screen"], delay: true },
         { title: "Colour picker", glyph: "colorize", keys: "color colour picker eyedropper hex", fn: () => DesktopTools.pickColour(), delay: true },
         { title: "Dark theme", glyph: "dark_mode", keys: "theme dark", cmd: [Theme.lumenRoot + "/bin/lumen", "theme", "dark"] },
@@ -79,6 +82,10 @@ Singleton {
         { title: "Wi-Fi", glyph: "wifi", keys: "wifi wi-fi wireless network internet on off", state: () => Network.wifiEnabled, fn: () => Network.setWifiEnabled(!Network.wifiEnabled) },
         { title: "Bluetooth", glyph: "bluetooth", keys: "bluetooth bt on off", state: () => Bluetooth.enabled, fn: () => Bluetooth.setEnabled(!Bluetooth.enabled) },
         { title: "Airplane mode", glyph: "flight", keys: "airplane flight mode radios", state: () => Airplane.on, fn: () => Airplane.toggle() },
+        { title: "Game mode", glyph: "sports_esports", keys: "game mode gaming effects off fps", state: () => GameMode.on, fn: () => GameMode.toggle() },
+        { title: "Keyboard backlight", glyph: "keyboard", keys: "keyboard backlight keys light brightness", when: () => KbdLight.available, fn: () => KbdLight.cycle() },
+        { title: "WARP", glyph: "cloud", keys: "warp cloudflare vpn 1.1.1.1", when: () => Warp.available, state: () => Warp.connected, fn: () => Warp.toggle() },
+        { title: "VPN", glyph: "vpn_key", keys: "vpn wireguard openvpn tunnel", when: () => Vpn.available, state: () => Vpn.active, fn: () => Vpn.toggle() },
         { title: "Caffeine (keep awake)", glyph: "coffee", keys: "caffeine awake keep awake no sleep inhibit", state: () => Caffeine.on, fn: () => Caffeine.toggle() },
         { title: "Night light", glyph: "nightlight", keys: "night light warm blue light filter", state: () => NightLight.enabled, fn: () => NightLight.toggle() },
         { title: "Do Not Disturb", glyph: "do_not_disturb_on", keys: "dnd do not disturb quiet silence notifications focus", state: () => Notifications.dnd, fn: () => Notifications.setDnd(!Notifications.dnd) },
@@ -488,6 +495,7 @@ Singleton {
             if (winRows.length) groups.push({ best: wins[0].s, rows: winRows });
 
             const acts = actions.concat(settingsActions)
+                .filter(a => !a.when || a.when())
                 .map(a => ({ a, s: Math.max(Fuzzy.score(text, a.title), 0.9 * Fuzzy.score(text, a.keys)) }))
                 .filter(x => x.s >= 600)
                 .sort((a, b) => b.s - a.s)

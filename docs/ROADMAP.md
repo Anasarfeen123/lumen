@@ -134,8 +134,7 @@ Tick items off as they land.
       still → circle to search; rest four → talk while they stay down. scripts/touch-gestures.py
       reads the touchpad read-only (input group). A drawn circle would collide with the
       three-finger swipe, so it's a rest instead.
-- [x] **Better sidebars:** Settings → Bar & Island → Sidebar shows, hides and reorders the Controls
-      sections; the planner's header combines the next class, the weather and the next to-do. Was:
+- [x] **Better sidebars:** the Controls tab is short, with four toggles you choose in Settings → Bar & Island; the planner's header combines the next class, the weather and the next to-do. Was:
       choose and reorder tabs and cards; a "Today" card combining the next
       AmazeCC class, weather and the next to-do.
 

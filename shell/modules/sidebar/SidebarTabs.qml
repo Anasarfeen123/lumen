@@ -31,12 +31,6 @@ Rectangle {
         border.width: 1
         border.color: Theme.withAlpha(Theme.text, 0.08)
         Behavior on x { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-        // A hairline of accent light along the top edge
-        Rectangle {
-            anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 1 }
-            width: parent.width * 0.4; height: 1
-            color: Theme.withAlpha(Theme.accent, 0.5)
-        }
     }
 
     Row {
