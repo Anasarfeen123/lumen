@@ -8,7 +8,7 @@ pragma Singleton
 //   ~/.local/state/lumen/screentime/<YYYY-MM-DD>.json
 //     { date, total, apps: { "<app id>": seconds }, focus: seconds, rounds: n }
 // Written at most once a minute and on exit; files older than 60 days go to
-// the trash. Settings → Planner card: "Record screen time" / "Clear history".
+// the trash. Settings → Advanced: "Record screen time" / "Clear history".
 import QtQuick
 import Quickshell
 import Quickshell.Io

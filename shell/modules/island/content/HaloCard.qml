@@ -1,6 +1,6 @@
-// halo — Halo speaking up: the living ring, what it has to say, and what you
+// halo — Halo speaking up: what it has to say, and what you
 // can do about it. Also the live view of a spoken question:
-//   listening → "Listening…" (the ring follows your voice; click to stop)
+//   listening → "Listening…"
 //   thinking  → what you said
 //   writing   → the answer as it arrives, then the answer with Open in Halo
 //   info: { key, icon, image?, title, text, tone, actions: [{ label, icon, run }], live? }
@@ -16,24 +16,15 @@ Item {
     required property var info
     readonly property bool live: info.live === true
     readonly property var actions: live ? liveActions : (info.actions ?? [])
-    // Halo acting on a goal (services/Agent.qml) while the panel is away
-    readonly property bool acting: live && Agent.running && Agent.active?.where === "island"
-    readonly property var lastStep: (Agent.active?.steps ?? []).slice(-1)[0] ?? null
-    readonly property var liveActions: acting ? (Agent.active.state === "waiting"
-                                                    ? [{ label: "Allow", icon: "check", run: () => Agent.approve(true) }, { label: "Skip", icon: "close", run: () => Agent.approve(false) }]
-                                                    : [{ label: "Stop", icon: "stop", run: () => Agent.stop() }, { label: "Open in Halo", icon: "open_in_full", run: () => Ai.show() }])
-                                     : Voice.listening ? [{ label: "Done talking", icon: "stop_circle", run: () => Voice.stopListening() },
+    readonly property var liveActions: Voice.listening ? [{ label: "Done talking", icon: "stop_circle", run: () => Voice.stopListening() },
                                                          { label: "Cancel", icon: "close", run: () => Voice.cancel() }]
                                      : Ai.busy ? [{ label: "Stop", icon: "stop", run: () => { Ai.stop(); Halo.session = false; } },
                                                   { label: "Open in Halo", icon: "open_in_full", run: () => Ai.show() }] : []
     readonly property string title: !live ? (info.title ?? "")
-        : acting ? "“" + Agent.active.goal + "”"
         : Voice.listening ? (Voice.heardSpeech ? "Listening…" : "Listening — go ahead")
         : Voice.transcribing ? "Got it…"
         : Halo.heard ? "“" + Halo.heard + "”" : Halo.name
     readonly property string body: !live ? (info.text ?? "")
-        : acting ? (Agent.active.state === "waiting" ? "Needs your OK: " + (lastStep?.say ?? "")
-                    : (Agent.active.steps.length ? "Step " + Agent.active.steps.length + " · " + (lastStep?.say ?? "") + (lastStep?.result ? " — " + lastStep.result : "") : "Planning…"))
         : Voice.listening ? "I'll stop when you pause."
         : Ai.busy ? (Ai.streamText ? tail(Voice.speakable(Ai.streamText) || Ai.streamText) : (Ai.slow ? "Still thinking — the first answer takes a moment…" : "Thinking…"))
         : ""
@@ -43,7 +34,6 @@ Item {
     implicitWidth: Theme.island.expandedWidth - 2 * Theme.space.s4
     implicitHeight: Math.max(orbBox.height, col.implicitHeight) + (life.visible ? 8 : 0)
 
-    HoverHandler { id: cardHover }
     // Clicking the card (not a button): an answer opens in Halo
     TapHandler { enabled: !!root.info.answer; onTapped: { Island.dismiss(); Ai.show(); } }
 
@@ -81,30 +71,11 @@ Item {
     Item {
         id: orbBox
         width: 48; height: 48
-        HaloOrb {
-            anchors.centerIn: parent
-            visible: Halo.present
-            size: 40
-            face: Persist.data.haloFace ?? true
-            mood: root.live || Ai.busy || Voice.listening || Voice.speaking ? Halo.mood
-                : info.tone === "concerned" ? "concerned" : info.tone === "happy" ? "happy" : Halo.mood
-            level: Voice.level
-            mouth: Voice.mouth
-            accessory: HaloExtras.accessory
-            // looks at the pointer on the card, else at what it's saying
-            lookX: cardHover.hovered ? Math.max(-1, Math.min(1, (cardHover.point.position.x - orbBox.width / 2) / 160)) : 0.35
-            lookY: cardHover.hovered ? Math.max(-1, Math.min(1, (cardHover.point.position.y - orbBox.height / 2) / 80)) : 0
-            // pops into the card, and again for each new thing it says
-            Component.onCompleted: pop()
-            Connections { target: root; function onInfoChanged() { if (!root.live) cardOrb.pop(); } }
-            id: cardOrb
-        }
         Rectangle {
-            visible: !Halo.present
             anchors.centerIn: parent
             width: 44; height: 44; radius: Theme.radius.md
             color: Theme.withAlpha(root.tone, 0.14); border.width: 1; border.color: Theme.withAlpha(root.tone, 0.3)
-            LIcon { anchors.centerIn: parent; icon: root.info.icon ?? "auto_awesome"; size: 22; fill: 1; color: root.tone }
+            LIcon { anchors.centerIn: parent; icon: (Voice.listening && root.live ? "mic" : root.info.icon ?? "auto_awesome"); size: 22; fill: 1; color: root.tone }
         }
     }
 
@@ -117,13 +88,11 @@ Item {
         Row {
             spacing: 6
             width: parent.width
-            LIcon { visible: Halo.present && !root.live && (root.info.icon ?? "") !== "" && !pic.shown; icon: root.info.icon ?? ""; size: 15; fill: 1
-                    color: root.info.tone === "concerned" ? Theme.warning : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
             ClippingRectangle {
                 id: pic
                 readonly property bool shown: !root.live && (root.info.image ?? "") !== "" && picImg.status === Image.Ready
                 visible: shown
-                width: 22; height: 22; radius: 11; color: "transparent"
+                width: 22; height: 22; radius: height / 2; color: "transparent"
                 anchors.verticalCenter: parent.verticalCenter
                 Image { id: picImg; anchors.fill: parent; source: root.live ? "" : (root.info.image ?? ""); sourceSize: Qt.size(44, 44); fillMode: Image.PreserveAspectCrop; asynchronous: true }
             }

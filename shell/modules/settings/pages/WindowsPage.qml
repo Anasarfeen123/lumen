@@ -10,8 +10,6 @@ import ".."
 
 Page {
     id: page
-    title: "Windows"
-    subtitle: "How windows sit on the desktop and how they move. Changes apply immediately."
 
     readonly property var prefs: Theme.tokens.prefs ?? ({})
     function set(k, v) { SettingsState.lumen(["set", k, v]); }
@@ -93,7 +91,7 @@ Page {
         SetRow {
             icon: "bookmark_add"
             title: "Save this setup"
-            description: "Apps and their workspaces, floating windows, terminal folders, Focus mode and wallpaper"
+            description: "Apps, their places, Focus mode and wallpaper"
             LField { width: 220; icon: "edit"; placeholder: "Name, e.g. “Study”"; onAccepted: t => { if (t.trim()) page.snap("save", t.trim()); } }
         }
         Repeater {

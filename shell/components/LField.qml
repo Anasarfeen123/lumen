@@ -37,7 +37,7 @@ Rectangle {
         color: Theme.text
         selectionColor: Theme.withAlpha(Theme.accent, 0.4)
         font.family: Theme.fontUi
-        font.pixelSize: 13
+        font.pixelSize: Theme.size.body
         clip: true
         Keys.onReturnPressed: { root.accepted(text); if (root.clearOnAccept) text = ""; }
         Keys.onEnterPressed: { root.accepted(text); if (root.clearOnAccept) text = ""; }

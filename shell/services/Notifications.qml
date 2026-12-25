@@ -86,7 +86,7 @@ Singleton {
     }
 
     // Notifications mirrored from your phone by KDE Connect (Lumen Link).
-    // Settings → Lumen Link → Phone notifications: "calls" (default) lets only
+    // Settings → Phone → Phone notifications: "calls" (default) lets only
     // calls and pairing requests through — the laptop already shows its own
     // WhatsApp etc., so the phone's copies would arrive twice — "all", or "none".
     function fromPhoneBlocked(appName, desktopEntry, summary, body) {

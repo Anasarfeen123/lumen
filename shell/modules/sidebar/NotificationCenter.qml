@@ -164,7 +164,7 @@ Item {
                                 ClippingRectangle {
                                     id: appIcon
                                     anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                                    width: 20; height: 20; radius: 6
+                                    width: 20; height: 20; radius: Theme.radius.xs
                                     color: "transparent"
                                     Image { id: gIcon; anchors.fill: parent; source: group.items[0].icon; sourceSize: Qt.size(40, 40); fillMode: Image.PreserveAspectFit; asynchronous: true }
                                     LIcon { anchors.centerIn: parent; visible: gIcon.status !== Image.Ready; icon: "notifications"; size: 16; fill: 1; color: Theme.textMuted }
@@ -178,7 +178,7 @@ Item {
                                 Rectangle {
                                     visible: group.items.length > 1
                                     anchors { left: appLabel.right; leftMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                                    height: 18; width: Math.max(18, n.implicitWidth + 10); radius: 9
+                                    height: 18; width: Math.max(18, n.implicitWidth + 10); radius: height / 2
                                     color: Theme.surfaceHover
                                     LText { id: n; anchors.centerIn: parent; role: "panelCaption"; color: Theme.textSecondary; text: group.items.length }
                                 }

@@ -109,7 +109,7 @@ FloatingWindow {
             id: header
             anchors { top: parent.top; left: rail.right; right: parent.right; leftMargin: Theme.space.s5; rightMargin: Theme.space.s4; topMargin: Theme.space.s4 }
             height: 40
-            LText { anchors.verticalCenter: parent.verticalCenter; role: "title"; font.pixelSize: 22; text: win.tabs.find(t => t.id === win.tab)?.label ?? "" }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "title"; text: win.tabs.find(t => t.id === win.tab)?.label ?? "" }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: Theme.space.s2

@@ -74,7 +74,7 @@ Item {
     HoverTarget {
         id: disc
         width: 36; height: 36
-        radius: 18
+        radius: height / 2
         anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
         onClicked: root.toggled()
 

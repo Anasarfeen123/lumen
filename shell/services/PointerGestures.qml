@@ -1,6 +1,6 @@
 pragma Singleton
 // Gestures made with the pointer (scripts/pointer-gestures.py), while
-// Settings → Appearance → Shake to find the pointer is on (the default):
+// Settings → Appearance → Shake to find is on (the default):
 //   wiggle — shake the mouse (or a finger on the touchpad) quickly side to side
 //            → the pointer grows for a moment and rings close in on it
 // The script reads pointer devices only, read-only; not in a test session.

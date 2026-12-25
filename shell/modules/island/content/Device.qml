@@ -70,9 +70,9 @@ Item {
                         id: badge
                         visible: (root.info.badge ?? "") !== ""
                         anchors.verticalCenter: name.verticalCenter
-                        width: badgeText.implicitWidth + 10; height: 16; radius: 8
+                        width: badgeText.implicitWidth + 10; height: 16; radius: height / 2
                         color: Theme.accent
-                        LText { id: badgeText; anchors.centerIn: parent; role: "caption"; font.pixelSize: 10; font.weight: Font.DemiBold
+                        LText { id: badgeText; anchors.centerIn: parent; role: "caption"; font.weight: Font.DemiBold
                                 color: Theme.onAccent; text: root.info.badge ?? "" }
                     }
                 }

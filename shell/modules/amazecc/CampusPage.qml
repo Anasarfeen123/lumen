@@ -69,7 +69,7 @@ AppPage {
             Column {
                 width: parent.width
                 spacing: 3
-                LText { text: odCard.od ? odCard.od.count + (odCard.od.count === 1 ? " OD" : " ODs") : "–"; font.pixelSize: 26; font.weight: Font.DemiBold; color: Theme.accent }
+                LText { text: odCard.od ? odCard.od.count + (odCard.od.count === 1 ? " OD" : " ODs") : "–"; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; color: Theme.accent }
                 LText { role: "caption"; color: Theme.textMuted; text: "this semester" }
                 Repeater {
                     model: (odCard.od?.records ?? []).slice().reverse().slice(0, 2)
@@ -104,11 +104,11 @@ AppPage {
                     width: parent.width; height: 52
                     Rectangle {
                         id: avail
-                        width: 44; height: 44; radius: 10; anchors.verticalCenter: parent.verticalCenter
+                        width: 44; height: 44; radius: Theme.radius.sm; anchors.verticalCenter: parent.verticalCenter
                         color: parent.inNow.length ? Theme.withAlpha(Theme.success, 0.15) : Theme.withAlpha(Theme.warning, 0.15)
                         Column { anchors.centerIn: parent
                                  LText { anchors.horizontalCenter: parent.horizontalCenter; role: "bodyStrong"; text: proctorCard.parent.inNow.length + "/" + proctorCard.parent.modelData.copies.length }
-                                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; font.pixelSize: 9; color: Theme.textMuted; text: "in" } }
+                                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; color: Theme.textMuted; text: "in" } }
                     }
                     Column {
                         anchors { left: avail.right; leftMargin: Theme.space.s3; right: callNo.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
@@ -223,8 +223,8 @@ AppPage {
         id: pl
         property string icon
         property string text
-        width: plRow.implicitWidth + 18; height: 28; radius: 14
-        Rectangle { anchors.fill: parent; radius: 14; z: -1; color: pl.containsMouse ? Theme.surfaceHover : "transparent"; border.width: 1; border.color: Theme.border }
+        width: plRow.implicitWidth + 18; height: 28; radius: height / 2
+        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: pl.containsMouse ? Theme.surfaceHover : "transparent"; border.width: 1; border.color: Theme.border }
         Row { id: plRow; anchors.centerIn: parent; spacing: 5
               LIcon { icon: pl.icon; size: 14; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
               LText { role: "caption"; text: pl.text; anchors.verticalCenter: parent.verticalCenter } }

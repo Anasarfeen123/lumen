@@ -8,9 +8,16 @@ import qs.theme
 Singleton {
     id: root
     property bool open: false
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.open && SurfaceState.active !== root) root.open = false; }
+    }
     property string page: "screenshots"
     property string origin: "center"
-    onOpenChanged: if (!open) Audio.micTesting = false
+    onOpenChanged: {
+        open ? SurfaceState.claim(root) : SurfaceState.release(root);
+        if (!open) Audio.micTesting = false
+    }
     onPageChanged: if (page !== "meeting") Audio.micTesting = false
     property string message: ""
     readonly property string home: Quickshell.env("HOME")

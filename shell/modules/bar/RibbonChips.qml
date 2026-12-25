@@ -65,7 +65,7 @@ Item {
             want: Meeting.onAir || Meeting.live
             onClicked: DesktopTools.show("meeting", "left")
             Rectangle {
-                width: 8; height: 8; radius: 4
+                width: 8; height: 8; radius: height / 2
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.error
                 SequentialAnimation on opacity {
@@ -132,29 +132,10 @@ Item {
                 if (!p?.volumeSupported) return;
                 p.volume = Math.max(0, Math.min(1, p.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05)));
             }
-            // a small equalizer that moves with the music (the album art spins in the island already)
-            Binding { target: Visualizer; property: "barWanted"; value: true; when: media.visible && Media.playing }
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                height: 14
-                spacing: 2
-                Repeater {
-                    model: 3
-                    Rectangle {
-                        required property int index
-                        anchors.bottom: parent.bottom
-                        width: 3; radius: 1.5
-                        color: Media.playing ? (Media.hasTint ? Qt.tint(Theme.accent, Theme.withAlpha(Media.tint, 0.5)) : Theme.accent) : Theme.textMuted
-                        readonly property real level: Media.playing && Visualizer.levels.length > 0 ? (Visualizer.levels[[1, 4, 7][index] % Visualizer.levels.length] ?? 0) : 0.25
-                        height: Media.playing ? Math.max(5, Math.min(1, level * 1.3) * 14) : [6, 10, 4][index]   // never dots: they read as "…"
-                        Behavior on height { NumberAnimation { duration: 80 } }
-                    }
-                }
-            }
             LText {
                 anchors.verticalCenter: parent.verticalCenter
                 role: "barCaption"
-                width: Math.min(implicitWidth, 150)
+                width: Math.min(implicitWidth, 200)
                 elide: Text.ElideRight
                 text: Media.title + (Media.artist ? "  ·  " + Media.artist : "")
                 color: Media.playing ? Theme.text : Theme.textSecondary
@@ -212,13 +193,7 @@ Item {
             want: root.nextEvent !== null
             onClicked: Planner.toggle()
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "event"; size: 15; color: Theme.accent }
-            LText {
-                anchors.verticalCenter: parent.verticalCenter
-                role: "barCaption"
-                width: Math.min(implicitWidth, 160)
-                elide: Text.ElideRight
-                text: root.nextEvent ? root.nextEvent.title + "  ·  " + root.inText(root.nextEvent.when) : ""
-            }
+            Named { name: root.nextEvent?.title ?? ""; detail: root.nextEvent ? root.inText(root.nextEvent.when) : "" }
         }
         // Your class (AmazeCC): the one you're in, or the next within the hour
         Chip {
@@ -231,13 +206,10 @@ Item {
             readonly property bool risky: !!course?.total && course.pct < Amazecc.cfg.threshold + 2
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: classChip.risky ? "shield" : classChip.cls?.kind === "lab" ? "science" : "school"; size: 15
                     color: classChip.risky ? Theme.warning : Theme.accent }
-            LText {
-                anchors.verticalCenter: parent.verticalCenter
-                role: "barCaption"
-                width: Math.min(implicitWidth, 170)
-                elide: Text.ElideRight
-                text: !classChip.cls ? "" : classChip.cls.title + (classChip.cls.venue ? "  ·  " + classChip.cls.venue : "")
-                      + "  ·  " + (Amazecc.isCurrent(classChip.cls) ? "till " + Amazecc.clockLabel(classChip.cls.end) : Amazecc.inLabel(classChip.cls.start))
+            Named {
+                name: classChip.cls?.title ?? ""
+                detail: !classChip.cls ? "" : (classChip.cls.venue ? classChip.cls.venue + "  ·  " : "")
+                      + (Amazecc.isCurrent(classChip.cls) ? "till " + Amazecc.clockLabel(classChip.cls.end) : Amazecc.inLabel(classChip.cls.start))
                       + (classChip.risky ? "  ·  " + classChip.course.pct + "%" : "")
             }
         }
@@ -282,12 +254,23 @@ Item {
         Component.onCompleted: Qt.callLater(fit)
     }
 
+    // A name, and the part that matters (when, where): only the name is ever cut short
+    component Named: Row {
+        property string name: ""
+        property string detail: ""
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+        LText { role: "barCaption"; width: Math.min(implicitWidth, 150); elide: Text.ElideRight; textFormat: Text.PlainText; text: parent.name }
+        LText { role: "barCaption"; color: Theme.textSecondary; textFormat: Text.PlainText; text: parent.detail }
+    }
+
+    // Text on the bar's own glass; a background appears only under the pointer
     component Chip: HoverTarget {
         id: chip
         property bool want: false
         property bool fits: false
         default property alias content: chipRow.data
-        readonly property real naturalWidth: chipRow.implicitWidth + Theme.space.s3 * 2
+        readonly property real naturalWidth: chipRow.implicitWidth + Theme.space.s2 * 2
         onWantChanged: Qt.callLater(parent.fit)
         onNaturalWidthChanged: Qt.callLater(parent.fit)
         visible: fits
@@ -295,7 +278,6 @@ Item {
         height: Theme.barHeight - Theme.space.s2
         anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
-        Rectangle { anchors.fill: parent; radius: parent.radius; z: -1; color: Theme.withAlpha(Theme.text, 0.05); border.width: 0 }
         Row { id: chipRow; anchors.centerIn: parent; spacing: 6; height: parent.height }
         // Arrives gently when it becomes relevant
         opacity: fits ? 1 : 0

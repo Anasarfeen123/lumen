@@ -45,7 +45,7 @@ FrostPane {
                     width: root.cellW; height: root.cellH
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 22; height: 18; radius: 9
+                        width: 22; height: 18; radius: height / 2
                         visible: parent.isToday
                         color: Theme.accent
                     }

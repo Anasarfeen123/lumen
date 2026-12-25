@@ -23,9 +23,9 @@ FrostPane {
         LText { visible: (FindMy.lost.phone ?? "") !== ""; width: parent.width; role: "title"; text: "Please call " + (FindMy.lost.phone ?? "") }
         HoverTarget {
             visible: FindMy.ringing
-            width: stopText.implicitWidth + 40; height: 38; radius: 19
+            width: stopText.implicitWidth + 40; height: 38; radius: height / 2
             onClicked: FindMy.stop()
-            Rectangle { anchors.fill: parent; radius: 19; color: Theme.text }
+            Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.text }
             LText { id: stopText; anchors.centerIn: parent; color: Theme.bg; role: "bodyStrong"; text: "Stop the sound" }
         }
     }

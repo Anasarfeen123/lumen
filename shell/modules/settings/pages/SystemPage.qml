@@ -12,8 +12,6 @@ import ".."
 
 Page {
     id: page
-    title: "System"
-    subtitle: "Live while this page is open. Nothing here changes your system."
 
     property var info: ({ cpu: {}, system: {}, swap: {}, gpus: [], disks: [] })
     Process {
@@ -49,8 +47,8 @@ Page {
             spacing: 6
             Row { spacing: 6
                   LIcon { icon: tile.icon; size: 16; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                  LText { role: "caption"; color: Theme.textMuted; text: tile.label.toUpperCase(); font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter } }
-            LText { role: "title"; font.pixelSize: 26; font.features: { "tnum": 1 }; text: tile.value }
+                  LText { role: "caption"; color: Theme.textMuted; text: tile.label; anchors.verticalCenter: parent.verticalCenter } }
+            LText { role: "panelTitle"; font.features: { "tnum": 1 }; text: tile.value }
             LText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textSecondary; text: tile.detail; visible: text !== "" }
             Rectangle {
                 visible: tile.frac >= 0

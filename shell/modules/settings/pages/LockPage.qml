@@ -9,10 +9,7 @@ import qs.services
 import ".."
 
 Page {
-    title: "Lock screen"
     readonly property string lockAfter: (Theme.tokens.idle ?? {}).lock ?? "5"
-    subtitle: "Super+L locks. " + (lockAfter === "never" ? "It" : "It also locks after " + lockAfter + " minutes idle and")
-              + " always locks before sleep."
 
     // Profile picture (~/.face): a version counter busts the image cache
     property int faceVersion: 0
@@ -27,7 +24,7 @@ Page {
             leading: Item {
                 width: 44; height: 44
                 Rectangle {
-                    anchors.fill: parent; radius: 22
+                    anchors.fill: parent; radius: height / 2
                     color: Theme.withAlpha(Theme.accent, 0.85)
                     visible: pic.status !== Image.Ready
                     LText { anchors.centerIn: parent; role: "heading"; color: Theme.onAccent
@@ -35,7 +32,7 @@ Page {
                 }
                 ClippingRectangle {
                     anchors.fill: parent
-                    radius: 22
+                    radius: height / 2
                     color: "transparent"
                     visible: pic.status === Image.Ready
                     Image {
@@ -83,6 +80,5 @@ Page {
             description: "Set up, calibrate and adjust the anti-photo check"
             Button { text: "Open Face ID"; onActivated: SettingsState.page = "faceid" }
         }
-        SetRow { icon: "password"; title: "Password"; description: "Always works, whatever Face ID does" }
     }
 }

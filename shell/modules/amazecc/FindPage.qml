@@ -89,7 +89,7 @@ AppPage {
                 LText { visible: r.modelData.snippet !== ""; width: parent.width; maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight; role: "caption"
                         color: Theme.textSecondary; text: "…" + r.modelData.snippet + "…" }
             }
-            HoverTarget { id: folderBtn; width: 30; height: 30; radius: 15; anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+            HoverTarget { id: folderBtn; width: 30; height: 30; radius: height / 2; anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                           onClicked: Quickshell.execDetached(["xdg-open", r.modelData.path.replace(/\/[^/]*$/, "")])
                           LIcon { anchors.centerIn: parent; icon: "folder_open"; size: 17; color: Theme.textSecondary } }
         }

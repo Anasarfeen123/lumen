@@ -32,9 +32,9 @@ AppPage {
             HoverTarget {
                 required property var modelData
                 readonly property bool on: page.skipDay && page.skipDay.getTime() === modelData.d.getTime()
-                width: lbl.implicitWidth + 24; height: 30; radius: 15
+                width: lbl.implicitWidth + 24; height: 30; radius: height / 2
                 onClicked: page.skipDay = on ? null : modelData.d
-                Rectangle { anchors.fill: parent; radius: 15; z: -1; color: parent.on ? Theme.withAlpha(Theme.warning, 0.16) : "transparent"
+                Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: parent.on ? Theme.withAlpha(Theme.warning, 0.16) : "transparent"
                             border.width: 1; border.color: parent.on ? Theme.withAlpha(Theme.warning, 0.5) : Theme.border }
                 LText { id: lbl; anchors.centerIn: parent; color: parent.on ? Theme.warning : Theme.textSecondary; text: modelData.label }
             }

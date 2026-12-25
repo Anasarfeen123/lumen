@@ -9,8 +9,6 @@ import ".."
 
 Page {
     id: page
-    title: "Appearance"
-    subtitle: "One palette for the whole desktop. Changes apply instantly, everywhere: shell, windows, terminal and lock screen."
 
     readonly property string curTheme: Theme.tokens.theme ?? "dark"
     readonly property string curAccent: Theme.tokens.accent_name ?? "ion"
@@ -36,13 +34,13 @@ Page {
                             color: "#" + modelData.bg
                             border.width: parent.on ? 2 : 1
                             border.color: parent.on ? Theme.accent : Theme.border
-                            Rectangle { x: 10; y: 8; width: 130; height: 12; radius: 6; color: "#" + modelData.surface
+                            Rectangle { x: 10; y: 8; width: 130; height: 12; radius: height / 2; color: "#" + modelData.surface
                                 Rectangle { x: 6; y: 4; width: 14; height: 4; radius: 2; color: "#" + modelData.accent } }
-                            Rectangle { x: 10; y: 28; width: 80; height: 58; radius: 6; color: "#" + modelData.elevated
+                            Rectangle { x: 10; y: 28; width: 80; height: 58; radius: Theme.radius.xs; color: "#" + modelData.elevated
                                 Rectangle { x: 8; y: 10; width: 50; height: 5; radius: 2; color: "#" + modelData.text }
                                 Rectangle { x: 8; y: 20; width: 36; height: 4; radius: 2; color: "#" + modelData.muted }
-                                Rectangle { x: 8; y: 40; width: 28; height: 10; radius: 5; color: "#" + modelData.accent } }
-                            Rectangle { x: 98; y: 28; width: 42; height: 58; radius: 6; color: "#" + modelData.surface }
+                                Rectangle { x: 8; y: 40; width: 28; height: 10; radius: height / 2; color: "#" + modelData.accent } }
+                            Rectangle { x: 98; y: 28; width: 42; height: 58; radius: Theme.radius.xs; color: "#" + modelData.surface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: SettingsState.lumen(["theme", modelData.id]) }
                         }
                         LText { anchors.horizontalCenter: parent.horizontalCenter; role: parent.on ? "bodyStrong" : "body"; text: modelData.name; color: parent.on ? Theme.text : Theme.textSecondary }
@@ -60,9 +58,7 @@ Page {
         SetRow {
             icon: "routine"
             title: "Change theme by time"
-            description: (Persist.data.themeAuto ?? "off") === "sun" ? (Sun.known ? "Night theme from sunset (" + Qt.formatTime(Sun.sunset, Theme.timeFormatFull) + "), day theme from sunrise (" + Qt.formatTime(Sun.sunrise, Theme.timeFormatFull) + ")." : "Set your city in the planner's Weather card so Lumen knows when the sun sets.")
-                       : (Persist.data.themeAuto ?? "off") === "custom" ? "Night theme from " + (Persist.data.themeNightFrom ?? "19:00") + ", day theme from " + (Persist.data.themeDayFrom ?? "07:00") + "."
-                       : "Off — the theme stays as you pick it. Picking one by hand always holds until the next change."
+            description: (Persist.data.themeAuto ?? "off") === "sun" && !Sun.known ? "Set your city in the planner first (click its weather line)" : ""
             Segmented {
                 width: 240
                 options: [{ id: "off", label: "Off" }, { id: "sun", label: "Sun" }, { id: "custom", label: "Hours" }]
@@ -121,14 +117,14 @@ Page {
         title: "Accent"
         SetRow {
             title: "Accent colour"
-            description: curAccent === "wallpaper" ? "Following your wallpaper" : "Marks what's active: focus, toggles, progress"
+            description: curAccent === "wallpaper" ? "Following your wallpaper" : ""
             Row {
                 spacing: Theme.space.s2
                 Repeater {
                     model: SettingsState.previews.accents
                     delegate: Rectangle {
                         required property var modelData
-                        width: 28; height: 28; radius: 14
+                        width: 28; height: 28; radius: height / 2
                         color: "#" + modelData.hex
                         border.width: modelData.id === curAccent ? 3 : 0
                         border.color: Theme.text
@@ -137,7 +133,7 @@ Page {
                 }
                 // From wallpaper
                 Rectangle {
-                    width: 28; height: 28; radius: 14
+                    width: 28; height: 28; radius: height / 2
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0; color: "#f3ad6d" }
@@ -154,10 +150,7 @@ Page {
         SetRow {
             icon: "tonality"
             title: "Accent style"
-            description: ({ adaptive: "Your wallpaper's hue, kept clear of warning colours",
-                            exact: "The wallpaper's own hue, as close as legibility allows",
-                            subtle: "A softer accent that stays in the background",
-                            mono: "Almost grey: the desktop stays neutral" })[prefs.accent_style ?? "adaptive"] ?? ""
+            description: ({ adaptive: "Your wallpaper's hue, kept clear of warning colours", exact: "The wallpaper's own hue", subtle: "Softer, stays in the background", mono: "Almost grey" })[prefs.accent_style ?? "adaptive"] ?? ""
             Segmented {
                 width: 330
                 options: [{ id: "adaptive", label: "Adaptive" }, { id: "exact", label: "Exact" }, { id: "subtle", label: "Subtle" }, { id: "mono", label: "Mono" }]
@@ -168,7 +161,7 @@ Page {
         SetRow {
             icon: "contrast"
             title: "Accent intensity"
-            description: Math.round(Number(prefs.accent_intensity ?? 100)) + "% · every setting keeps text readable"
+            description: Math.round(Number(prefs.accent_intensity ?? 100)) + "%"
             PrefSlider { key: "accent_intensity"; lo: 50; hi: 130; current: Number(prefs.accent_intensity ?? 100); icon: "palette" }
         }
     }
@@ -178,7 +171,7 @@ Page {
         SetRow {
             icon: "blur_on"
             title: "Window transparency"
-            description: "Frosted glass on apps. Video, games and fullscreen stay opaque. Super+Shift+G"
+            description: "Video, games and fullscreen stay opaque. Super+Shift+G"
             LSwitch { checked: Theme.tokens.transparency ?? true; onToggled: SettingsState.lumen(["transparency", checked ? "off" : "on"]) }
         }
         SetRow {
@@ -196,7 +189,7 @@ Page {
         SetRow {
             icon: "wb_twilight"
             title: "Adapt to the time of day"
-            description: "After sunset: a warmer accent, calmer motion, softer glows, briefer banners"
+            description: "Warmer accent, calmer motion, briefer banners"
             LSwitch { checked: Persist.data.adaptiveUi ?? true; onToggled: Persist.data.adaptiveUi = !checked }
         }
         SetRow {
@@ -229,7 +222,6 @@ Page {
             id: ptrRow
             icon: "arrow_selector_tool"
             title: "Pointer"
-            description: "Every pointer theme on this computer, as it looks — the arrow and the hand"
             property var themes: []
             readonly property string current: (Theme.tokens.prefs ?? {}).cursor ?? "Bibata-Modern-Classic"
             Process {
@@ -285,7 +277,7 @@ Page {
         SetRow {
             icon: "visibility_off"
             title: "Hide the pointer"
-            description: "When the mouse hasn't moved for a while; it comes back the moment you touch it"
+            description: "When the mouse hasn't moved for a while"
             Segmented {
                 width: 300
                 options: [{ id: "3", label: "3 s" }, { id: "5", label: "5 s" }, { id: "10", label: "10 s" }, { id: "0", label: "Never" }]
@@ -296,7 +288,7 @@ Page {
         SetRow {
             icon: "swipe_left"
             title: "Shake to find the pointer"
-            description: "Wiggle the mouse quickly — side to side, up and down or in circles — and the pointer grows for a moment, with rings closing in on it. Never while dragging or in a fullscreen game. Ctrl+Super+F does it too."
+            description: "The pointer grows for a moment. Also Ctrl+Super+F."
             Row {
                 spacing: Theme.space.s2
                 Segmented {
@@ -318,7 +310,7 @@ Page {
         SetRow {
             icon: "music_note"
             title: "UI sounds"
-            description: "Soft cues for notifications, volume, screenshots, lock and devices. Quiet during Focus and Game mode"
+            description: "Quiet during Focus and Game mode"
             LSwitch { checked: Persist.data.uiSounds; onToggled: Persist.data.uiSounds = !checked }
         }
     }
@@ -343,7 +335,7 @@ Page {
         SetRow {
             icon: "widgets"
             title: "Desktop widgets"
-            description: "A clock with the date, the weather and what's playing, on the wallpaper — seen on an empty workspace"
+            description: "On the wallpaper of an empty workspace"
             LSwitch { checked: Persist.data.desktopWidgets ?? false; onToggled: Persist.data.desktopWidgets = !checked }
         }
         SetRow {
@@ -363,8 +355,7 @@ Page {
             property string state: ""
             icon: "login"
             title: "Your wallpaper on the login screen"
-            description: (loginRow.state || (loginRow.applied ? "On — dimmed with a vignette, as the lock screen frames it." : "The login screen is KDE's (it's shared with Plasma); this only gives it your wallpaper."))
-                         + " Asks for your admin password."
+            description: (loginRow.state || (loginRow.applied ? "On." : "It's KDE's screen, shared with Plasma.")) + " Asks for your admin password."
             Process { id: loginStatus; running: true; command: [Theme.lumenRoot + "/scripts/login-theme.sh", "status"]
                       stdout: StdioCollector { onStreamFinished: { try { loginRow.applied = JSON.parse(text).applied; } catch (e) {} } } }
             Process { id: loginDo; onExited: code => { loginRow.state = code === 0 ? "" : "Didn't change (cancelled?). "; loginStatus.running = true; } }
@@ -382,7 +373,7 @@ Page {
         SetRow {
             icon: "folder_open"
             title: Widgets.all.length ? Widgets.all.length + (Widgets.all.length === 1 ? " widget found" : " widgets found") : "No widgets yet"
-            description: "Folders in ~/.local/share/lumen/widgets — a widget runs inside the shell, so turn on only ones you trust. lumen widgets new <name> starts one."
+            description: "From ~/.local/share/lumen/widgets. They run inside the shell: turn on only ones you trust."
             Row {
                 spacing: Theme.space.s2
                 IconButton { icon: "refresh"; onActivated: Widgets.rescan() }

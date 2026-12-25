@@ -147,7 +147,7 @@ PanelWindow {
                     spacing: Theme.space.s3
                     bottomPadding: Theme.space.s1
                     Rectangle {
-                        width: 36; height: 36; radius: 18
+                        width: 36; height: 36; radius: height / 2
                         color: Theme.withAlpha(Theme.accent, 0.16)
                         border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.35)
                         LIcon { anchors.centerIn: parent; icon: DropZone.dragging ? "move_to_inbox" : "inventory_2"; fill: 1; color: Theme.accent }

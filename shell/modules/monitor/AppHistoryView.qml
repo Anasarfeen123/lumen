@@ -71,8 +71,8 @@ Item {
             Rectangle {
                 id: track
                 anchors { left: nm.right; leftMargin: Theme.space.s3; right: nums.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                height: 8; radius: 4; color: Theme.withAlpha(Theme.text, 0.06)
-                Rectangle { height: parent.height; radius: 4; color: Theme.accent; width: parent.width * row.modelData.cpu / view.peak }
+                height: 8; radius: height / 2; color: Theme.withAlpha(Theme.text, 0.06)
+                Rectangle { height: parent.height; radius: height / 2; color: Theme.accent; width: parent.width * row.modelData.cpu / view.peak }
             }
             Row {
                 id: nums

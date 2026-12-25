@@ -12,6 +12,11 @@ Singleton {
     id: root
 
     property bool menuOpen: false
+    onMenuOpenChanged: menuOpen ? SurfaceState.claim(root) : SurfaceState.release(root)
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.menuOpen && SurfaceState.active !== root) root.menuOpen = false; }
+    }
     function toggleMenu() { menuOpen = !menuOpen; }
 
     readonly property var actions: [

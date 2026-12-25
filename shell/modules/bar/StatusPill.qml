@@ -1,7 +1,7 @@
 // Right-hand status pill. Shows only what is useful right now (DESIGN.md §0):
 //   Wi-Fi                  always (it's the one you glance at)
 //   Bluetooth              only while a device is connected
-//   Speaker / mic muted    only while muted
+//   Speaker muted          only while muted (the mic: only on a call)
 //   Battery                icon + %, coloured only when low/critical
 //   Unread notifications  a small accent dot (opens the notification centre)
 //   Caps Lock              a small "A" badge, only while it's on
@@ -52,7 +52,7 @@ GlassSurface {
                 // Caps Lock left on: a small badge until it's off again
                 Rectangle {
                     visible: Keyboard.caps
-                    width: capsT.implicitWidth + 8; height: 16; radius: 4
+                    width: capsT.implicitWidth + 8; height: 16; radius: Theme.radius.xs
                     color: Theme.withAlpha(Theme.accent, 0.2)
                     border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.55)
                     anchors.verticalCenter: parent.verticalCenter
@@ -81,7 +81,7 @@ GlassSurface {
                     color: Theme.textMuted
                 }
                 LIcon {
-                    visible: Audio.micMuted
+                    visible: Audio.micMuted && (Meeting.live || Meeting.onAir)
                     icon: "mic_off"
                     size: Theme.size.iconSmall
                     color: Theme.textMuted

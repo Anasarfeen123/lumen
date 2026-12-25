@@ -74,7 +74,7 @@ PanelWindow {
         // the filter, when typing
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 48 }
-            width: Math.max(260, ftext.implicitWidth + 60); height: 40; radius: 20
+            width: Math.max(260, ftext.implicitWidth + 60); height: 40; radius: height / 2
             color: Theme.withAlpha(Theme.surface, 0.85); border.width: 1; border.color: Theme.border
             Row {
                 anchors.centerIn: parent; spacing: 8
@@ -115,11 +115,11 @@ PanelWindow {
                             live: true
                             constraintSize: Qt.size(card.width * 1.5, card.height * 1.5)
                         }
-                        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"
+                        Rectangle { anchors.fill: parent; radius: card.radius; color: "transparent"
                                     border.width: cell.sel ? 2 : 1; border.color: cell.sel ? Theme.accent : Theme.withAlpha(Theme.onMedia, 0.15) }
                         Rectangle {          // its workspace
                             anchors { top: parent.top; right: parent.right; margins: 8 }
-                            width: 22; height: 22; radius: 11; color: Theme.withAlpha(Theme.scrim, 0.6)
+                            width: 22; height: 22; radius: height / 2; color: Theme.withAlpha(Theme.scrim, 0.6)
                             LText { anchors.centerIn: parent; role: "caption"; color: Theme.onMedia; text: cell.modelData.workspace }
                         }
                     }

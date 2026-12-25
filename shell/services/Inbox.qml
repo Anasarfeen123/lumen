@@ -289,12 +289,19 @@ Singleton {
 
     // ── quick reply panel (Super+Shift+W) ──
     property bool panelOpen: false
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.panelOpen && SurfaceState.active !== root) root.panelOpen = false; }
+    }
     property string replyTo: ""          // conversation key to jump straight into
     // "Send to WhatsApp": what's waiting for you to pick a chat (cleared on close)
     property var shareFiles: []
     property string shareText: ""
     function showPanel(key) { replyTo = key ?? ""; panelOpen = true; }
-    onPanelOpenChanged: if (!panelOpen) { shareFiles = []; shareText = ""; }
+    onPanelOpenChanged: {
+        panelOpen ? SurfaceState.claim(root) : SurfaceState.release(root);
+        if (!panelOpen) { shareFiles = []; shareText = ""; }
+    }
     function share(text, files) {
         if (!WhatsApp.enabled) { Island.notice("forum", "WhatsApp is off", "Turn it on in Settings → WhatsApp"); return; }
         shareText = text ?? ""; shareFiles = files ?? []; showPanel("");

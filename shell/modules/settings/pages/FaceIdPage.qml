@@ -14,8 +14,6 @@ import ".."
 
 Page {
     id: page
-    title: "Face ID"
-    subtitle: "Unlock the lock screen by looking at the camera. Your password always works too."
 
     property bool installed: false
     property bool running: false
@@ -173,9 +171,7 @@ Page {
         SetRow {
             icon: "add_a_photo"
             title: page.faces.length === 0 ? "Set up Face ID" : "Add another look"
-            description: page.faces.length === 0
-                ? "A short guided scan: look at the camera and slowly turn your head as asked"
-                : "e.g. with glasses, or in different light — each look is a separate profile"
+            description: page.faces.length === 0 ? "Look at the camera and slowly turn your head as asked" : "With glasses, or in different light"
             Button {
                 primary: true
                 text: page.faces.length === 0 ? "Set up" : "Add look"
@@ -187,10 +183,7 @@ Page {
             visible: page.faces.length > 0
             icon: page.testResult === "ok" ? "verified" : page.testResult === "fail" ? "gpp_bad" : "center_focus_strong"
             title: "Test recognition"
-            description: page.testResult === "testing" ? "Look at the camera…"
-                       : page.testResult === "ok" ? "Recognised ✓"
-                       : page.testResult === "fail" ? "Not recognised — try Improve, or add a look for this light"
-                       : "Runs a real face check, including the anti-photo test"
+            description: page.testResult === "testing" ? "Look at the camera…" : page.testResult === "ok" ? "Recognised ✓" : page.testResult === "fail" ? "Not recognised. Try Improve, or add a look for this light." : "A real check, including the anti-photo test"
             Row {
                 spacing: Theme.space.s2
                 Button {
@@ -211,8 +204,7 @@ Page {
         SetRow {
             icon: "center_focus_weak"
             title: "Check light and liveness"
-            description: page.calibrating ? "Look at the camera…"
-                : "Runs one real scan and shows what the camera saw" + (page.diagnostics ? "" : " — turn on Diagnostics below to see liveness scores")
+            description: page.calibrating ? "Look at the camera…" : "One real scan, and what the camera saw" + (page.diagnostics ? "" : ". Turn on Diagnostics to see scores.")
             Button { primary: true; text: page.calibrating ? "Scanning…" : "Calibrate"; enabled: !page.calibrating; onActivated: page.calibrate() }
         }
         SetRow {
@@ -220,8 +212,7 @@ Page {
             icon: page.calib && page.calib.luma >= 70 ? "light_mode" : "dark_mode"
             title: page.calib ? (page.calib.luma < 0 ? "Light: not measured"
                                  : "Light: " + page.calib.luma + " / 255" + (page.calib.luma < 50 ? " — too dark" : page.calib.luma < 70 ? " — dim" : " — good")) : ""
-            description: page.calib && page.calib.luma >= 0 && page.calib.luma < 70
-                ? "Face a lamp or a bright screen; avoid a window behind you. Light helps liveness more than anything else." : "Your face is lit well enough."
+            description: page.calib && page.calib.luma >= 0 && page.calib.luma < 70 ? "Face a lamp or a bright screen; avoid a window behind you" : "Your face is lit well enough"
         }
         SetRow {
             visible: page.calib !== null
@@ -239,9 +230,7 @@ Page {
             visible: page.calib !== null && page.calib.frames > 0 && !page.calib.passed && page.suggested < page.threshold
             icon: "tips_and_updates"
             title: "Suggested strictness: " + page.suggested.toFixed(2)
-            description: page.suggested <= 0.15
-                ? "That low, the anti-photo check barely protects anything. Better light first — or turn the check off knowingly."
-                : "Just below your typical score, so you pass most scans. A little easier to fool with a photo."
+            description: page.suggested <= 0.15 ? "That low, the anti-photo check barely protects anything. Try better light first." : "You'd pass most scans. A little easier to fool with a photo."
             Button { text: "Use " + page.suggested.toFixed(2); enabled: !page.applying; onActivated: page.adminSet(["threshold", page.suggested.toFixed(2)]) }
         }
     }
@@ -253,16 +242,14 @@ Page {
         SetRow {
             icon: "shield_person"
             title: "Check that it's really you, not a photo"
-            description: page.livenessOn
-                ? "On. On a normal webcam this needs good light; if it never passes, try Calibrate."
-                : "Off — a photo of you could unlock the screen. Your password still always works."
+            description: page.livenessOn ? "Needs good light on a normal webcam" : "Off: a photo of you could unlock the screen"
             LSwitch { checked: page.livenessOn; enabled: !page.applying; onToggled: page.adminSet(["liveness", checked ? "off" : "on"]) }
         }
         SetRow {
             visible: page.livenessOn
             icon: "tune"
             title: "Strictness"
-            description: "Now " + page.threshold.toFixed(2) + ". Stricter blocks more spoofs but needs a clearer, brighter picture."
+            description: "Now " + page.threshold.toFixed(2) + ". Stricter needs a clearer, brighter picture."
             Segmented {
                 width: 300
                 options: [{ id: "0.8", label: "Strict" }, { id: "0.5", label: "Balanced" }, { id: "0.3", label: "Relaxed" }]
@@ -273,13 +260,13 @@ Page {
         SetRow {
             icon: "monitoring"
             title: "Diagnostics"
-            description: "Logs per-frame liveness scores so Calibrate can show them. Turn off when done."
+            description: "Logs scores for Calibrate. Turn off when done."
             LSwitch { checked: page.diagnostics; enabled: !page.applying; onToggled: page.adminSet(["debug", checked ? "off" : "on"]) }
         }
         SetRow {
             icon: "admin_panel_settings"
             title: "Changes ask for your admin password"
-            description: "They edit Gaze's system settings (/etc/gaze/config.toml, [liveness] only); a backup of the original is kept."
+            description: "These edit /etc/gaze/config.toml; the original is kept"
         }
     }
 
@@ -287,7 +274,6 @@ Page {
     Group {
         title: "Tips"
         visible: page.faces.length > 0
-        SetRow { icon: "light_mode"; title: "Light your face"; description: "The most common cause of failures is a dim room or a bright window behind you." }
         SetRow { icon: "keyboard"; title: "On battery, press F2"; description: "To save power, the camera only starts automatically on AC. On battery, press F2 on the lock screen." }
     }
 

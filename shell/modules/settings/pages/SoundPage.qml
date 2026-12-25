@@ -7,7 +7,6 @@ import qs.services
 import ".."
 
 Page {
-    title: "Sound"
 
     readonly property var sources: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
 
@@ -68,7 +67,7 @@ Page {
         SetRow {
             icon: "queue_music"
             title: "Music app"
-            description: "Opens in the music scratchpad (Super+Shift+M). ytm-rs is the native YouTube Music app; Web is YouTube Music in your browser, signed in."
+            description: "ytm-rs, or YouTube Music in your browser. Super+Shift+M opens it."
             Segmented {
                 width: 340
                 options: [{ id: "auto", label: "Auto" }, { id: "ytmrs", label: "ytm-rs" }, { id: "ytmusic", label: "Web" }, { id: "spotify", label: "Spotify" }]
@@ -79,26 +78,25 @@ Page {
         SetRow {
             icon: "palette"
             title: "Match Lumen's colours in ytm-rs"
-            description: MusicApp.ownFile ? "Writes ytm-rs's theme.conf from your theme and wallpaper. In ytm-rs: Settings › Appearance › Accent colour › From file."
-                                          : "You have a theme.conf of your own in ~/.local/share/ytm-rs — Lumen leaves it alone."
+            description: MusicApp.ownFile ? "In ytm-rs: Settings › Appearance › Accent colour › From file" : "You have your own theme.conf, so Lumen leaves it alone"
             LSwitch { checked: Persist.data.ytmTheme ?? true; onToggled: Persist.data.ytmTheme = !checked }
         }
         SetRow {
             icon: "picture_in_picture_alt"
             title: "Mini player when you hide the music app"
-            description: "Hiding the music scratchpad while music plays keeps a small player on top in a corner. Also Ctrl+Super+P on the music app, or ask Halo for the mini player."
+            description: "A small player when you hide the music window. Also Ctrl+Super+P."
             LSwitch { checked: Persist.data.musicPip ?? true; onToggled: Persist.data.musicPip = !checked }
         }
         SetRow {
             icon: "headphones"
             title: "Music while studying"
-            description: "Starting a study session plays your paused music; when the session ends, it pauses again."
+            description: "Study plays your paused music, and pauses it at the end"
             LSwitch { checked: Persist.data.studyMusic ?? true; onToggled: Persist.data.studyMusic = !checked }
         }
         SetRow {
             icon: "lyrics"
             title: "Lyrics"
-            description: "In the island's now playing, from LRCLIB (lrclib.net, free, no account). Also on the mini player and the lock screen. Sends the song's title and artist only while lyrics are on screen; answers are cached."
+            description: "From lrclib.net. Sends only the song's title and artist, while lyrics are on screen."
             LSwitch { checked: Persist.data.lyrics ?? true; onToggled: Persist.data.lyrics = !checked }
         }
     }

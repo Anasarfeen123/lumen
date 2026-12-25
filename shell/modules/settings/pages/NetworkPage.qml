@@ -8,7 +8,6 @@ import ".."
 
 Page {
     id: page
-    title: "Network"
     Component.onCompleted: { Network.scanning = true; Vpn.refresh(); Warp.refresh(); }
     Component.onDestruction: Network.scanning = false
 
@@ -34,7 +33,7 @@ Page {
                     spacing: Theme.space.s2
                     Rectangle {
                         visible: page.asking === modelData.name
-                        width: 180; height: 32; radius: 16
+                        width: 180; height: 32; radius: height / 2
                         color: Theme.surface
                         border.width: 1; border.color: pw.activeFocus ? Theme.accent : Theme.borderStrong
                         TextInput {
@@ -79,7 +78,7 @@ Page {
         SetRow {
             icon: "cloud"
             title: "Cloudflare WARP"
-            description: Warp.available ? (Warp.connected ? "Connected" : "Off") : "Not installed — see one.one.one.one for Cloudflare's official Fedora repository"
+            description: Warp.available ? (Warp.connected ? "Connected" : "Off") : "Not installed: see one.one.one.one"
             LSwitch { visible: Warp.available; checked: Warp.connected; enabled: !Warp.busy; onToggled: Warp.toggle() }
         }
         SetRow {

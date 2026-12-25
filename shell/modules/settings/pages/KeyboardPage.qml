@@ -8,8 +8,6 @@ import ".."
 
 Page {
     id: page
-    title: "Keyboard & Gestures"
-    subtitle: "Every shortcut, read live from Hyprland. Tap Super for search; Super+/ shows this as an overlay."
 
     property string filter: ""
     readonly property var shown: {
@@ -41,7 +39,7 @@ Page {
                 anchors { left: searchIcon.right; leftMargin: Theme.space.s2; right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                 color: Theme.text
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: Theme.size.body
                 onTextChanged: page.filter = text
                 Keys.onEscapePressed: text = ""
             }
@@ -71,7 +69,7 @@ Page {
                                 required property string modelData
                                 height: 26
                                 width: Math.max(26, capLabel.implicitWidth + 14)
-                                radius: 7
+                                radius: Theme.radius.xs
                                 color: Theme.withAlpha(Theme.text, 0.07)
                                 border.width: 1
                                 border.color: Theme.border

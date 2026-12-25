@@ -60,7 +60,7 @@ Singleton {
     // Smart: which provider and model answered (or is answering) the last question
     readonly property bool smart: provider === "smart"
     property var routed: null
-    // For everything that asks a model (the agent, hands, the phone): the provider
+    // For everything that asks a model (the panel, the phone): the provider
     // and model for this kind of request, routed when Smart is on
     function routeFor(kind, chars) {
         if (!smart) return { provider, model: kind === "vision" ? modelFor(true) : model };
@@ -196,7 +196,6 @@ Singleton {
           prompt: a => "Suggest clearer file names for these files, based on what's inside them." + (a ? " Style: " + a + "." : "")
                      + " Rules: keep each file's extension; at most 60 characters; readable words (e.g. \"Robotics Club Budget 2026-09.txt\"); include a date only if the content shows one; no slashes. "
                      + "Reply with ONLY a JSON array, no other text: [{\"from\": \"<current name>\", \"to\": \"<new name>\"}]" },
-        { id: "agent",     icon: "smart_toy",        label: "Do it for me",  hint: "/agent <a goal> — Halo plans and uses Lumen's tools", prompt: a => a },
         { id: "quiz",      icon: "quiz",             label: "Quiz me",       hint: "/quiz <topic> — or attach notes / a PDF", files: false,
           prompt: a => "Quiz me" + (a ? " on " + a : " on the material above") + ". Ask ONE short question at a time (mix recall, why and apply questions), then wait for my answer. "
                      + "When I answer, say right or not quite in one line with the key point, then ask the next. After 5 questions give my score and the topics to revise. Start with question 1 now." },
@@ -312,7 +311,7 @@ Singleton {
         return "No " + (providerInfo(provider)?.label ?? provider) + " API key yet — add one in Settings → Halo.";
     }
     function clear() { stop(); messages = []; error = ""; speed = 0; }
-    function stop() { routeError = null; route = []; if (ask.running) ask.running = false; ctxProc.running = false; busy = false; phase = ""; slow = false; if (Agent.running) Agent.stop(); }
+    function stop() { routeError = null; route = []; if (ask.running) ask.running = false; ctxProc.running = false; busy = false; phase = ""; slow = false; }
 
     // A card from Halo itself (an action it did, a brief, a check) as an answer
     //   { icon, title, text, tone, actions: [{ label, icon, run }] }
@@ -445,7 +444,7 @@ Singleton {
         if (whatsappDraft(raw)) return;
         // Things Lumen can simply do ("turn on dark mode", "remind me at 9 to…"):
         // Halo does them itself, no model needed
-        if (!forceAi && !raw.startsWith("/") && !(configured && Agent.multi(raw)) && Halo.intent(raw)) {
+        if (!forceAi && !raw.startsWith("/") && Halo.intent(raw)) {
             error = "";
             lastLocal = raw; lastLocalAt = Date.now();      // its card offers "Ask the AI instead"
             history = history.filter(h => h !== raw).concat([raw]).slice(-30);
@@ -454,13 +453,6 @@ Singleton {
             return;
         }
         if (!configured && provider !== "off" && (!statusKnown || statusProc.running)) { queued = raw; refreshStatus(); return; }
-        // A job rather than a question: Halo plans it and uses Lumen's tools
-        if (configured && Agent.wants(raw)) {
-            error = "";
-            history = history.filter(h => h !== raw).concat([raw]).slice(-30);
-            Agent.start(raw, "panel");
-            return;
-        }
         if (!configured) { error = notReadyReason(); return; }
         error = "";
         history = history.filter(h => h !== raw).concat([raw]).slice(-30);
@@ -560,7 +552,7 @@ Singleton {
         streamText = ""; _pendingTokens = ""; slow = false;
         askStarted = Date.now();
         slowTimer.restart();
-        const history = messages.slice(0, -1).filter(m => m.kind !== "wa" && m.kind !== "act" && m.kind !== "agent" && m.kind !== "term" && !m.local);
+        const history = messages.slice(0, -1).filter(m => m.kind !== "wa" && m.kind !== "act" && m.kind !== "term" && !m.local);
         // A conversation with a picture in it stays on the model that can see
         // (Automatic: the vision model); a model that can't see never gets
         // pictures — it's told one was there instead (a 400 otherwise).

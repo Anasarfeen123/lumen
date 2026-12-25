@@ -28,7 +28,6 @@ import qs.modules.dropzone
 import qs.modules.inbox
 import qs.modules.welcome
 import qs.modules.lens
-import qs.modules.hands
 import qs.modules.pip
 import qs.modules.findmy
 import qs.modules.snap
@@ -228,15 +227,7 @@ ShellRoot {
             screen: modelData
         }
     }
-    // Halo's hands: the spot, the ride, "Click this?" (services/Hands.qml)
-    Variants {
-        model: Quickshell.screens
-        delegate: HandsOverlay {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    // Talking with Halo (Super+Alt+H, "Hey Halo")
+    // Talking with Halo (Super+Alt+H)
     Variants {
         model: Quickshell.screens
         delegate: VoiceSheet {

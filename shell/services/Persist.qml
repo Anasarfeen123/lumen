@@ -122,8 +122,6 @@ Singleton {
             // ── Screen time (services/ScreenTime.qml) ──
             property bool screenTime: true        // record which apps you use, on this machine only
             // ── Halo, in person (services/Halo.qml · Settings → Halo) ──
-            property bool haloPresence: false     // Halo's ring: beside the island's clock and in its panel (off: plain icons)
-            property bool haloFace: false         // the look: false = the abstract core, true = eyes on the ring
             property string haloName: "Halo"
             property string haloCall: ""          // what Halo calls you ("" = your first name)
             property string haloSayName: ""       // how your name is said out loud: a spelling the voice gets right ("" = as written)
@@ -145,16 +143,10 @@ Singleton {
             property var alarms: []               // services/Alarms.qml: [{ id, time "HH:mm", days [0–6], label, on }]
             property var haloMemory: []           // [{ text, at }] — what you asked Halo to remember (Settings → Halo lists it)
             property bool haloUseMemory: false    // experimental, opt-in
-            property var haloRoutines: []         // services/Routines.qml
-            property var haloWorkflows: ({})      // name → [{ tool, args, say }] (services/Agent.qml)
-            property bool haloAgent: false        // experimental, opt-in
             property bool haloConversation: false // experimental, opt-in: after an answer, listen for a follow-up
-            property bool haloWake: false         // listen for "hey halo" (off by default; Settings → Halo → Voice)
-            property bool haloWakeBattery: false  // … also on battery
             property bool haloBreaks: false       // experimental, opt-in: a nudge after about an hour at the screen
             property string haloBirthday: ""      // "MM-DD" — "my birthday is 12 March"
-            property string haloLastBirthday: ""         // Halo carries out multi-step requests with Lumen's tools (services/Agent.qml)
-            property bool haloHands: false        // experimental, opt-in: Halo may point, click, scroll, press keys and type (clicks/keys/typing ask first)        // [{ at: ms, text }] — "remind me at 9 to …"
+            property string haloLastBirthday: ""  // the year's wish, said once
         }
     }
 }

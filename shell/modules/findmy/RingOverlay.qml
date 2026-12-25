@@ -41,18 +41,18 @@ PanelWindow {
             spacing: Theme.space.s5
             LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "crisis_alert"; size: 96; fill: 1; color: Theme.onMedia }
             LText { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.onMedia
-                    font.pixelSize: 46; font.weight: Font.Bold; text: FindMy.fromPhone ? "This laptop is lost" : "Find my laptop" }
+                    font.pixelSize: Theme.size.display; font.weight: Font.Bold; text: FindMy.fromPhone ? "This laptop is lost" : "Find my laptop" }
             LText { visible: text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.onMedia
-                    font.pixelSize: 24; text: FindMy.ringMessage || (FindMy.lost.message ?? "") }
+                    font.pixelSize: Theme.size.panelTitle; text: FindMy.ringMessage || (FindMy.lost.message ?? "") }
             LText { visible: text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; color: Theme.onMedia
-                    font.pixelSize: 34; font.weight: Font.DemiBold; text: (FindMy.lost.phone ?? "") ? "Please call " + FindMy.lost.phone : "" }
+                    font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; text: (FindMy.lost.phone ?? "") ? "Please call " + FindMy.lost.phone : "" }
             Item { width: 1; height: Theme.space.s4 }
             HoverTarget {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: stopLabel.implicitWidth + 64; height: 56; radius: 28
+                width: stopLabel.implicitWidth + 64; height: 56; radius: height / 2
                 onClicked: FindMy.stop()
-                Rectangle { anchors.fill: parent; radius: 28; color: Theme.onMedia }
-                LText { id: stopLabel; anchors.centerIn: parent; color: Theme.scrim; font.pixelSize: 20; font.weight: Font.DemiBold
+                Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.onMedia }
+                LText { id: stopLabel; anchors.centerIn: parent; color: Theme.scrim; font.pixelSize: Theme.size.title; font.weight: Font.DemiBold
                         text: FindMy.fromPhone ? "I found it — stop the sound" : "Stop" }
             }
         }

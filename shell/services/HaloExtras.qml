@@ -10,7 +10,7 @@ pragma Singleton
 //   breaks     after ~55 minutes at the screen: a short break, if you like
 //   sharing    while your screen is shared, Halo keeps its cards to itself
 //   lecture    "record the lecture" … "stop recording" → audio (+ transcript with whisper.cpp)
-//   birthday   "my birthday is 12 March" — Halo dresses up that day
+//   birthday   "my birthday is 12 March" — a wish that day
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -396,19 +396,13 @@ Singleton {
         function onRawEvent(ev) { if (ev.name === "screencast") root.sharing = ev.data.startsWith("1"); }
     }
 
-    // ── wardrobe: headphones with music, a hat on your birthday, a scarf in winter ──
     SystemClock { id: clock; precision: SystemClock.Hours }
-    property string devWear: ""            // LUMEN_DEV: try one on
-    readonly property string accessory: devWear !== "" ? (devWear === "none" ? "" : devWear)
-        : Qt.formatDate(clock.date, "MM-dd") === (Persist.data.haloBirthday ?? "") ? "party"
-        : Media.playing ? "headphones"
-        : (clock.date.getMonth() === 11 || clock.date.getMonth() === 0) ? "scarf" : ""
     Timer {        // happy birthday, once, in the morning
         interval: 600000; repeat: true; triggeredOnStart: true
         running: Persist.automates && !!Persist.data.haloBirthday
         onTriggered: {
             const k = Qt.formatDate(new Date(), "yyyy-MM-dd");
-            if (root.accessory !== "party" || Persist.data.haloLastBirthday === k || new Date().getHours() < 8) return;
+            if (k.slice(5) !== Persist.data.haloBirthday || Persist.data.haloLastBirthday === k || new Date().getHours() < 8) return;
             Persist.data.haloLastBirthday = k;
             Halo.say({ key: "birthday", icon: "cake", title: "Happy birthday" + (Halo.you ? ", " + Halo.you : "") + "!", text: "Hope it's a great one. 🎂", level: "important", tone: "happy", duration: 15000 });
         }
@@ -459,7 +453,6 @@ Singleton {
         function web(url: string): void { root.readWeb(url); }
         function coach(): void { root.batteryCoach(); }
         function updates(): void { root.updateButler(); }
-        function wear(a: string): void { if (Quickshell.env("LUMEN_DEV") === "1") root.devWear = a; }
-        function state(): string { return JSON.stringify({ sharing: root.sharing, accessory: root.accessory, activeMin: root.activeMin, lecture: root.lecture }); }
+        function state(): string { return JSON.stringify({ sharing: root.sharing, activeMin: root.activeMin, lecture: root.lecture }); }
     }
 }

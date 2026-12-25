@@ -272,7 +272,7 @@ Item {
             LIcon { anchors.centerIn: parent; icon: "skip_previous"; fill: 1; color: Theme.text }
         }
         Rectangle {
-            width: 36; height: 36; radius: 18
+            width: 36; height: 36; radius: height / 2
             // Takes the album's colour when it has one, so the player feels of a piece with the glow
             readonly property color base: Media.hasTint ? Media.tint : Theme.accent
             color: playArea.containsMouse ? Qt.lighter(base, 1.12) : base
@@ -340,7 +340,7 @@ Item {
             Rectangle {
                 visible: seek.containsMouse && Media.canSeek
                 x: Math.max(0, Math.min(track.width - width, seek.mouseX - 6 - width / 2)); y: -24
-                width: tip.implicitWidth + 10; height: 18; radius: 9
+                width: tip.implicitWidth + 10; height: 18; radius: height / 2
                 color: Theme.surfaceElevated; border.width: 1; border.color: Theme.border
                 LText { id: tip; anchors.centerIn: parent; role: "caption"
                         text: Media.formatTime(Media.length * Math.max(0, Math.min(1, (seek.mouseX - 6) / track.width))) }

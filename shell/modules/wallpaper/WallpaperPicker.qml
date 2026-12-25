@@ -121,12 +121,12 @@ PanelWindow {
                     on: Wallpapers.matchAccent
                     onClicked: Wallpapers.setMatchAccent(!Wallpapers.matchAccent)
                     Rectangle {
-                        width: 30; height: 18; radius: 9
+                        width: 30; height: 18; radius: height / 2
                         anchors.verticalCenter: parent.verticalCenter
                         color: Wallpapers.matchAccent ? Theme.accent : Theme.surfaceHover
                         Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
                         Rectangle {
-                            width: 12; height: 12; radius: 6; y: 3
+                            width: 12; height: 12; radius: height / 2; y: 3
                             x: Wallpapers.matchAccent ? parent.width - width - 3 : 3
                             color: Wallpapers.matchAccent ? Theme.onAccent : Theme.textSecondary
                             Behavior on x { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
@@ -154,7 +154,7 @@ PanelWindow {
             visible: Wallpapers.categories.length > 2
             Rectangle {
                 readonly property Item target: chipRow.children[Math.max(0, Wallpapers.categories.indexOf(Wallpapers.category))] ?? null
-                x: target?.x ?? 0; width: target?.width ?? 0; height: 30; radius: 15
+                x: target?.x ?? 0; width: target?.width ?? 0; height: 30; radius: height / 2
                 color: Theme.accent
                 Behavior on x { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                 Behavior on width { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
@@ -170,7 +170,7 @@ PanelWindow {
                         width: chipLabel.implicitWidth + Theme.space.s4 * 2; height: 30
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: win.pickCategory(modelData)
-                        Rectangle { anchors.fill: parent; radius: 15; color: "transparent"; border.width: parent.on ? 0 : 1
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: parent.on ? 0 : 1
                                     border.color: parent.containsMouse ? Theme.borderStrong : Theme.border }
                         LText { id: chipLabel; anchors.centerIn: parent; role: "bodyStrong"; text: modelData
                                 color: parent.on ? Theme.onAccent : Theme.textSecondary
@@ -294,7 +294,7 @@ PanelWindow {
                 Rectangle {
                     id: badge
                     anchors { right: tile.right; top: tile.top; margins: 12 }
-                    width: 28; height: 28; radius: 14
+                    width: 28; height: 28; radius: height / 2
                     color: Theme.accent
                     scale: cell.isCurrent ? 1 : 0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
@@ -303,7 +303,7 @@ PanelWindow {
                 // the middle one, hovered: say what a click does
                 Rectangle {
                     anchors { horizontalCenter: tile.horizontalCenter; bottom: tile.bottom; bottomMargin: 14 }
-                    width: hint.implicitWidth + 24; height: 30; radius: 15
+                    width: hint.implicitWidth + 24; height: 30; radius: height / 2
                     color: Theme.withAlpha(Theme.bg, 0.78)
                     border.width: 1; border.color: Theme.border
                     opacity: cell.centered && hover.containsMouse && !cell.isCurrent ? 1 : 0
@@ -381,7 +381,7 @@ PanelWindow {
         height: 34
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        Rectangle { anchors.fill: parent; radius: 17; color: pl.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceElevated, 0.6)
+        Rectangle { anchors.fill: parent; radius: height / 2; color: pl.containsMouse ? Theme.surfaceHover : Theme.withAlpha(Theme.surfaceElevated, 0.6)
                     border.width: 1; border.color: Theme.border
                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
         Row { id: pillRow; anchors.centerIn: parent; spacing: Theme.space.s2 }

@@ -16,8 +16,6 @@ import ".."
 
 Page {
     id: page
-    title: "Lumen Link"
-    subtitle: "Your phone and this computer as one: send files and links, share the clipboard, see its battery and notifications, find it when it's lost. Everything stays between your two devices."
     Component.onCompleted: { Link.watching = true; Link.search(); Link.refresh(); Link.diagnose(); }
     Component.onDestruction: Link.watching = false
 
@@ -50,16 +48,13 @@ Page {
             visible: Link.phone?.paired ?? false
             icon: "content_paste_go"
             title: "Share clipboard with " + (Link.phone?.name ?? "your phone")
-            description: Link.clipSync === "on" ? "Copy on one, paste on the other. When something arrives from the phone the island shows it (passwords stay hidden)."
-                                                : "Off — nothing you copy leaves this computer"
+            description: Link.clipSync === "on" ? "Copy on one, paste on the other. Passwords stay hidden." : "Off: nothing you copy leaves this computer"
             LSwitch { checked: Link.clipSync === "on"; onToggled: Link.setClipSync(!checked) }
         }
         SetRow {
             icon: "notifications"
             title: "Phone notifications"
-            description: (Persist.data.phoneNotifications ?? "calls") === "calls" ? "Only calls (and pairing requests). This computer already shows its own WhatsApp and apps, so the phone's copies would arrive twice."
-                       : Persist.data.phoneNotifications === "all" ? "Everything your phone shares — except WhatsApp messages while WhatsApp is set up here"
-                       : "None — the phone stays quiet on this computer (pairing requests still show)"
+            description: (Persist.data.phoneNotifications ?? "calls") === "calls" ? "Calls and pairing requests only" : Persist.data.phoneNotifications === "all" ? "Everything your phone shares, except WhatsApp if it's set up here" : "None, except pairing requests"
             Segmented {
                 width: 300
                 options: [{ id: "calls", label: "Calls only" }, { id: "all", label: "Everything" }, { id: "none", label: "None" }]
@@ -78,17 +73,14 @@ Page {
             title: Link.diagnosing ? "Checking…"
                  : page.trouble ? (page.doc.isolated ? "This network probably keeps devices apart" : "Looking for your phone…")
                  : "Your phone can be found"
-            description: page.trouble
-                ? (page.doc.isolated ? "Hostel, campus and café Wi-Fi often block devices from seeing each other. Any fix below works around it."
-                                     : "Open KDE Connect on your phone. It should appear above within a few seconds.")
-                : "Linked devices reconnect by themselves"
+            description: page.trouble ? (page.doc.isolated ? "This Wi-Fi may keep devices apart. Any fix below works around it." : "Open KDE Connect on your phone") : ""
             Button { icon: "refresh"; text: "Check again"; onActivated: { Link.search(); Link.diagnose(); } }
         }
         SetRow {
             visible: !!page.doc.ssid || !!page.doc.address
             icon: "lan"
             title: "This computer: " + (page.doc.address ?? "").replace(/\/\d+$/, "")
-            description: (page.doc.ssid ? "on " + page.doc.ssid : "on " + (page.doc.iface ?? "the network")) + " · your phone must be on the same network, or use a fix below"
+            description: (page.doc.ssid ? "on " + page.doc.ssid : "on " + (page.doc.iface ?? "the network")) + ". Your phone must be on the same one."
         }
         SetRow {
             visible: page.doc.running === false
@@ -104,7 +96,7 @@ Page {
         SetRow {
             visible: page.doc.warp === true && page.trouble
             icon: "cloud"; title: "Cloudflare WARP is on"
-            description: "A VPN can hide your phone. If it still doesn't appear, turn WARP off while you pair (Controls → WARP)."
+            description: "It can hide your phone. Turn WARP off while you pair."
         }
     }
 
@@ -139,8 +131,7 @@ Page {
         SetRow {
             icon: "qr_code_2"
             title: "Point your phone's camera"
-            description: "1 · Get KDE Connect (free on Android and iPhone). 2 · If your phone doesn't see this computer, open KDE Connect → ⋮ → Add devices by IP and use the address on the right "
-                         + "(scan it, copy, paste). Then press Pair on whichever side shows the other."
+            description: "In KDE Connect on the phone: ⋮ → Add devices by IP, and use this address. Then press Pair."
             minHeight: 220
             Row {
                 spacing: Theme.space.s4
@@ -159,7 +150,7 @@ Page {
         SetRow {
             icon: "pin"
             title: "Connect by address"
-            description: "Works on many networks that hide devices. On your phone: Settings → About → Status (or Wi-Fi details) shows its IP address, e.g. 172.20.165.40."
+            description: "Your phone's IP address is in Settings → About → Status, e.g. 172.20.165.40"
             LField {
                 width: 190
                 icon: "smartphone"
@@ -182,8 +173,7 @@ Page {
         SetRow {
             icon: "usb"
             title: Link.tether ? "USB tethering is on (" + Link.tether + ")" : "USB cable"
-            description: Link.tether ? "Your phone and this computer have their own private network over the cable — KDE Connect works across it."
-                                     : "Always works: plug your phone in, then on the phone turn on Settings → Network → Hotspot & tethering → USB tethering."
+            description: Link.tether ? "A private network over the cable; KDE Connect works across it" : "Always works: plug your phone in and turn on USB tethering"
         }
 
         // 3 · Bluetooth
@@ -191,13 +181,7 @@ Page {
         SetRow {
             icon: "settings_ethernet"
             title: "Bluetooth network" + (Link.pan?.active ? " · connected" : "")
-            description: !Link.pan?.profile
-                ? "Best on hostel/campus Wi-Fi: pair the phone over Bluetooth, turn on Bluetooth tethering on the phone, and connect to its network once (Bluetooth settings). Lumen takes it from there."
-                : !Link.pan.safe
-                ? "“" + Link.pan.name + "” could become your internet connection. Keep the internet on Wi-Fi first."
-                : Link.pan.active
-                ? "“" + Link.pan.name + "” is up. KDE Connect talks over it; the internet stays on Wi-Fi."
-                : "“" + Link.pan.name + "” · " + (Link.panAuto ? "Lumen connects it whenever the phone is near and not linked. Needs Bluetooth tethering on the phone." : "Automatic linking is off.")
+            description: !Link.pan?.profile ? "Pair the phone over Bluetooth, turn on Bluetooth tethering, and connect to its network once" : !Link.pan.safe ? "“" + Link.pan.name + "” could become your internet connection. Keep the internet on Wi-Fi first." : Link.pan.active ? "“" + Link.pan.name + "” is up; the internet stays on Wi-Fi" : "“" + Link.pan.name + "” · " + (Link.panAuto ? "connects when the phone is near" : "automatic linking is off")
             Row {
                 spacing: Theme.space.s2
                 Button { visible: !!Link.pan?.profile && !Link.pan.safe; primary: true; text: "Keep internet on Wi-Fi"; onActivated: Link.makePanSafe() }
@@ -209,15 +193,13 @@ Page {
             visible: !!Link.pan?.profile && Link.pan.safe && Link.panAuto
             icon: "headphones"
             title: "Also while Bluetooth headphones are on"
-            description: (Persist.data.linkBluetoothWithAudio ?? false)
-                ? "On — the phone links over Bluetooth even while you listen. If your headphones cut out, turn this off."
-                : "Off — while Bluetooth headphones are connected, Lumen waits (one radio can't do both well; the audio drops)." + (Link.panYield ? " Waiting now." : "")
+            description: (Persist.data.linkBluetoothWithAudio ?? false) ? "If your headphones cut out, turn this off" : "Off: Lumen waits while Bluetooth headphones are connected" + (Link.panYield ? " (waiting now)" : "")
             LSwitch { checked: Persist.data.linkBluetoothWithAudio ?? false; onToggled: Persist.data.linkBluetoothWithAudio = !checked }
         }
         SetRow {
             icon: "bluetooth"
             title: "Over Bluetooth (beta)"
-            description: (Link.backends.bluetooth ? "On — " : "") + "No Wi-Fi needed. Slower, fine for clipboard, notifications, battery and small files. Needs Bluetooth on both, and the phone app's Bluetooth option."
+            description: (Link.backends.bluetooth ? "On. " : "") + "No Wi-Fi needed, but slower. Turn on Bluetooth in the phone app too."
             LSwitch { checked: !!Link.backends.bluetooth; onToggled: Link.setBackend("bluetooth", !checked) }
         }
 
@@ -225,26 +207,12 @@ Page {
         SetRow {
             icon: "wifi_tethering"
             title: "Join your phone's hotspot"
-            description: "Turn on the hotspot on your phone, then join it here — both are then on the same network. (Uses your phone's mobile data for the internet.)"
+            description: "Turn it on, then join it here. Uses your phone's mobile data."
             Button { text: "Choose network"; onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "sidebar", "detail", "wifi"]) }
         }
     }
 
     // ── What you get ──
-    Group {
-        title: "What Lumen Link does"
-        SetRow { icon: "send_to_mobile"; title: "Files and links"; description: "Send files (or drop them on the Drop Zone), links, text and screenshots. Files from your phone land in Downloads and the island offers Open / Show." }
-        SetRow { icon: "content_paste_go"; title: "Clipboard"; description: "Copy on one, paste on the other (turn on Clipboard sync in the phone app)" }
-        SetRow { icon: "notifications"; title: "Phone notifications"; description: "Arrive in the island and the notification centre like any other" }
-        SetRow { icon: "battery_full"; title: "Battery"; description: "In the control centre, announced when your phone links, and a note when it runs low" }
-        SetRow { icon: "phone_in_talk"; title: "Find my phone"; description: "Rings it at full volume, even on silent — from here, the control centre, or the overview (\"find my phone\")" }
-        SetRow {
-            icon: "videocam"
-            title: "Phone as webcam or microphone"
-            description: Link.hasScrcpy ? "scrcpy is installed: scrcpy --video-source=camera (webcam) · scrcpy --audio-source=mic --no-video (microphone), with the phone on USB and USB debugging on."
-                : "Needs scrcpy, which isn't in Fedora's own repositories (it's in RPM Fusion). KDE Connect can't do this by itself."
-        }
-    }
 
     Group {
         visible: !Link.available

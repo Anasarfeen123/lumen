@@ -145,8 +145,7 @@ GlassSurface {
                 bottomPadding: Theme.space.s1
                 role: "caption"
                 color: Theme.textMuted
-                font.letterSpacing: 0.8
-                text: cell.group.toUpperCase()
+                text: cell.group
             }
             ResultRow {
                 modelData: cell.modelData

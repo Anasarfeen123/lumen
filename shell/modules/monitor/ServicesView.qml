@@ -55,7 +55,7 @@ Item {
             readonly property bool failed: modelData.active === "failed"
             width: ListView.view.width; height: 50; radius: Theme.radius.sm
             Rectangle { anchors.fill: parent; radius: parent.radius; z: -1; color: u.containsMouse ? Theme.withAlpha(Theme.text, 0.04) : "transparent" }
-            Rectangle { x: Theme.space.s3; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4
+            Rectangle { x: Theme.space.s3; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: height / 2
                         color: u.failed ? Theme.error : u.running ? Theme.success : Theme.withAlpha(Theme.text, 0.25) }
             Column {
                 anchors { left: parent.left; leftMargin: Theme.space.s3 + 20; right: ctl.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }

@@ -58,7 +58,7 @@ Item {
             Rectangle {
                 visible: root.dev && Context.git !== null
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                height: 22; radius: 11
+                height: 22; radius: height / 2
                 width: gitRow.implicitWidth + 16
                 color: Theme.withAlpha(Theme.text, 0.06); border.width: 1; border.color: Theme.border
                 Row {
@@ -77,7 +77,7 @@ Item {
             Rectangle {
                 visible: !root.dev
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                height: 22; radius: 11; width: pw.implicitWidth + 16
+                height: 22; radius: height / 2; width: pw.implicitWidth + 16
                 color: Theme.withAlpha(Theme.accent, 0.14)
                 LText { id: pw; anchors.centerIn: parent; role: "caption"; color: Theme.accent
                         text: PowerProfiles.profile === PowerProfile.Performance ? "Performance" : PowerProfiles.profile === PowerProfile.PowerSaver ? "Saver" : "Balanced" }

@@ -25,7 +25,7 @@ Item {
         anchors.centerIn: parent
         spacing: Theme.space.s2
         Rectangle {
-            width: 8; height: 8; radius: 4
+            width: 8; height: 8; radius: height / 2
             color: Island.recordingPaused ? Theme.textMuted : Theme.error
             anchors.verticalCenter: parent.verticalCenter
             SequentialAnimation on opacity {

@@ -9,7 +9,6 @@ import ".."
 
 Page {
     id: page
-    title: "About"
 
     property var info: ({})
     Process {
@@ -42,7 +41,7 @@ Page {
             text: "Lumen"
             color: Theme.text
             font.family: Theme.fontUi
-            font.pixelSize: 44
+            font.pixelSize: Theme.size.panelTitle
             font.variableAxes: ({ "wght": 650, "ROND": 100 })
         }
         LText { color: Theme.textSecondary; text: "Extremely capable underneath. Extremely simple on the surface." }

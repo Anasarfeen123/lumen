@@ -46,7 +46,7 @@ Nothing goes online until you set it up:
 ## Your AI key
 
 - Stored in `~/.local/state/lumen/ai/anthropic.key`, mode 600, outside the git repository.
-- Written only when you paste it into Settings → AI. It's never shown again.
+- Written only when you paste it into Settings → Halo → Models. It's never shown again.
 - Handed to `curl` on standard input, never as a command-line argument (which other processes could read).
 - Conversations live in memory only.
 

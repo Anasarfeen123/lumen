@@ -9,8 +9,6 @@ import ".."
 
 Page {
     id: page
-    title: "Mouse & touchpad"
-    subtitle: "How the pointer moves, how scrolling feels, and how keys repeat. Changes apply immediately."
 
     readonly property var prefs: Theme.tokens.prefs ?? ({})
     function set(k, v) { SettingsState.lumen(["set", k, v]); }
@@ -27,8 +25,7 @@ Page {
         SetRow {
             icon: "trending_up"
             title: "Acceleration"
-            description: (page.prefs.accel ?? "adaptive") === "flat" ? "Flat: the pointer moves exactly as far as your hand (good for games)"
-                                                                     : "Adaptive: quick flicks travel further, slow moves stay precise"
+            description: (page.prefs.accel ?? "adaptive") === "flat" ? "The pointer moves exactly as far as your hand" : "Quick flicks travel further"
             Segmented {
                 width: 220
                 options: [{ id: "adaptive", label: "Adaptive" }, { id: "flat", label: "Flat" }]
@@ -73,8 +70,14 @@ Page {
         SetRow {
             icon: "gesture"
             title: "Gestures"
-            description: "3 fingers move a window (pinch: fullscreen / float) · 4 fingers switch workspaces, open the overview (pinch: minimise / show) · hold Alt to resize, Super to zoom or open the scratchpad"
+            description: "3 fingers move a window, 4 switch workspaces. All of them are under Keyboard."
             Button { text: "All gestures"; onActivated: SettingsState.shellCall("cheatsheet", "open") }
+        }
+        SetRow {
+            icon: "swipe"
+            title: "Resting gestures"
+            description: TouchGestures.error || "Rest three fingers: circle to search. Rest four: talk to Halo."
+            LSwitch { checked: Persist.data.touchGestures ?? false; onToggled: Persist.data.touchGestures = !checked }
         }
     }
 
@@ -95,7 +98,7 @@ Page {
         SetRow {
             icon: "language"
             title: "Keyboard layouts"
-            description: "Comma-separated, e.g. us or us,in or us,de(nodeadkeys) · with two or more, Alt+Shift switches"
+            description: "For example us,in. Alt+Shift switches."
             LField {
                 width: 200
                 icon: "keyboard"

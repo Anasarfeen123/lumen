@@ -10,15 +10,13 @@ import ".."
 
 Page {
     id: page
-    title: "Power"
 
     Group {
         title: "Power mode"
         SetRow {
             icon: Power.icon
             title: "Mode"
-            description: Power.saver ? "Longer battery · also turns off blur"
-                : Power.profile === PowerProfile.Performance ? "Full speed · more heat and fan" : "Balanced suits most days"
+            description: Power.saver ? "Also turns off blur" : Power.profile === PowerProfile.Performance ? "More heat and fan" : ""
             Segmented {
                 width: 330
                 options: [{ id: "saver", label: "Saver" }, { id: "balanced", label: "Balanced" }, { id: "performance", label: "Performance" }]
@@ -42,14 +40,14 @@ Page {
         SetRow {
             icon: "battery_change"
             title: "On battery"
-            description: "When you unplug, Lumen goes easy on the battery; it all comes back when you plug in. (At 20 % it also lightens blur.)"
+            description: "Goes easy on the battery until you plug in again"
             LSwitch { checked: Persist.data.batteryAware ?? true; onToggled: Persist.data.batteryAware = !checked }
         }
         SetRow {
             visible: Persist.data.batteryAware ?? true
             icon: "brightness_low"
             title: "Dim the screen"
-            description: (Persist.data.batteryDim ?? 15) > 0 ? "By " + (Persist.data.batteryDim ?? 15) + " % — your brightness comes back on the charger, unless you change it meanwhile" : "Off"
+            description: (Persist.data.batteryDim ?? 15) > 0 ? "By " + (Persist.data.batteryDim ?? 15) + " %" : "Off"
             Segmented {
                 width: 260
                 options: [{ id: "0", label: "Off" }, { id: "10", label: "10 %" }, { id: "15", label: "15 %" }, { id: "25", label: "25 %" }]
@@ -68,7 +66,7 @@ Page {
             visible: Persist.data.batteryAware ?? true
             icon: "schedule"
             title: "Background jobs wait"
-            description: "Past papers, the notes index and VTOP syncs run when you're plugged in again; AI limits check less often"
+            description: "Past papers, the notes index and VTOP syncs wait for the charger"
             LSwitch { checked: Persist.data.batteryDefer ?? true; onToggled: Persist.data.batteryDefer = !checked }
         }
         SetRow {
@@ -81,8 +79,7 @@ Page {
         SetRow {
             icon: "insights"
             title: "Usual battery life"
-            description: Battery.usualText ? "A full charge usually lasts about " + Battery.usualText + ", from your last 7 days. Lumen warns when you should plug in (45 and 15 minutes left)."
-                                           : "Lumen learns how long your battery lasts as you use it on battery, and warns when you should plug in."
+            description: Battery.usualText ? "A full charge usually lasts about " + Battery.usualText : "Lumen learns this as you use the battery"
         }
         SetRow {
             icon: "health_and_safety"
@@ -113,8 +110,7 @@ Page {
         SetRow {
             icon: "eco"
             title: "Charge limit"
-            description: chargeLimit >= 100 ? "Charges to 100%."
-                : "Stops at " + chargeLimit + "% — gentler on a battery that lives on the charger" + (Battery.pluggedIn && !Battery.charging && Battery.percentage * 100 >= chargeLimit - 1 ? " (paused now)" : "") + "."
+            description: (chargeLimit >= 100 ? "Charges to 100%" : "Stops at " + chargeLimit + "%") + (chargeLimit < 100 && Battery.pluggedIn && !Battery.charging && Battery.percentage * 100 >= chargeLimit - 1 ? " (paused now)" : "")
             Segmented {
                 width: 300
                 enabled: !applying
@@ -164,16 +160,12 @@ Page {
         SetRow {
             icon: Power.dgpu === "suspended" ? "bedtime" : Power.dgpu === "error" ? "battery_alert" : "bolt"
             title: Power.dgpu === "suspended" ? "Asleep — saving battery" : Power.dgpu === "error" ? "Stuck awake — restart to recover" : "Awake"
-            description: page.dgpuInSession
-                ? "This session drives the HDMI port with it, which wakes it every few seconds even when nothing is plugged in"
-                : "Not used by the desktop this session (HDMI port off); apps you start with lumen-dgpu still use it"
+            description: page.dgpuInSession ? "It drives the HDMI port, which wakes it every few seconds" : "Not used by the desktop this session"
         }
         SetRow {
             icon: "settings_input_hdmi"
             title: "HDMI port"
-            description: (page.hdmiOff ? "Off from the next login — the NVIDIA GPU can sleep. "
-                                       : "On — needed for an external monitor or projector. ")
-                         + (page.hdmiOff === !page.dgpuInSession ? "" : "Log out and back in to apply.")
+            description: (page.hdmiOff ? "Off from the next login, so the NVIDIA GPU can sleep. " : "Needed for an external monitor or projector. ") + (page.hdmiOff === !page.dgpuInSession ? "" : "Log out and back in to apply.")
             Row {
                 spacing: Theme.space.s2
                 Button { visible: page.hdmiOff === page.dgpuInSession; text: "Log out…"; onActivated: SettingsState.shellCall("session", "menu") }
@@ -191,8 +183,7 @@ Page {
         SetRow {
             icon: "lock"
             title: "Lock after"
-            description: idle.lock === "never" ? "Never on its own — still locks before sleep and with Super+L"
-                : "Dims a minute before · screen off 30 s after"
+            description: idle.lock === "never" ? "Still locks before sleep" : "Dims a minute before; screen off 30 s after"
             Segmented {
                 width: 330
                 options: [{ id: "2", label: "2 min" }, { id: "5", label: "5 min" }, { id: "10", label: "10 min" },
@@ -204,9 +195,7 @@ Page {
         SetRow {
             icon: "bedtime"
             title: "Sleep after"
-            description: idle.sleep === "never" ? "Never sleeps on its own"
-                : idle.sleep === "battery" ? "15 minutes, only when unplugged"
-                : mins(idle.sleep) + " · fullscreen video and games keep it awake"
+            description: idle.sleep === "never" ? "" : idle.sleep === "battery" ? "15 minutes, only when unplugged" : mins(idle.sleep) + ", except during fullscreen video and games"
             Segmented {
                 width: 330
                 options: [{ id: "15", label: "15 min" }, { id: "30", label: "30 min" }, { id: "60", label: "1 h" },

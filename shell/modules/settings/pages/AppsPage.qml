@@ -11,8 +11,6 @@ import ".."
 
 Page {
     id: page
-    title: "Default apps"
-    subtitle: "What Lumen opens for the web, files, code, a terminal and the system monitor (Super+W, Super+E, Super+C, Super+Enter, Ctrl+Shift+Esc)."
 
     readonly property var prefs: Theme.tokens.prefs ?? ({})
     readonly property var kinds: [
@@ -61,8 +59,7 @@ Page {
         SetRow {
             icon: "mail"
             title: "Email app"
-            description: "Where \"open inbox\" and Halo's drafts (\"email Arya about…\") go. "
-                       + (Accounts.aerionInstalled ? "Aerion is installed." : "Aerion isn't installed — flatpak install flathub io.github.hkdb.Aerion")
+            description: "For Halo's drafts and “open inbox”" + (Accounts.aerionInstalled ? "" : ". Aerion isn't installed: flatpak install flathub io.github.hkdb.Aerion")
             Segmented {
                 width: 300
                 options: [{ id: "auto", label: "Automatic" }].concat(Accounts.aerionInstalled ? [{ id: "aerion", label: "Aerion" }] : []).concat([{ id: "web", label: "Gmail (web)" }])
@@ -74,8 +71,7 @@ Page {
             visible: Accounts.aerionInstalled
             icon: "alternate_email"
             title: "Email links"
-            description: page.mailto === "io.github.hkdb.Aerion.desktop" ? "Aerion opens mailto: links everywhere"
-                       : "mailto: links open in " + (page.mailto ? page.mailto.replace(/\.desktop$/, "") : "nothing yet") + " — a choice your whole desktop shares, KDE too"
+            description: page.mailto === "io.github.hkdb.Aerion.desktop" ? "Aerion, everywhere (KDE too)" : (page.mailto ? page.mailto.replace(/\.desktop$/, "") : "Nothing yet") + " (shared with KDE)"
             Button { visible: page.mailto !== "io.github.hkdb.Aerion.desktop"; text: "Use Aerion"
                      onActivated: { setMailto.running = true; } }
         }
@@ -89,7 +85,7 @@ Page {
         SetRow {
             icon: "link"
             title: "Which app opens a file type"
-            description: "Opening a PDF, a picture or a link from anywhere follows your desktop's own choices (xdg-mime), shared with KDE"
+            description: "PDFs, pictures and links follow your system's defaults, shared with KDE"
             Button { text: "Open in KDE settings"; onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-launch", "systemsettings kcm_filetypes", "kcmshell6 kcm_filetypes"]) }
         }
     }

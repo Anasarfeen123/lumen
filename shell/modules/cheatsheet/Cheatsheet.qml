@@ -47,10 +47,10 @@ PanelWindow {
 
     // ── families and icons for the rail ──
     readonly property var families: [
-        { title: "Everyday", sections: ["Apps", "Halo", "Windows", "Arrange", "Switch", "Workspaces"] },
+        { title: "Everyday", sections: ["Apps", "Halo", "Windows", "Arrange", "Workspaces"] },
         { title: "Create", sections: ["Capture", "Tools"] },
         { title: "Hardware", sections: ["Media", "Laptop keys", "Control centre", "Scroll & mouse", "Gestures"] },
-        { title: "System", sections: ["Look", "Lumen", "Session"] }
+        { title: "System", sections: ["Lumen", "Session"] }
     ]
     readonly property var icons: ({
         "Apps": "apps", "Halo": "auto_awesome", "Windows": "select_window", "Arrange": "dashboard_customize",
@@ -132,7 +132,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.space.s3
                 Rectangle {
-                    width: 34; height: 34; radius: 10
+                    width: 34; height: 34; radius: Theme.radius.sm
                     color: Theme.withAlpha(Theme.accent, 0.16)
                     LIcon { anchors.centerIn: parent; icon: "keyboard"; size: 20; color: Theme.accent }
                 }
@@ -145,7 +145,7 @@ PanelWindow {
 
             Rectangle {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                width: 300; height: 36; radius: 18
+                width: 300; height: 36; radius: height / 2
                 color: Theme.surfaceElevated
                 border.width: 1
                 border.color: input.activeFocus ? Theme.accent : Theme.border
@@ -192,7 +192,7 @@ PanelWindow {
                         LText {
                             leftPadding: Theme.space.s3; topPadding: Theme.space.s3; bottomPadding: 2
                             role: "caption"; font.weight: Font.DemiBold; color: Theme.textMuted
-                            text: modelData.title.toUpperCase(); font.letterSpacing: 0.8
+                            text: modelData.title
                         }
                         Repeater {
                             model: modelData.sections
@@ -249,6 +249,7 @@ PanelWindow {
             }
 
             Column {
+                parent: body            // the viewport: the content has no height when nothing matches
                 anchors.centerIn: parent
                 visible: win.filtered.length === 0
                 spacing: Theme.space.s2
@@ -291,7 +292,7 @@ PanelWindow {
             spacing: Theme.space.s2
             leftPadding: Theme.space.s1
             LIcon { icon: win.iconFor(card.section.title); size: 15; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "caption"; color: Theme.accent; text: card.section.title.toUpperCase(); font.letterSpacing: 1; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            LText { role: "caption"; color: Theme.textMuted; text: card.section.title; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
             LText { role: "caption"; color: Theme.textMuted; text: "· " + card.section.binds.length; anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle {
@@ -342,7 +343,7 @@ PanelWindow {
         readonly property bool isMod: /^(Super|Ctrl|Alt|Shift)$/.test(capText.text)
         width: Math.max(24, capText.implicitWidth + 12)
         height: 23
-        radius: 6
+        radius: Theme.radius.xs
         color: isMod ? Theme.withAlpha(Theme.accent, 0.12) : Theme.surfaceElevated
         border.width: 1
         border.color: isMod ? Theme.withAlpha(Theme.accent, 0.35) : Theme.borderStrong
@@ -357,7 +358,7 @@ PanelWindow {
             anchors.verticalCenterOffset: -1
             color: parent.isMod ? Theme.accent : Theme.text
             font.family: Theme.fontUi
-            font.pixelSize: 11
+            font.pixelSize: Theme.size.caption
             font.variableAxes: ({ "wght": 650, "ROND": 60 })
         }
     }

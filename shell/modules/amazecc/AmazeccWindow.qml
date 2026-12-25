@@ -82,7 +82,7 @@ FloatingWindow {
                     leftPadding: Theme.space.s2
                     bottomPadding: Theme.space.s5
                     Rectangle {
-                        width: 32; height: 32; radius: 10
+                        width: 32; height: 32; radius: Theme.radius.sm
                         color: Theme.withAlpha(Theme.accent, 0.18)
                         LIcon { anchors.centerIn: parent; icon: "school"; size: 19; fill: 1; color: Theme.accent }
                     }
@@ -99,7 +99,7 @@ FloatingWindow {
                     width: parent.width
                     // a group's name above its first page
                     LText { visible: !!modelData.group; leftPadding: Theme.space.s3; topPadding: Theme.space.s3; bottomPadding: Theme.space.s1
-                            role: "caption"; color: Theme.textMuted; font.letterSpacing: 1; text: (modelData.group ?? "").toUpperCase() }
+                            role: "caption"; color: Theme.textMuted; text: (modelData.group ?? "").toUpperCase() }
                     HoverTarget {
                         readonly property var modelData: parent.modelData
                         readonly property bool on: win.pageId === modelData.id
@@ -141,10 +141,10 @@ FloatingWindow {
                     }
                 }
                 HoverTarget {
-                    width: parent.width; height: 34; radius: 17
+                    width: parent.width; height: 34; radius: height / 2
                     enabled: Amazecc.hasLogin && !win.syncAsked
                     onClicked: win.syncNow()
-                    Rectangle { anchors.fill: parent; radius: 17; z: -1; color: Theme.withAlpha(Theme.accent, 0.14); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
+                    Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.accent, 0.14); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
                     Row {
                         anchors.centerIn: parent; spacing: 6
                         LIcon { icon: "sync"; size: 16; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter
@@ -176,9 +176,9 @@ FloatingWindow {
                                                : "Sign in once in Settings → AmazeCC. Your password stays in this computer's keyring." }
                 HoverTarget {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: goRow.implicitWidth + 28; height: 38; radius: 19
+                    width: goRow.implicitWidth + 28; height: 38; radius: height / 2
                     onClicked: Amazecc.hasLogin ? win.syncNow() : SettingsState.launch("amazecc")
-                    Rectangle { anchors.fill: parent; radius: 19; z: -1; color: Theme.accent }
+                    Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.accent }
                     Row { id: goRow; anchors.centerIn: parent; spacing: 6
                           LIcon { icon: Amazecc.hasLogin ? "sync" : "settings"; size: 17; color: Theme.onAccent; anchors.verticalCenter: parent.verticalCenter }
                           LText { role: "bodyStrong"; color: Theme.onAccent; text: Amazecc.hasLogin ? "Sync now" : "Open Settings → AmazeCC"; anchors.verticalCenter: parent.verticalCenter } }

@@ -23,7 +23,7 @@ Flickable {
             id: titleCol
             width: parent.width - right.width - Theme.space.s3
             spacing: 2
-            LText { role: "title"; font.pixelSize: 28; text: root.title }
+            LText { role: "panelTitle"; text: root.title }
             LText { visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; color: Theme.textSecondary; text: root.subtitle }
         }
         Row { id: right; anchors { right: parent.right; verticalCenter: titleCol.verticalCenter } spacing: Theme.space.s2 }

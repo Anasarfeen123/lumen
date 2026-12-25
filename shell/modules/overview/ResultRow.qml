@@ -55,7 +55,7 @@ Item {
         Rectangle {
             anchors.centerIn: parent
             visible: (root.modelData.swatch ?? "") !== ""
-            width: 22; height: 22; radius: 11
+            width: 22; height: 22; radius: height / 2
             color: root.modelData.swatch ?? "transparent"
             border.width: 1; border.color: Theme.border
         }

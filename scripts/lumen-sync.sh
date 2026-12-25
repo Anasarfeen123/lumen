@@ -1,7 +1,7 @@
 #!/bin/sh
 # lumen-sync.sh — your whole setup as one file, to carry to another computer
 # (or keep): theme and accent, every setting, launcher pins and shortcuts,
-# planner, Halo's memory and routines, notes, clipboard pins, the wallpaper,
+# planner, Halo's memory, notes, clipboard pins, the wallpaper,
 # your local.lua / session.env.
 #   lumen-sync.sh export [file]    default ~/lumen-setup-<date>.tar.gz
 #   lumen-sync.sh import <file>    first saves what it replaces to

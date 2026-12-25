@@ -13,7 +13,6 @@ Singleton {
 
     property bool wanted: false
     property bool desktopWanted: false
-    property bool barWanted: false       // the bar's media chip equalizer (modules/bar/RibbonChips.qml)   // the wallpaper's bars (modules/background/DesktopVisualizer.qml), its own flag
     property var levels: []          // 0–1, mirrored stereo (symmetric)
     readonly property bool available: cavaCheck.found
 
@@ -45,7 +44,7 @@ Singleton {
     }
 
     SupervisedProcess {
-        wanted: (root.wanted || root.desktopWanted || root.barWanted) && root.available && root.confReady && !LowPower.restVisualizer   // rests on a low battery
+        wanted: (root.wanted || root.desktopWanted) && root.available && root.confReady && !LowPower.restVisualizer   // rests on a low battery
         command: ["cava", "-p", root.configPath]
         stdout: SplitParser {
             onRead: line => {

@@ -186,9 +186,10 @@ PanelWindow {
         id: appMenu
         barWindow: bar
         monitor: bar.monitor
+        named: strip.windows.length > 1      // the strip already has its icon
         // appears as the bar's edge reaches it, leaves as the edge passes back
         shown: bar.merged && merged.visible && merged.x <= x + width / 2
-        x: folders.x + folders.width + Theme.space.s1
+        x: (Persist.data.folderPortals ?? false) ? folders.x + folders.width + Theme.space.s1 : folders.x
         y: Theme.edgeGap
     }
 

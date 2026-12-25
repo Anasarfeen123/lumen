@@ -147,8 +147,8 @@ Item {
             Rectangle { x: strip.nowX; width: strip.width - strip.nowX; y: 8; height: 2; radius: 1; color: Theme.withAlpha(Theme.accent, 0.18) }
             // Now
             Rectangle { x: strip.nowX - 3; y: 6; width: 6; height: 6; radius: 3; color: Theme.textSecondary }
-            LText { x: strip.nowX - width / 2; y: 14; role: "caption"; font.pixelSize: 9; color: Theme.textMuted; text: "now" }
-            LText { x: 0; y: 14; role: "caption"; font.pixelSize: 9; color: Theme.textMuted; text: "1 h ago" }
+            LText { x: strip.nowX - width / 2; y: 14; role: "caption"; color: Theme.textMuted; text: "now" }
+            LText { x: 0; y: 14; role: "caption"; color: Theme.textMuted; text: "1 h ago" }
 
             Repeater {
                 model: root.items

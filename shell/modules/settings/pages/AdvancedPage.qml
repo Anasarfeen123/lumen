@@ -11,8 +11,6 @@ import ".."
 
 Page {
     id: page
-    title: "Advanced"
-    subtitle: "Lumen's files, a health check, logs, and resets. Nothing here changes anything until you press a button."
 
     readonly property string doctor: Theme.lumenRoot + "/scripts/doctor.sh"
     readonly property string home: Quickshell.env("HOME")
@@ -116,7 +114,7 @@ Page {
             title: page.checking ? "Checking…"
                  : page.checks.some(c => c.state === "error") ? "Something needs fixing"
                  : page.checks.some(c => c.state === "warn") ? "Working, with suggestions" : "Everything looks right"
-            description: "Hyprland config, theme contrast, the install link, and the programs Lumen uses. Read-only."
+            description: "Config, theme contrast, and the programs Lumen uses. Read-only."
             Button { icon: "refresh"; text: "Verify config"; onActivated: page.verify() }
         }
         Repeater {
@@ -127,7 +125,7 @@ Page {
                 title: modelData.title
                 description: modelData.detail
                 Rectangle {
-                    height: 24; radius: 12
+                    height: 24; radius: height / 2
                     width: stLbl.implicitWidth + 20
                     color: modelData.state === "ok" ? Theme.withAlpha(Theme.success, 0.16)
                          : modelData.state === "warn" ? Theme.withAlpha(Theme.warning, 0.18) : Theme.withAlpha(Theme.error, 0.18)
@@ -144,7 +142,7 @@ Page {
         title: "Logs"
         SetRow {
             icon: "article"; title: "Startup"
-            description: "What Lumen started at login, and any errors — " + page.tilde(page.runDir) + "/lumen-startup.log"
+            description: page.tilde(page.runDir) + "/lumen-startup.log"
             Button { text: "Open"; onActivated: page.run(["open", page.runDir + "/lumen-startup.log"]) }
         }
         SetRow {
@@ -172,22 +170,22 @@ Page {
         title: "Reload & reset"
         SetRow {
             icon: "restart_alt"; title: "Reload Lumen"
-            description: "Re-reads the Hyprland config and restarts the shell's interface. Windows stay open."
+            description: "Windows stay open"
             Button { text: "Reload"; onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "reload"]) }
         }
         SetRow {
             icon: "palette"; title: "Rebuild theme"
-            description: "Regenerates colours and app themes (Hyprland, kitty, Qt/KDE apps) from the tokens"
+            description: "Colours and app themes, from the tokens"
             Button { text: "Rebuild"; onActivated: { Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen", "rebuild"]); page.note = "Theme rebuilt — new app windows use it"; } }
         }
         SetRow {
             icon: "settings_backup_restore"; title: "Reset shell preferences"
-            description: "Widgets, Focus schedules, weather, AI and music choices go back to defaults. The old file is kept as shell.json.bak-…"
+            description: "Widgets, Focus schedules, weather, AI and music. The old file is kept."
             Button { text: page.confirming === "shell" ? "Press again to reset" : "Reset…"; primary: page.confirming === "shell"; onActivated: page.reset("shell") }
         }
         SetRow {
             icon: "settings_backup_restore"; title: "Reset appearance & windows"
-            description: "Theme, accent, gaps, corners and idle timings back to defaults. The old file is kept as state.json.bak-…"
+            description: "Theme, accent, gaps, corners and idle timings. The old file is kept."
             Button { text: page.confirming === "state" ? "Press again to reset" : "Reset…"; primary: page.confirming === "state"; onActivated: page.reset("state") }
         }
         SetRow { visible: page.note !== ""; icon: "info"; title: page.note }
@@ -202,12 +200,11 @@ Page {
         }
         SetRow {
             icon: "code"; title: "Developer mode"
-            description: Quickshell.env("LUMEN_DEV") === "1" ? "On — the shell reloads when its files change, and test hooks are available"
-                       : "Off — on automatically in a test session"
+            description: Quickshell.env("LUMEN_DEV") === "1" ? "On: the shell reloads when its files change" : "Off"
         }
         SetRow {
             icon: "science"; title: "Test session"
-            description: "Runs a second Lumen in a window, with live reload. Safe: it doesn't touch this session, its idle or its portals."
+            description: "A second Lumen in a window. It doesn't touch this session."
             Button { text: "Start"; onActivated: Quickshell.execDetached(["kitty", "--title", "Lumen test session", "-e", Theme.lumenRoot + "/bin/lumen-session"]) }
         }
     }

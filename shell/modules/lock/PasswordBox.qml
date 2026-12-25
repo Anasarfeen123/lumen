@@ -52,7 +52,7 @@ FrostPane {
         Repeater {
             model: Math.min(input.text.length, 20)
             delegate: Rectangle {
-                width: 8; height: 8; radius: 4
+                width: 8; height: 8; radius: height / 2
                 color: Theme.text
                 scale: 0
                 Component.onCompleted: scale = 1

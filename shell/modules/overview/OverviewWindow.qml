@@ -137,7 +137,7 @@ PanelWindow {
             }
             if (k === Qt.Key_Escape) {
                 if (Overview.query !== "") Overview.query = "";
-                else if (Overview.mode !== "search") Overview.mode = "search";
+                else if (Overview.mode !== Overview.entry) Overview.mode = Overview.entry;
                 else Overview.hide();
             } else if (win.gridMode && (k === Qt.Key_Left || k === Qt.Key_Right)) {
                 grid.move(k === Qt.Key_Left ? -1 : 1);

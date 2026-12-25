@@ -90,7 +90,7 @@ PanelWindow {
             // Shield
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 56; height: 56; radius: 18
+                width: 56; height: 56; radius: Theme.radius.lg
                 color: Theme.withAlpha(Theme.accent, 0.16)
                 border.width: 1
                 border.color: Theme.withAlpha(Theme.accent, 0.35)
@@ -116,7 +116,7 @@ PanelWindow {
                 spacing: Theme.space.s2
                 readonly property var ids: win.flow?.identities ?? []
                 Rectangle {
-                    width: 24; height: 24; radius: 12
+                    width: 24; height: 24; radius: height / 2
                     color: Theme.surfaceHover
                     anchors.verticalCenter: parent.verticalCenter
                     LText { anchors.centerIn: parent; role: "caption"; text: (win.flow?.selectedIdentity?.displayName ?? "?").charAt(0).toUpperCase() }
@@ -158,7 +158,7 @@ PanelWindow {
                     enabled: !win.busy
                     color: Theme.text
                     font.family: Theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.size.heading
                     font.letterSpacing: echoMode === TextInput.Password ? 2 : 0
                     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                     Keys.onReturnPressed: win.submit()

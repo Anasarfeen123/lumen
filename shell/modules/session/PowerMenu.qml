@@ -151,7 +151,7 @@ PanelWindow {
                             // the icon in a round well: filled with the accent when chosen — red for the ones that end your session
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 56; height: 56; radius: 28
+                                width: 56; height: 56; radius: height / 2
                                 color: tile.isSelected || tile.isConfirming ? tile.tone : Theme.withAlpha(Theme.text, 0.07)
                                 border.width: tile.isSelected ? 0 : 1
                                 border.color: Theme.border

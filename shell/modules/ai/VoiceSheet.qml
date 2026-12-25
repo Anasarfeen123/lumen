@@ -1,6 +1,5 @@
 // Talking with Halo (services/Converse.qml): a glass sheet rises from the
-// bottom of the focused screen over a soft aurora of the accent's colours that
-// swells with your voice and moves with Halo's words. What you said is large;
+// bottom of the focused screen. What you said is large;
 // Halo's answer under it, with what you can do about it. Suggestions to start,
 // "Type instead" when speaking isn't handy.
 //   Esc closes · Space talks again · Enter sends what you typed
@@ -41,39 +40,6 @@ PanelWindow {
         function onCanListenChanged() { if (win.showing && Voice.canListen && win.typing && field.text === "") { win.typing = false; keys.forceActiveFocus(); } }
     }
 
-    // what the aurora follows: your voice, Halo's words, or a slow swirl while thinking
-    readonly property real energy: Voice.listening ? 0.25 + Math.min(1, Voice.level) * 0.9
-        : Voice.speaking ? 0.3 + Math.max(0, Voice.mouth) * 0.7
-        : (Converse.last?.state === "thinking" || Ai.busy || Agent.running) ? 0.45 : 0.15
-    property real smoothEnergy: energy
-    Behavior on smoothEnergy { NumberAnimation { duration: 140 } }
-
-    // ── the aurora along the bottom edge ──
-    Item {
-        id: aurora
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 260
-        opacity: win.rise * (0.55 + win.smoothEnergy * 0.45)
-        layer.enabled: true
-        layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64; saturation: 0.2 }
-        property real t: 0
-        NumberAnimation on t { from: 0; to: Math.PI * 2; duration: (Converse.last?.state === "thinking" || Ai.busy) ? 2600 : 7000; loops: Animation.Infinite; running: win.visible && !Theme.reducedMotion }
-        Repeater {
-            model: 4
-            Rectangle {
-                required property int index
-                readonly property real phase: index * Math.PI / 2
-                // the accent, its neighbours either side, and a quiet complement
-                readonly property real hueShift: [0, 0.06, -0.06, 0.5][index]
-                width: aurora.width * 0.42; height: 150 + win.smoothEnergy * 140
-                radius: height / 2
-                x: aurora.width * (0.12 + 0.24 * index) - width / 2 + Math.sin(aurora.t + phase) * aurora.width * 0.06
-                y: aurora.height - height * 0.62 + Math.cos(aurora.t * 1.3 + phase) * 14
-                color: Qt.hsla(((Theme.accent.hslHue < 0 ? 0.5 : Theme.accent.hslHue) + hueShift + 1) % 1, index === 3 ? 0.55 : 0.8, 0.58, index === 3 ? 0.5 : 0.8)
-            }
-        }
-    }
-
     // ── the sheet ──
     Rectangle {
         id: sheet
@@ -112,7 +78,7 @@ PanelWindow {
                 id: micPill
                 readonly property bool live: Voice.listening && Voice.micReady
                 visible: Voice.listening || Voice.transcribing
-                width: micRow.implicitWidth + 24; height: 30; radius: 15
+                width: micRow.implicitWidth + 24; height: 30; radius: height / 2
                 color: live ? Theme.withAlpha(Theme.error, 0.16) : Theme.withAlpha(Theme.text, 0.06)
                 border.width: 1; border.color: live ? Theme.withAlpha(Theme.error, 0.5) : Theme.border
                 Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
@@ -123,7 +89,7 @@ PanelWindow {
                     Rectangle {
                         id: recDot
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 8; height: 8; radius: 4
+                        width: 8; height: 8; radius: height / 2
                         color: micPill.live ? Theme.error : Theme.textMuted
                         SequentialAnimation on opacity {
                             running: micPill.live && win.visible && !Theme.reducedMotion; loops: Animation.Infinite
@@ -148,7 +114,7 @@ PanelWindow {
                 width: parent.width
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
-                font.pixelSize: 26; font.weight: Font.DemiBold
+                font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold
                 color: Converse.last?.you || Voice.partial ? Theme.text : Theme.textMuted
                 text: Voice.partial && (Voice.listening || Voice.transcribing) ? Voice.partial      // your words, live
                     : Voice.listening ? (!Voice.micReady ? "One moment…" : Voice.heardSpeech ? "Listening…" : (Converse.followUp ? "Anything else?" : "Hi" + (Halo.you ? " " + Halo.you : "") + ", what can I do?"))
@@ -158,7 +124,7 @@ PanelWindow {
                     : Voice.lastMiss === "silent" ? "Your mic isn't sending any sound. Is it muted?"
                     : Voice.lastMiss === "muted" ? "Your mic is muted"
                     : Voice.lastMiss && Voice.lastMiss !== "no-stt" ? "The mic didn't work that time"
-                    : !Voice.canListen ? "Type to " + Halo.name : "Tap the ring and talk"
+                    : !Voice.canListen ? "Type to " + Halo.name : "Tap to talk"
                 onTextChanged: if (!Theme.reducedMotion && !Voice.partial) { saidIn.restart(); }     // live words just update
                 opacity: 1
                 transform: Translate { id: saidT; y: 0 }
@@ -182,7 +148,7 @@ PanelWindow {
                         model: 3
                         Rectangle {
                             required property int index
-                            width: 9; height: 9; radius: 4.5; color: Theme.accent
+                            width: 9; height: 9; radius: height / 2; color: Theme.accent
                             SequentialAnimation on opacity { running: win.visible && !Theme.reducedMotion; loops: Animation.Infinite
                                 PauseAnimation { duration: index * 160 } NumberAnimation { to: 0.25; duration: 360 } NumberAnimation { to: 1; duration: 360 } PauseAnimation { duration: (2 - index) * 160 } }
                         }
@@ -192,7 +158,7 @@ PanelWindow {
                     width: parent.width
                     visible: text !== ""
                     wrapMode: Text.Wrap; textFormat: Text.PlainText
-                    font.pixelSize: 17
+                    font.pixelSize: Theme.size.panelHeading
                     color: Theme.textSecondary
                     text: Converse.last?.state === "thinking" && Ai.busy ? Voice.speakable(Ai.streamText) || Ai.streamText
                         : (Converse.last?.card ? (Converse.last.card.text || "") : (Converse.last?.answer ?? ""))
@@ -203,7 +169,7 @@ PanelWindow {
                     visible: !!Converse.last?.card
                     spacing: 8
                     Rectangle {
-                        width: 30; height: 30; radius: 10
+                        width: 30; height: 30; radius: Theme.radius.sm
                         color: Theme.withAlpha(Converse.last?.card?.tone === "concerned" ? Theme.warning : Theme.accent, 0.16)
                         LIcon { anchors.centerIn: parent; icon: Converse.last?.card?.icon ?? "auto_awesome"; size: 17; fill: 1
                                 color: Converse.last?.card?.tone === "concerned" ? Theme.warning : Theme.accent }
@@ -232,8 +198,7 @@ PanelWindow {
                 visible: Converse.turns.length === 0
                 width: parent.width; spacing: 8
                 Repeater {
-                    model: [HaloCollege.on && Amazecc.next ? "What's my next class?" : "What's the weather?", "What did I miss?", "Remind me in 20 minutes to stretch",
-                            "Play something for studying", "How's my computer?", HaloCollege.on ? "Can I skip tomorrow?" : "Tidy my downloads"]
+                    model: [HaloCollege.on && Amazecc.next ? "What's my next class?" : "What's the weather?", "What did I miss?", "Remind me in 20 minutes to stretch"]
                     Chip { required property string modelData; icon: "chat_bubble"; text: modelData; onClicked: Converse.say(modelData) }
                 }
             }
@@ -241,7 +206,7 @@ PanelWindow {
             // typing instead
             Rectangle {
                 visible: win.typing
-                width: parent.width; height: 46; radius: 23
+                width: parent.width; height: 46; radius: height / 2
                 color: Theme.withAlpha(Theme.text, 0.06)
                 border.width: 1; border.color: field.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
                 QQC.TextField {
@@ -249,39 +214,43 @@ PanelWindow {
                     anchors { left: parent.left; leftMargin: 18; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
                     background: null; color: Theme.text
                     placeholderText: "Type to " + Halo.name + "…"; placeholderTextColor: Theme.textMuted
-                    font.family: Theme.fontUi; font.pixelSize: 15
+                    font.family: Theme.fontUi; font.pixelSize: Theme.size.heading
                     onAccepted: { if (text.trim()) Converse.say(text); text = ""; }
                     Keys.onEscapePressed: Converse.close()
                 }
             }
 
-            // the ring, and what you can do
+            // the button, and what you can do
             Item {
                 width: parent.width; height: 64
                 Chip { anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                        icon: win.typing ? "mic" : "keyboard"; text: win.typing ? (Voice.canListen ? "Talk instead" : "Voice needs whisper.cpp") : "Type instead"
                        onClicked: { if (win.typing && Voice.canListen) { win.typing = false; Converse.show(); keys.forceActiveFocus(); } else if (!win.typing) { win.typing = true; Voice.cancel(); field.forceActiveFocus(); } else SettingsState.launch("ai"); } }
-                // around the ring while the mic is open: grows with your voice
+                // around it while the mic is open: grows with your voice
                 Rectangle {
                     anchors.centerIn: orb
                     readonly property bool live: Voice.listening && Voice.micReady
-                    width: orb.size + 14 + (live ? Math.min(1, Voice.level) * 22 : 0); height: width; radius: width / 2
+                    width: orb.width + 14 + (live ? Math.min(1, Voice.level) * 22 : 0); height: width; radius: width / 2
                     color: "transparent"
                     border.width: 2; border.color: Theme.withAlpha(live ? Theme.error : Theme.text, live ? 0.7 : 0.18)
                     visible: Voice.listening
                     Behavior on width { NumberAnimation { duration: 90 } }
                 }
-                HaloOrb {
+                // talk · stop, one round button
+                Rectangle {
                     id: orb
                     anchors.centerIn: parent
-                    size: 56
-                    mood: Halo.mood
-                    level: Voice.level
-                    mouth: Voice.mouth
-                    face: Persist.data.haloFace ?? true
-                    accessory: HaloExtras.accessory
-                    Component.onCompleted: pop()
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
+                    readonly property bool busy: !Voice.listening && !Voice.speaking && (Ai.busy || Voice.transcribing || Converse.last?.state === "thinking")
+                    width: 56; height: width; radius: width / 2
+                    color: Voice.listening || Voice.speaking ? Theme.accent : Theme.withAlpha(Theme.text, orbArea.containsMouse ? 0.14 : 0.08)
+                    Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
+                    LIcon {
+                        anchors.centerIn: parent; size: 24; fill: 1
+                        icon: orb.busy ? "progress_activity" : Voice.speaking ? "stop" : "mic"
+                        color: Voice.listening || Voice.speaking ? Theme.onAccent : Theme.text
+                        RotationAnimation on rotation { running: orb.busy && !Theme.reducedMotion; from: 0; to: 360; duration: 1000; loops: Animation.Infinite; onStopped: target.rotation = 0 }
+                    }
+                    MouseArea { id: orbArea; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: Voice.listening ? Voice.stopListening() : Voice.speaking ? Voice.stop() : Converse.show() }
                 }
                 LText { anchors { left: orb.right; leftMargin: 14; verticalCenter: parent.verticalCenter } role: "caption"; color: Theme.textMuted

@@ -53,7 +53,7 @@ AppPage {
                     text: page.deck.total === 0 ? "Cards come from \"**Term:** meaning\" lines and headed sections in this course's Revision & Cheat Sheets (Markdown). Or ask Halo to quiz you."
                                                 : "Cards you got right come back in a few days; the ones you missed, sooner." }
             LText { visible: !!page.card; role: "caption"; color: Theme.textMuted; text: page.card ? "Card " + (page.i + 1) + " of " + page.deck.cards.length + " · from " + page.card.src.replace(/^.*\//, "") : "" }
-            LText { visible: !!page.card; width: parent.width; wrapMode: Text.Wrap; role: "heading"; font.pixelSize: 20; text: (page.card?.q ?? "").replace(/\$/g, "") }
+            LText { visible: !!page.card; width: parent.width; wrapMode: Text.Wrap; role: "heading"; font.pixelSize: Theme.size.title; text: (page.card?.q ?? "").replace(/\$/g, "") }
             Rectangle { visible: page.shown; width: parent.width; height: 1; color: Theme.border }
             LText { visible: page.shown && !!page.card; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.MarkdownText; text: page.card?.a ?? "" }
         }

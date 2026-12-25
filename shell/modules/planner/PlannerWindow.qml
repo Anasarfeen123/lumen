@@ -170,12 +170,12 @@ PanelWindow {
             }
             // the tabs: a track with the open one's pill gliding to it
             Rectangle {
-                width: parent.width; height: 38; radius: 19
+                width: parent.width; height: 38; radius: height / 2
                 color: Theme.withAlpha(Theme.bg, 0.45)
                 border.width: 1; border.color: Theme.border
                 Rectangle {
                     readonly property int i: Math.max(0, win.tabs.findIndex(t => t.id === win.tab))
-                    y: 4; height: 30; radius: 15
+                    y: 4; height: 30; radius: height / 2
                     width: (parent.width - 8) / win.tabs.length
                     x: 4 + i * width
                     color: Theme.surfaceHover
@@ -280,9 +280,9 @@ PanelWindow {
                     // a one-tap guess: your college's city when AmazeCC is set up
                     HoverTarget {
                         visible: Weather.place === null && Amazecc.cfg?.enabled === true
-                        width: guessRow.implicitWidth + 24; height: 30; radius: 15
+                        width: guessRow.implicitWidth + 24; height: 30; radius: height / 2
                         onClicked: Weather.setPlace("Chennai")
-                        Rectangle { anchors.fill: parent; radius: 15; z: -1; color: Theme.withAlpha(Theme.accent, 0.12); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
+                        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.accent, 0.12); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.4) }
                         Row { id: guessRow; anchors.centerIn: parent; spacing: 6
                               LIcon { icon: "school"; size: 15; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
                               LText { role: "panelCaption"; color: Theme.accent; text: "Use Chennai — your campus"; anchors.verticalCenter: parent.verticalCenter } }
@@ -331,7 +331,7 @@ PanelWindow {
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             LText { text: examMode.days === 0 ? "Today" : examMode.days === 1 ? "Tomorrow" : examMode.days + " days"
-                                    font.pixelSize: 26; font.weight: Font.DemiBold; color: examMode.days <= 2 ? Theme.warning : Theme.accent }
+                                    font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; color: examMode.days <= 2 ? Theme.warning : Theme.accent }
                             LText { role: "panelCaption"; color: Theme.textMuted; text: "until " + (examMode.next?.kind ?? "") }
                         }
                         Column {
@@ -369,17 +369,17 @@ PanelWindow {
                     Row {
                         spacing: Theme.space.s2
                         HoverTarget {
-                            width: rn.implicitWidth + 20; height: 28; radius: 14
+                            width: rn.implicitWidth + 20; height: 28; radius: height / 2
                             onClicked: Amazecc.revisionNote(examMode.next)
-                            Rectangle { anchors.fill: parent; radius: 14; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
                             Row { id: rn; anchors.centerIn: parent; spacing: 5
                                   LIcon { icon: "checklist"; size: 14; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                                   LText { role: "panelCaption"; text: "Revision note"; anchors.verticalCenter: parent.verticalCenter } }
                         }
                         HoverTarget {
-                            width: pl.implicitWidth + 20; height: 28; radius: 14
+                            width: pl.implicitWidth + 20; height: 28; radius: height / 2
                             onClicked: { Planner.open = false; Ai.show(); Halo.handle("make a revision plan", "panel"); }
-                            Rectangle { anchors.fill: parent; radius: 14; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
                             Row { id: pl; anchors.centerIn: parent; spacing: 5
                                   LIcon { icon: "event_note"; size: 14; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                                   LText { role: "panelCaption"; text: "Full plan"; anchors.verticalCenter: parent.verticalCenter } }
@@ -448,9 +448,9 @@ PanelWindow {
                             delegate: HoverTarget {
                                 required property var modelData
                                 readonly property bool on: classes.dayOffset === modelData.i
-                                width: chipText.implicitWidth + 20; height: 26; radius: 13
+                                width: chipText.implicitWidth + 20; height: 26; radius: height / 2
                                 onClicked: { classes.dayOffset = modelData.i; }
-                                Rectangle { anchors.fill: parent; radius: 13; z: -1
+                                Rectangle { anchors.fill: parent; radius: height / 2; z: -1
                                             color: parent.on ? Theme.withAlpha(Theme.accent, 0.18) : Theme.withAlpha(Theme.text, 0.05)
                                             border.width: 1; border.color: parent.on ? Theme.withAlpha(Theme.accent, 0.45) : Theme.border }
                                 LText { id: chipText; anchors.centerIn: parent; role: "panelCaption"; color: parent.on ? Theme.accent : Theme.textSecondary; text: modelData.label }
@@ -499,9 +499,9 @@ PanelWindow {
                     // What if I skip this day?
                     HoverTarget {
                         visible: Amazecc.ready && classes.list.length > 0
-                        width: wiRow.implicitWidth + 20; height: 28; radius: 14
+                        width: wiRow.implicitWidth + 20; height: 28; radius: height / 2
                         onClicked: classes.whatIf = !classes.whatIf
-                        Rectangle { anchors.fill: parent; radius: 14; z: -1
+                        Rectangle { anchors.fill: parent; radius: height / 2; z: -1
                                     color: classes.whatIf ? Theme.withAlpha(Theme.warning, 0.14) : "transparent"
                                     border.width: 1; border.color: classes.whatIf ? Theme.withAlpha(Theme.warning, 0.45) : Theme.border }
                         Row { id: wiRow; anchors.centerIn: parent; spacing: 5
@@ -655,7 +655,7 @@ PanelWindow {
                                 onClicked: Planner.toggleTodo(index)
                                 Rectangle {
                                     id: box
-                                    width: 18; height: 18; radius: 6
+                                    width: 18; height: 18; radius: Theme.radius.xs
                                     anchors { left: parent.left; leftMargin: Theme.space.s1; verticalCenter: parent.verticalCenter }
                                     color: modelData.done ? Theme.accent : "transparent"
                                     border.width: modelData.done ? 0 : 1.5; border.color: Theme.textMuted
@@ -687,9 +687,9 @@ PanelWindow {
                         LIcon { icon: "checkroom"; size: 16; color: Theme.warning; anchors.verticalCenter: parent.verticalCenter }
                         LText { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16 - pickT.width - 2 * Theme.space.s2; elide: Text.ElideRight
                                 role: "bodyStrong"; text: "Pick up your laundry" + (Amazecc.laundryWaiting?.days > 1 ? " (since " + Qt.formatDate(new Date(Amazecc.laundryWaiting.when), "ddd") + ")" : "") }
-                        HoverTarget { id: pickT; width: pickL.implicitWidth + 20; height: 26; radius: 13; anchors.verticalCenter: parent.verticalCenter
+                        HoverTarget { id: pickT; width: pickL.implicitWidth + 20; height: 26; radius: height / 2; anchors.verticalCenter: parent.verticalCenter
                                       onClicked: Amazecc.pickedUp()
-                                      Rectangle { anchors.fill: parent; radius: 13; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+                                      Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
                                       LText { id: pickL; anchors.centerIn: parent; role: "caption"; text: "Picked it up" } }
                     }
                     LText { visible: !!Amazecc.nextLaundry; width: parent.width; wrapMode: Text.Wrap; role: "bodyStrong"; color: Theme.accent; text: Amazecc.nextLaundry ? "Laundry · " + Qt.formatDate(new Date(Amazecc.nextLaundry.when), "ddd, d MMM") + " · Block " + (Amazecc.campusProfile.block || "") : "" }
@@ -701,12 +701,12 @@ PanelWindow {
                             HoverTarget {
                                 id: cbtn
                                 required property var modelData
-                                width: cbRow.implicitWidth + 24; height: 32; radius: 16
+                                width: cbRow.implicitWidth + 24; height: 32; radius: height / 2
                                 activeFocusOnTab: true
                                 function go() { Planner.open = false; Amazecc.launch(modelData.id); }
                                 onClicked: go()
                                 Keys.onReturnPressed: go()
-                                Rectangle { anchors.fill: parent; radius: 16; z: -1; color: Theme.withAlpha(Theme.text, cbtn.activeFocus ? 0.1 : 0.05); border.width: 1; border.color: cbtn.activeFocus ? Theme.accent : Theme.border }
+                                Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.text, cbtn.activeFocus ? 0.1 : 0.05); border.width: 1; border.color: cbtn.activeFocus ? Theme.accent : Theme.border }
                                 Row { id: cbRow; anchors.centerIn: parent; spacing: 6
                                       LIcon { icon: cbtn.modelData.icon; size: 15; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                                       LText { role: "caption"; text: cbtn.modelData.label; anchors.verticalCenter: parent.verticalCenter } }
@@ -741,17 +741,17 @@ PanelWindow {
                         visible: weekCard.menu
                         spacing: Theme.space.s2
                         HoverTarget {
-                            width: recRow.implicitWidth + 18; height: 26; radius: 13
+                            width: recRow.implicitWidth + 18; height: 26; radius: height / 2
                             onClicked: Persist.data.screenTime = !ScreenTime.enabled
-                            Rectangle { anchors.fill: parent; radius: 13; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
                             Row { id: recRow; anchors.centerIn: parent; spacing: 5
                                   LIcon { icon: ScreenTime.enabled ? "pause_circle" : "play_circle"; size: 14; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                                   LText { role: "panelCaption"; text: ScreenTime.enabled ? "Stop recording" : "Record screen time"; anchors.verticalCenter: parent.verticalCenter } }
                         }
                         HoverTarget {
-                            width: clrRow.implicitWidth + 18; height: 26; radius: 13
+                            width: clrRow.implicitWidth + 18; height: 26; radius: height / 2
                             onClicked: { if (weekCard.confirmClear) { ScreenTime.clearHistory(); weekCard.confirmClear = false; weekCard.menu = false; } else weekCard.confirmClear = true; }
-                            Rectangle { anchors.fill: parent; radius: 13; z: -1; color: weekCard.confirmClear ? Theme.withAlpha(Theme.error, 0.14) : "transparent"; border.width: 1; border.color: weekCard.confirmClear ? Theme.withAlpha(Theme.error, 0.4) : Theme.border }
+                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: weekCard.confirmClear ? Theme.withAlpha(Theme.error, 0.14) : "transparent"; border.width: 1; border.color: weekCard.confirmClear ? Theme.withAlpha(Theme.error, 0.4) : Theme.border }
                             Row { id: clrRow; anchors.centerIn: parent; spacing: 5
                                   LIcon { icon: "delete"; size: 14; color: weekCard.confirmClear ? Theme.error : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                                   LText { role: "panelCaption"; color: weekCard.confirmClear ? Theme.error : Theme.text; text: weekCard.confirmClear ? "Press again to clear" : "Clear history"; anchors.verticalCenter: parent.verticalCenter } }
@@ -787,13 +787,13 @@ PanelWindow {
                                 Rectangle {
                                     id: dayBar
                                     anchors { horizontalCenter: parent.horizontalCenter; bottom: dayLbl.top; bottomMargin: 4 }
-                                    width: 14; radius: 4
+                                    width: 14; radius: Theme.radius.xs
                                     height: Math.max(3, (parent.height - 18) * modelData.total / bars.peak)
                                     color: parent.isToday ? Theme.withAlpha(Theme.accent, 0.35) : Theme.withAlpha(Theme.text, 0.10)
                                     Behavior on height { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                                     Rectangle {   // focused time
                                         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                                        width: parent.width; radius: 4
+                                        width: parent.width; radius: Theme.radius.xs
                                         height: modelData.total > 0 ? parent.height * Math.min(1, modelData.focus / modelData.total) : 0
                                         color: parent.parent.isToday ? Theme.accent : Theme.withAlpha(Theme.text, 0.28)
                                     }
@@ -801,7 +801,7 @@ PanelWindow {
                                 LText {
                                     id: dayLbl
                                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                                    role: "panelCaption"; font.pixelSize: 10
+                                    role: "panelCaption"
                                     color: parent.isToday ? Theme.accent : Theme.textMuted
                                     text: Qt.formatDate(new Date(modelData.date + "T12:00"), "ddd").charAt(0)
                                 }
@@ -827,8 +827,8 @@ PanelWindow {
                                     asynchronous: true
                                 }
                                 LText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width - 4); elide: Text.ElideRight
-                                        role: "panelCaption"; font.pixelSize: 10; color: Theme.textSecondary; text: ScreenTime.nameOf(modelData.id) }
-                                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"; font.pixelSize: 10; color: Theme.textMuted; text: ScreenTime.fmt(modelData.secs) }
+                                        role: "panelCaption"; color: Theme.textSecondary; text: ScreenTime.nameOf(modelData.id) }
+                                LText { anchors.horizontalCenter: parent.horizontalCenter; role: "panelCaption"; color: Theme.textMuted; text: ScreenTime.fmt(modelData.secs) }
                             }
                         }
                     }

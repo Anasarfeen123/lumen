@@ -30,7 +30,7 @@ AppPage {
             spacing: Theme.space.s2
             Row {
                 spacing: Theme.space.s2
-                LText { role: "caption"; color: series.allPast ? Theme.textMuted : Theme.accent; font.weight: Font.DemiBold; font.letterSpacing: 1; text: series.modelData.toUpperCase() }
+                LText { role: "caption"; color: series.allPast ? Theme.textMuted : Theme.accent; font.weight: Font.DemiBold; text: series.modelData.toUpperCase() }
                 LText { role: "caption"; color: Theme.textMuted; text: series.allPast ? "· done" : "· " + series.list.length + (series.list.length === 1 ? " exam" : " exams") }
             }
             Repeater {
@@ -52,7 +52,7 @@ AppPage {
                         width: 52
                         LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; color: Theme.accent; font.weight: Font.DemiBold
                                 text: Qt.formatDate(new Date(ex.modelData.when), "MMM").toUpperCase() }
-                        LText { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 24; font.weight: Font.DemiBold
+                        LText { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold
                                 text: Qt.formatDate(new Date(ex.modelData.when), "d") }
                     }
                     Rectangle { x: dateBlock.x + dateBlock.width + Theme.space.s3; width: 1; height: parent.height - 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
@@ -73,9 +73,9 @@ AppPage {
                         HoverTarget {
                             visible: !ex.past
                             anchors.verticalCenter: parent.verticalCenter
-                            width: revRow.implicitWidth + 20; height: 30; radius: 15
+                            width: revRow.implicitWidth + 20; height: 30; radius: height / 2
                             onClicked: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "amazecc", "revise", ex.modelData.code + "|" + ex.modelData.kind])
-                            Rectangle { anchors.fill: parent; radius: 15; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
                             Row { id: revRow; anchors.centerIn: parent; spacing: 5
                                   LIcon { icon: "checklist"; size: 15; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                                   LText { role: "caption"; text: "Revision note"; anchors.verticalCenter: parent.verticalCenter } }

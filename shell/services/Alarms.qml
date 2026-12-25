@@ -61,7 +61,6 @@ Singleton {
     // ── ringing ──
     function ring(a) {
         ringing = a; ringStart = Date.now();
-        Halo.react("happy", 6000);              // wide awake for it, even if it was dozing
         Sounds.play("alarm", true);
         Halo.say({ key: "alarm", icon: "alarm", title: a.label || "Alarm", text: timeText(a.time) + (a.days?.length ? " · " + daysText(a.days) : ""),
                    level: "urgent", duration: 300000, speak: false,

@@ -13,39 +13,66 @@ Singleton {
     property bool open: false
     property string page: Quickshell.env("LUMEN_SETTINGS_PAGE") || "appearance"
 
-    // In sidebar order, under their group headings
+    // The sidebar's entries. One with several pages shows them as tabs.
+    readonly property var sections: [
+        { id: "appearance",    icon: "palette",       label: "Appearance",      pages: ["appearance", "wallpaper", "bar", "windows"] },
+        { id: "connections",   icon: "wifi",          label: "Connections",     pages: ["network", "bluetooth", "phone", "accounts"] },
+        { id: "display",       icon: "desktop_windows", label: "Display",       pages: ["display"] },
+        { id: "sound",         icon: "volume_up",     label: "Sound",           pages: ["sound"] },
+        { id: "input",         icon: "keyboard",      label: "Mouse & keyboard", pages: ["mouse", "keyboard"] },
+        { id: "power",         icon: "battery_full",  label: "Power",           pages: ["power"] },
+        { id: "notifications", icon: "notifications", label: "Notifications",   pages: ["notifications"] },
+        { id: "ai",            icon: "auto_awesome",  label: "Halo",            pages: ["ai", "ai-models"] },
+        { id: "apps",          icon: "apps",          label: "Apps",            pages: ["apps", "notes", "whatsapp", "amazecc"] },
+        { id: "security",      icon: "lock",          label: "Lock & security", pages: ["lock", "faceid", "security", "findmy"] },
+        { id: "system",        icon: "computer",      label: "System",          pages: ["system", "updates", "backup", "advanced", "about"] }
+    ]
+    readonly property var section: sections.find(s => s.pages.includes(page)) ?? sections[0]
+    readonly property var visibleSections: {
+        const ids = visiblePages.map(p => p.id), q = search.trim().toLowerCase();
+        return q === "" ? sections : sections.filter(s => s.label.toLowerCase().includes(q) || s.pages.some(p => ids.includes(p)));
+    }
+    // Open a section: at the page that matches what you searched for, else its first
+    function openSection(s) {
+        const ids = visiblePages.map(p => p.id);
+        page = s.pages.find(p => ids.includes(p)) ?? s.pages[0];
+    }
+    // Pages that were folded into another: their old names still open the right one
+    readonly property var folded: ({ "ai-voice": "ai", "ai-abilities": "ai", "ai-day": "ai", connections: "network", input: "mouse" })
+    onPageChanged: if (folded[page]) page = folded[page]
+    Component.onCompleted: if (folded[page]) page = folded[page]
+
+    // Every page: its tab's name, and what finds it in search
     readonly property var pages: [
-        { group: "Personalise", id: "appearance", icon: "palette",             label: "Appearance",          keys: "theme dark light accent colour transparency glass blur motion clock 12 24 icons sounds pointer cursor mouse arrow size hide find desktop widgets login screen wallpaper music bars" },
-        { group: "Personalise", id: "wallpaper", icon: "wallpaper",           label: "Wallpaper",           keys: "background picture shuffle match accent" },
-        { group: "Personalise", id: "bar", icon: "top_panel_open",      label: "Bar & Island",        keys: "island date workspace hot corners" },
-        { group: "Personalise", id: "windows", icon: "select_window",       label: "Windows",             keys: "gaps corners rounding border animation speed focus follows mouse" },
-        { group: "Halo", id: "ai", icon: "auto_awesome",        label: "General",             keys: "halo on off name character personality chattiness jarvis mascot face island little things breaks birthday" },
-        { group: "Halo", id: "ai-models", icon: "neurology",           label: "Models",              keys: "halo ai provider model claude anthropic openai gemini ollama local cloud api key server download privacy" },
-        { group: "Halo", id: "ai-voice", icon: "graphic_eq",          label: "Voice",               keys: "halo voice talk speak speech whisper piper wake word hey halo listen microphone natural voice rate" },
-        { group: "Halo", id: "ai-abilities", icon: "touch_app",         label: "Abilities",           keys: "halo agent doing things hands pointer click type memory remember routines watches workflows accessibility terminal" },
-        { group: "Halo", id: "ai-day", icon: "wb_twilight",         label: "Your day",            keys: "halo wrap-up morning brief evening away reminders calendar email mail ical imap doctor battery health" },
-        { group: "Connections", id: "network", icon: "wifi",                label: "Network",             keys: "wifi wi-fi internet airplane vpn warp cloudflare dns" },
-        { group: "Connections", id: "bluetooth", icon: "bluetooth",           label: "Bluetooth",           keys: "devices headphones pair connect battery" },
-        { group: "Connections", id: "phone", icon: "phonelink",           label: "Lumen Link",          keys: "phone link kde connect android iphone pair find ring send file clipboard sync usb tethering hotspot address bluetooth" },
-        { group: "Apps & services", id: "apps", icon: "apps",                label: "Default apps",        keys: "default apps browser files file manager editor code terminal system monitor brave firefox dolphin kitty" },
-        { group: "Apps & services", id: "notes", icon: "edit_note",           label: "Notes",               keys: "notes notepad markdown write sync phone syncthing obsidian scratchpad folder" },
-        { group: "Apps & services", id: "whatsapp", icon: "forum",               label: "WhatsApp",            keys: "whatsapp messages chat reply inbox whatsie contacts focus mute previews calls" },
-        { group: "Apps & services", id: "amazecc", icon: "school",              label: "AmazeCC",             keys: "amazecc vit vtop college university timetable classes attendance marks grades exams cat fat schedule semester reminders" },
-        { group: "Devices", id: "display", icon: "brightness_6",        label: "Display",             keys: "brightness night light warmth" },
-        { group: "Devices", id: "sound", icon: "volume_up",           label: "Sound",               keys: "volume output input microphone speaker headphones music lyrics" },
-        { group: "Devices", id: "keyboard", icon: "keyboard",            label: "Keyboard & Gestures", keys: "shortcuts keybinds cheatsheet touchpad gestures corners" },
-        { group: "Devices", id: "mouse", icon: "mouse",               label: "Mouse & touchpad",    keys: "mouse touchpad pointer speed acceleration tap click natural scrolling scroll speed palm typing repeat delay rate keyboard layout language gestures left handed" },
-        { group: "Devices", id: "power", icon: "battery_charging_80", label: "Power",               keys: "battery saver performance idle sleep suspend lock timeout screen off charge limit health" },
-        { group: "Privacy", id: "notifications", icon: "notifications",       label: "Notifications",       keys: "focus do not disturb dnd banners mute apps sound history" },
-        { group: "Privacy", id: "lock", icon: "lock",                label: "Lock screen",         keys: "widgets password unlock" },
-        { group: "Privacy", id: "faceid", icon: "face",                label: "Face ID",             keys: "face unlock gaze camera liveness anti photo calibrate strictness" },
-        { group: "Privacy", id: "security", icon: "shield",              label: "Security",            keys: "security firewall ssh secure boot encryption selinux logins privacy" },
-        { group: "Privacy", id: "findmy", icon: "travel_explore",      label: "Find my laptop",      keys: "find my laptop device lost stolen ring locate location lock remote phone theft ntfy" },
-        { group: "System", id: "system", icon: "monitor_heart",       label: "System",              keys: "system inspector hardware cpu gpu nvidia amd memory ram disk storage battery temperature kernel" },
-        { group: "System", id: "updates", icon: "system_update",       label: "Updates",             keys: "update upgrade dnf flatpak packages security software" },
-        { group: "System", id: "backup", icon: "backup",              label: "Backup & recovery",   keys: "backup restore snapshot rsync drive usb external files recovery safe mode reset settings config" },
-        { group: "System", id: "advanced", icon: "tune",                label: "Advanced",            keys: "advanced config files local.lua session.env logs journal verify doctor reset reload rebuild developer debug version" },
-        { group: "System", id: "about", icon: "info",                label: "About",               keys: "version system hardware kernel hyprland" }
+        { id: "appearance", icon: "palette",             label: "Theme",               keys: "theme dark light accent colour transparency glass blur motion clock 12 24 icons sounds pointer cursor mouse arrow size hide find desktop widgets login screen wallpaper music bars" },
+        { id: "wallpaper", icon: "wallpaper",           label: "Wallpaper",           keys: "background picture shuffle match accent" },
+        { id: "bar", icon: "top_panel_open",      label: "Bar & Island",        keys: "island date workspace hot corners" },
+        { id: "windows", icon: "select_window",       label: "Windows",             keys: "gaps corners rounding border animation speed focus follows mouse" },
+        { id: "ai", icon: "auto_awesome",        label: "General",             keys: "halo on off name character personality chattiness jarvis voice talk speak speech whisper piper listen microphone memory remember brief wrap-up away reminders doctor breaks birthday" },
+        { id: "ai-models", icon: "neurology",           label: "Models",              keys: "halo ai provider model claude anthropic openai gemini ollama local cloud api key server download privacy" },
+        { id: "network", icon: "wifi",                label: "Network",             keys: "wifi wi-fi internet airplane vpn warp cloudflare dns" },
+        { id: "bluetooth", icon: "bluetooth",           label: "Bluetooth",           keys: "devices headphones pair connect battery" },
+        { id: "phone", icon: "phonelink",           label: "Phone",               keys: "lumen link phone link kde connect android iphone pair find ring send file clipboard sync usb tethering hotspot address bluetooth" },
+        { id: "accounts", icon: "calendar_month",      label: "Calendar & mail",     keys: "calendar email mail ical google gmail imap inbox accounts" },
+        { id: "apps", icon: "apps",                label: "Default apps",        keys: "default apps browser files file manager editor code terminal system monitor brave firefox dolphin kitty" },
+        { id: "notes", icon: "edit_note",           label: "Notes",               keys: "notes notepad markdown write sync phone syncthing obsidian scratchpad folder" },
+        { id: "whatsapp", icon: "forum",               label: "WhatsApp",            keys: "whatsapp messages chat reply inbox whatsie contacts focus mute previews calls" },
+        { id: "amazecc", icon: "school",              label: "AmazeCC",             keys: "amazecc vit vtop college university timetable classes attendance marks grades exams cat fat schedule semester reminders" },
+        { id: "display", icon: "brightness_6",        label: "Display",             keys: "brightness night light warmth" },
+        { id: "sound", icon: "volume_up",           label: "Sound",               keys: "volume output input microphone speaker headphones music lyrics" },
+        { id: "keyboard", icon: "keyboard",            label: "Keyboard & Gestures", keys: "shortcuts keybinds cheatsheet touchpad gestures corners" },
+        { id: "mouse", icon: "mouse",               label: "Mouse & touchpad",    keys: "mouse touchpad pointer speed acceleration tap click natural scrolling scroll speed palm typing repeat delay rate keyboard layout language gestures left handed" },
+        { id: "power", icon: "battery_charging_80", label: "Power",               keys: "battery saver performance idle sleep suspend lock timeout screen off charge limit health" },
+        { id: "notifications", icon: "notifications",       label: "Notifications",       keys: "focus do not disturb dnd banners mute apps sound history" },
+        { id: "lock", icon: "lock",                label: "Lock screen",         keys: "widgets password unlock" },
+        { id: "faceid", icon: "face",                label: "Face ID",             keys: "face unlock gaze camera liveness anti photo calibrate strictness" },
+        { id: "security", icon: "shield",              label: "Security",            keys: "security firewall ssh secure boot encryption selinux logins privacy" },
+        { id: "findmy", icon: "travel_explore",      label: "Find my laptop",      keys: "find my laptop device lost stolen ring locate location lock remote phone theft ntfy" },
+        { id: "system", icon: "monitor_heart",       label: "System",              keys: "system inspector hardware cpu gpu nvidia amd memory ram disk storage battery temperature kernel" },
+        { id: "updates", icon: "system_update",       label: "Updates",             keys: "update upgrade dnf flatpak packages security software" },
+        { id: "backup", icon: "backup",              label: "Backup & recovery",   keys: "backup restore snapshot rsync drive usb external files recovery safe mode reset settings config" },
+        { id: "advanced", icon: "tune",                label: "Advanced",            keys: "advanced config files local.lua session.env logs journal verify doctor reset reload rebuild developer debug version" },
+        { id: "about", icon: "info",                label: "About",               keys: "version system hardware kernel hyprland" }
     ]
     property string search: ""
     readonly property var visiblePages: {
@@ -54,7 +81,7 @@ Singleton {
         return pages.filter(p => (p.label + " " + p.keys).toLowerCase().includes(q));
     }
 
-    function show(p) { if (p && pages.some(x => x.id === p)) page = p; open = true; }
+    function show(p) { p = folded[p] ?? p; if (p && pages.some(x => x.id === p)) page = p; open = true; }
     function toggle() { open = !open; }
 
     // One settings app per Hyprland session, found by its pid file — never

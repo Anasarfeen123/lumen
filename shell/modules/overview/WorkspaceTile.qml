@@ -75,7 +75,7 @@ Item {
             z: 150
             Rectangle {
                 anchors.centerIn: parent
-                height: 26; width: moveLbl.implicitWidth + 20; radius: 13
+                height: 26; width: moveLbl.implicitWidth + 20; radius: height / 2
                 color: Theme.accent
                 LText { id: moveLbl; anchors.centerIn: parent; role: "caption"; color: Theme.onAccent
                         text: root.isNew ? "New workspace" : "Move here" }

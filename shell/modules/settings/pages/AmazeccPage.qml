@@ -12,8 +12,6 @@ import ".."
 
 Page {
     id: page
-    title: "AmazeCC"
-    subtitle: "Your VIT day on the desktop: the next class in the island and the Ribbon, today's timetable in the planner, reminders before classes and exams, and a word when a mark arrives or attendance slips — on your phone too, through Lumen Link."
     Component.onCompleted: Amazecc.refreshStatus()
 
     readonly property var cfg: Amazecc.cfg
@@ -29,7 +27,7 @@ Page {
         SetRow {
             icon: "school"
             title: "Use AmazeCC in Lumen"
-            description: page.cfg.enabled ? "Timetable, attendance, marks and exams" : "Off — nothing is synced or shown"
+            description: page.cfg.enabled ? "" : "Off: nothing is synced or shown"
             LSwitch { checked: page.cfg.enabled; onToggled: page.cfg.enabled = !checked }
         }
         SetRow {
@@ -43,9 +41,7 @@ Page {
             visible: page.cfg.enabled && !Amazecc.hasLogin
             icon: "login"
             title: "Sign in to VTOP"
-            description: Amazecc.signingIn ? "Checking with VTOP… this takes about 15 seconds"
-                       : Amazecc.signInError !== "" ? Amazecc.signInError
-                       : "Your VTOP username and password. They're checked once, then stored in the system keyring."
+            description: Amazecc.signingIn ? "Checking with VTOP, about 15 seconds…" : Amazecc.signInError !== "" ? Amazecc.signInError : "Your VTOP login, kept in the system keyring"
             Row {
                 spacing: Theme.space.s2
                 LField { id: userField; width: 130; icon: "person"; placeholder: "25BCE…"; clearOnAccept: false
@@ -69,9 +65,7 @@ Page {
             visible: page.cfg.enabled
             icon: "calendar_month"
             title: "Semester"
-            description: page.cfg.semester === ""
-                ? "Follows AmazeCC's current semester — changes by itself when a new one starts"
-                : "Pinned to " + Amazecc.semesterName(page.cfg.semester) + " (" + page.cfg.semester + ")"
+            description: page.cfg.semester === "" ? "Follows AmazeCC's current semester" : "Pinned to " + Amazecc.semesterName(page.cfg.semester)
             LDropdown {
                 width: 230
                 options: Amazecc.semesterOptions
@@ -83,7 +77,7 @@ Page {
             visible: page.cfg.enabled && Amazecc.hasLogin
             icon: "schedule"
             title: "Sync every"
-            description: "From 6 in the morning; each sync signs in to VTOP and takes about half a minute"
+            description: "From 6 in the morning"
             Segmented {
                 width: 240
                 options: [{ id: "30", label: "30 min" }, { id: "60", label: "Hour" }, { id: "180", label: "3 hours" }]
@@ -100,25 +94,24 @@ Page {
         SetRow {
             icon: "top_panel_open"
             title: "Next class in the island and the Ribbon"
-            description: "Hover the island for the class you're in or the next one; the Ribbon shows it within the hour"
             LSwitch { checked: page.cfg.islandNext; onToggled: page.cfg.islandNext = !checked }
         }
         SetRow {
             icon: "lock"
             title: "Next class on the lock screen"
-            description: "What, where and when — attendance only as a count of courses under the minimum, never which"
+            description: "Attendance only as a count of courses under the minimum, never which"
             LSwitch { checked: page.cfg.lockScreen; onToggled: page.cfg.lockScreen = !checked }
         }
         SetRow {
             icon: "visibility_off"
             title: "Hide CGPA and grades"
-            description: "In the AmazeCC app they show as dots until you click them (someone looking at your screen won't see them), and Halo shows them without saying them aloud"
+            description: "Shown as dots until you click them"
             LSwitch { checked: page.cfg.hideGrades ?? false; onToggled: page.cfg.hideGrades = !checked }
         }
         SetRow {
             icon: "notifications_active"
             title: "Class reminders"
-            description: "The island tells you where to go before each class (not during Sleep focus)"
+            description: "The island says where to go before each class"
             LSwitch { checked: page.cfg.classReminders; onToggled: page.cfg.classReminders = !checked }
         }
         SetRow {
@@ -136,7 +129,7 @@ Page {
         SetRow {
             icon: "edit_note"
             title: "Exam reminders"
-            description: "The evening before, and an hour before (with venue and seat). Also: a word when an exam is scheduled or a seat allotted."
+            description: "The evening before and an hour before, with venue and seat"
             LSwitch { checked: page.cfg.examReminders; onToggled: page.cfg.examReminders = !checked }
         }
         SetRow {
@@ -147,7 +140,7 @@ Page {
         SetRow {
             icon: "beach_access"
             title: "Holidays and day-order changes in the Agenda"
-            description: "From the academic calendar: \"no classes\", or a Saturday that follows Monday's timetable"
+            description: "No classes, or a Saturday that follows Monday"
             LSwitch { checked: page.cfg.holidaysInAgenda; onToggled: page.cfg.holidaysInAgenda = !checked }
         }
     }
@@ -158,13 +151,12 @@ Page {
         SetRow {
             icon: "grading"
             title: "New marks"
-            description: "When a mark appears or changes on VTOP. Notifications follow your Focus and Do Not Disturb settings."
             LSwitch { checked: page.cfg.marksAlerts; onToggled: page.cfg.marksAlerts = !checked }
         }
         SetRow {
             icon: "warning"
             title: "Attendance"
-            description: "When a course falls under the minimum, or comes within 5% of it — with how many you can miss or need to attend"
+            description: "Under the minimum, or within 5% of it"
             LSwitch { checked: page.cfg.attendanceAlerts; onToggled: page.cfg.attendanceAlerts = !checked }
         }
         SetRow {
@@ -186,8 +178,7 @@ Page {
         SetRow {
             icon: "auto_awesome"
             title: "Let Halo use this"
-            description: (Ai.provider === "ollama" ? "Your local model" : Ai.provider === "anthropic" ? "Halo (Anthropic's servers)" : "Halo")
-                         + " gets your timetable, attendance, marks and exams only for questions about them — \"can I skip Friday's class?\", \"what do I need in the FAT?\""
+            description: (Ai.provider === "ollama" ? "Your local model" : Ai.provider === "anthropic" ? "Halo (Anthropic's servers)" : "Halo") + " gets your college data only for questions about it"
             LSwitch { checked: page.cfg.haloContext; onToggled: page.cfg.haloContext = !checked }
         }
     }
@@ -198,8 +189,7 @@ Page {
         SetRow {
             icon: Link.connected ? "phonelink" : "phonelink_off"
             title: Link.connected ? (Link.phone?.name ?? "Your phone") : "Your phone isn't linked"
-            description: Link.connected ? "Linked through Lumen Link — messages arrive as KDE Connect notifications"
-                                        : "Set up Lumen Link to get these on your phone"
+            description: Link.connected ? "Through Lumen Link" : "Set up Lumen Link to get these on your phone"
             Button { visible: !Link.connected; text: "Lumen Link"; onActivated: SettingsState.page = "phone" }
         }
         SetRow {
@@ -211,8 +201,7 @@ Page {
         SetRow {
             icon: "calendar_month"
             title: "Timetable in the phone's calendar"
-            description: "Every class, exam and holiday in " + Amazecc.calendarPath.replace(Quickshell.env("HOME"), "~")
-                         + " — it reaches the phone with your notes (Settings → Notes). Open it there with a calendar app, or subscribe to it with ICSx⁵ to keep it updated."
+            description: "Every class, exam and holiday in " + Amazecc.calendarPath.replace(Quickshell.env("HOME"), "~") + ", synced with your notes"
             LSwitch { checked: page.cfg.calendarFile; onToggled: page.cfg.calendarFile = !checked }
         }
         SetRow {
@@ -229,10 +218,7 @@ Page {
         SetRow {
             icon: Amazecc.apiUp ? "dns" : "cloud_off"
             title: "AmazeCC API"
-            description: (Amazecc.apiUp ? "Answering at " : "Not answering at ") + page.cfg.api
-                         + (page.cfg.api.indexOf("127.0.0.1") >= 0 || page.cfg.api.indexOf("localhost") >= 0
-                            ? " — your own, on this computer: VTOP is the only place your login goes"
-                            : " — a server elsewhere: your VTOP login passes through it")
+            description: (Amazecc.apiUp ? "Answering at " : "Not answering at ") + page.cfg.api + (page.cfg.api.indexOf("127.0.0.1") >= 0 || page.cfg.api.indexOf("localhost") >= 0 ? ", on this computer" : ". Your VTOP login passes through this server.")
             Row {
                 spacing: Theme.space.s2
                 LField { id: apiField; width: 220; icon: "link"; text: page.cfg.api; clearOnAccept: false
@@ -243,7 +229,7 @@ Page {
         SetRow {
             icon: "privacy_tip"
             title: "What stays where"
-            description: "Login: system keyring. Timetable, attendance, marks and exams: ~/.local/state/lumen/amazecc-data.json, readable only by you. Signing out removes all three."
+            description: "Login in the system keyring, the rest in a file only you can read. Signing out removes both."
         }
     }
 }

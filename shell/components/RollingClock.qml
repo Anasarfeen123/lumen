@@ -46,7 +46,7 @@ Row {
             Rectangle {
                 visible: root.flip && cell.isDigit
                 anchors.fill: parent
-                radius: 4
+                radius: Theme.radius.xs
                 color: Theme.withAlpha(Theme.text, 0.08)
                 border.width: 1; border.color: Theme.withAlpha(Theme.text, 0.06)
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 1; color: Theme.withAlpha(Theme.bg, 0.22) }
@@ -118,7 +118,6 @@ Row {
         font.family: Theme.fontUi
         font.pixelSize: Math.round(root.pixelSize * 0.62)
         font.variableAxes: ({ "wght": Math.min(800, root.weight + 50), "ROND": Theme.clockRoundness })
-        font.letterSpacing: 0.3
         renderType: Text.NativeRendering
         height: parent.height
         verticalAlignment: Text.AlignBottom

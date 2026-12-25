@@ -10,6 +10,11 @@ import Quickshell.Hyprland
 Singleton {
     id: root
     property bool open: false
+    onOpenChanged: open ? SurfaceState.claim(root) : SurfaceState.release(root)
+    Connections {
+        target: SurfaceState
+        function onActiveChanged() { if (root.open && SurfaceState.active !== root) root.open = false; }
+    }
     property var items: []              // { address, cls, title, workspace, wsId, toplevel }
     function show() {
         if (open) { open = false; return; }

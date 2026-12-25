@@ -35,7 +35,7 @@ AppPage {
             Rectangle { width: 64; height: 64; radius: Theme.radius.lg; color: Theme.withAlpha(Theme.accent, 0.12); LIcon { anchors.centerIn: parent; icon: "local_laundry_service"; size: 32; color: Theme.accent } }
             Column {
                 width: parent.width - 80; spacing: Theme.space.s1
-                LText { role: "caption"; color: Theme.accent; text: "NEXT COLLECTION"; font.letterSpacing: 1 }
+                LText { role: "caption"; color: Theme.accent; text: "Next collection" }
                 LText { width: parent.width; wrapMode: Text.Wrap; role: "title"; text: Amazecc.nextLaundry ? (Amazecc.nextLaundry.date === CollegeMath.dateKey(clock.date) ? "Today" : Qt.formatDate(new Date(Amazecc.nextLaundry.when), "ddd, d MMM")) : !profile.room ? "Choose your room" : "No matching slot published" }
                 LText { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: [profile.block ? "Block " + profile.block : "", profile.room ? "Room " + profile.room : "", Amazecc.nextLaundry?.rooms ? "Rooms " + Amazecc.nextLaundry.rooms : ""].filter(x=>x).join(" · ") }
             }
@@ -108,7 +108,7 @@ AppPage {
                         onActivated: page.selectedDay = day
                         Rectangle { visible: parent.yours; width: 5; height: 5; radius: 3; color: Theme.accent; anchors { bottom: parent.bottom; bottomMargin: 4; horizontalCenter: parent.horizontalCenter } }
                         // a day you corrected: a small ring in the corner
-                        Rectangle { visible: parent.fix !== ""; width: 7; height: 7; radius: 4; color: "transparent"; border.width: 1.5
+                        Rectangle { visible: parent.fix !== ""; width: 7; height: 7; radius: height / 2; color: "transparent"; border.width: 1.5
                                     border.color: parent.fix === "add" ? Theme.accent : Theme.textMuted; anchors { top: parent.top; right: parent.right; margins: 5 } }
                         Rectangle { visible: parent.today; anchors { top: parent.top; topMargin: 3; horizontalCenter: parent.horizontalCenter } width: 14; height: 2; radius: 1; color: Theme.accent }
                         Accessible.name: valid ? Qt.formatDate(new Date(page.month.getFullYear(),page.month.getMonth(),day), "dddd, d MMMM") + (yours ? ", collection for your room" : "") : ""

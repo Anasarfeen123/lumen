@@ -10,8 +10,7 @@ Item {
     property real value: 0          // 0–1
     property string icon: ""
     property bool dimmed: false     // e.g. muted: fill turns neutral
-    property bool quiet: false      // neutral fill: a level is not "on" or "selected", so no accent
-    readonly property color onFill: dimmed ? Theme.textMuted : quiet ? Theme.text : Theme.onAccent
+    readonly property color onFill: dimmed ? Theme.textMuted : Theme.text
     property string accessibleLabel: ""
     property string valueText: ""   // "42%", at the right end; readable over the fill and the track
     readonly property real minimumValue: 0
@@ -66,7 +65,7 @@ Item {
             height: parent.height
             width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.value)))
             radius: height / 2
-            color: root.quiet ? Theme.withAlpha(Theme.text, root.dimmed ? 0.07 : 0.2) : root.dimmed ? Theme.surfaceHover : Theme.accent
+            color: Theme.withAlpha(Theme.text, root.dimmed ? 0.07 : 0.2)      // a level is not "on" or "selected": no accent
             Behavior on width { enabled: !root.dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro } }
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         }

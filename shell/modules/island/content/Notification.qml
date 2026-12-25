@@ -62,7 +62,7 @@ Item {
                 readonly property bool primary: index === 0
                 width: lbl.implicitWidth + Theme.space.s4 * 2
                 height: 32
-                radius: 16
+                radius: height / 2
                 Rectangle { anchors.fill: parent; radius: parent.radius; z: -1
                             color: parent.primary ? Theme.withAlpha(Theme.accent, parent.containsMouse ? 0.32 : 0.22) : Theme.surfaceElevated
                             border.width: 1; border.color: parent.primary ? Theme.withAlpha(Theme.accent, 0.5) : Theme.border

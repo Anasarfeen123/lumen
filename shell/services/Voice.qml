@@ -113,26 +113,6 @@ Singleton {
         }
     }
 
-    // ── the wake phrase ("hey halo") — off unless you turn it on ──
-    // Only while: the setting is on, whisper.cpp is set up, plugged in (unless
-    // allowed on battery), not on a call, not locked, not already listening or
-    // speaking, Halo not quiet for a game. A dot beside Halo shows it's on.
-    readonly property bool wakeWanted: (Persist.data.haloWake ?? false) && canListen && Persist.automates
-    readonly property bool wakeActive: wakeWanted && (Battery.pluggedIn || !Battery.available || (Persist.data.haloWakeBattery ?? false))
-                                       && !Meeting.live && !Lock.locked && !listening && !transcribing && !speaking && !(GameMode.on || Context.kind === "game")
-    signal woke(string rest)
-    Process {
-        id: wakeProc
-        running: root.wakeActive
-        command: [root.script, "wake", "--mic", Persist.data.haloMic ?? "auto"]
-        stdout: SplitParser {
-            onRead: line => {
-                let d; try { d = JSON.parse(line); } catch (e) { return; }
-                if (d.wake) { Sounds.play("notify"); root.woke(d.rest ?? ""); }
-            }
-        }
-    }
-
     // ── speaking ──
     readonly property bool headphones: /bluez|headphone|headset|buds|airpods|\bwh-|\bwf-|earphone/i.test((Audio.sink?.name ?? "") + " " + Audio.deviceName)
     readonly property bool wanted: {
@@ -182,7 +162,7 @@ Singleton {
     }
     function stop() { if (mouthProc.running) mouthProc.running = false; }
     // Lip-sync: the script sends the loudness of every 40 ms of speech, then
-    // says when playback starts; the ring's mouth follows it (-1 = not speaking)
+    // says when playback starts; the voice sheet follows it (-1 = not speaking)
     property real mouth: -1
     property var envelope: []
     property real playStart: 0

@@ -9,8 +9,6 @@ import ".."
 
 Page {
     id: page
-    title: "Find my laptop"
-    subtitle: "Ring it, lock it and see where it is from your phone — near or far. Messages go through ntfy.sh, a free public relay, sealed end to end: the relay sees only scrambled text."
     property bool armed: false              // "New keys" asks twice (DESIGN §0)
     property string sent: ""                // what "Send" did, said here (this app's island isn't on screen)
     Timer { id: disarm; interval: 5000; onTriggered: page.armed = false }
@@ -20,18 +18,14 @@ Page {
         SetRow {
             icon: "travel_explore"
             title: "Find my laptop"
-            description: !FindMy.enabled ? "Off. Turning it on makes a private channel and a key for your phone."
-                       : FindMy.status === "listening" ? "On — listening for your phone"
-                       : FindMy.status === "offline" ? "On — offline; it listens again when the internet is back"
-                       : "On" + (FindMy.status ? " — " + FindMy.status : "")
+            description: !FindMy.enabled ? "Ring it, lock it and see where it is from your phone. Messages go through ntfy.sh, sealed end to end." : FindMy.status === "listening" ? "Listening for your phone" : FindMy.status === "offline" ? "Offline; it listens again when the internet is back" : FindMy.status
             LSwitch { checked: FindMy.enabled; onToggled: FindMy.enable(!checked) }
         }
         SetRow {
             visible: FindMy.enabled
             icon: "phonelink"
             title: "Your phone's remote"
-            description: "A web page with this laptop's key inside — open it in your phone's browser (and bookmark it). Anyone with it can ring and lock the laptop: keep it on your phone only."
-                       + (page.sent ? "\n" + page.sent : FindMy.info.remote ? " Made before; send it again any time." : "")
+            description: "A web page with this laptop's key inside. Anyone with it can ring and lock the laptop, so keep it on your phone only." + (page.sent ? "\n" + page.sent : "")
             Row {
                 spacing: Theme.space.s2
                 Button { text: "Show file"; visible: !!FindMy.info.remote; onActivated: FindMy.showRemote() }
@@ -42,7 +36,7 @@ Page {
             visible: FindMy.enabled
             icon: "volume_up"
             title: "Try the alarm"
-            description: "What a ring sounds like here — loud, through the laptop's speakers, even with headphones in"
+            description: "Loud, through the speakers, even with headphones in"
             Button { text: FindMy.ringing ? "Stop" : "Ring now"; onActivated: FindMy.ringing ? FindMy.stop() : FindMy.ring("", false) }
         }
     }
@@ -53,8 +47,7 @@ Page {
         SetRow {
             icon: "lock_person"
             title: "Lost mode"
-            description: (FindMy.lost.on ?? false) ? "On — your message is on the lock screen, your notifications are hidden there, and it reports where it is every 15 minutes"
-                                                    : "Usually turned on from your phone (Lock it). Shows your message and number on the lock screen."
+            description: (FindMy.lost.on ?? false) ? "On: your message is on the lock screen, and it reports where it is every 15 minutes" : "Shows your message and number on the lock screen"
             LSwitch { checked: FindMy.lost.on ?? false; onToggled: FindMy.setLost(!checked, msg.text, phone.text) }
         }
         SetRow {
@@ -77,17 +70,17 @@ Page {
         SetRow {
             icon: "my_location"
             title: "How it finds itself"
-            description: "Locate sends the Wi-Fi networks around the laptop to BeaconDB, an open location database — only when you ask, or every 15 minutes in lost mode. Where BeaconDB doesn't know the networks yet (much of India), it's only as close as the city."
+            description: "Sends nearby Wi-Fi networks to BeaconDB, only when you ask or in lost mode. In much of India it's only as close as the city."
         }
         SetRow {
             icon: "photo_camera"
             title: "Photos"
-            description: "A webcam picture is taken only when your phone asks; the camera light comes on. Pictures travel sealed and the relay deletes them after about 3 hours."
+            description: "Only when your phone asks; the camera light comes on. The relay deletes pictures after about 3 hours."
         }
         SetRow {
             icon: "key"
             title: "New keys"
-            description: "If your phone is lost: replace the channel and key, then send the remote again. The old page stops working."
+            description: "If your phone is lost. The old page stops working; send the remote again."
             Button { text: page.armed ? "Click again to replace them" : "New keys"
                      onActivated: { if (!page.armed) { page.armed = true; disarm.restart(); return; } page.armed = false; FindMy.rotate(); } }
         }

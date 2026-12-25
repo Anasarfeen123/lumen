@@ -104,7 +104,7 @@ Item {
                 width: parent.width; height: 40
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    LText { role: "title"; font.pixelSize: 22; text: view.cur?.title ?? "" }
+                    LText { role: "title"; text: view.cur?.title ?? "" }
                 }
                 LText {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -171,7 +171,7 @@ Item {
                 visible: view.cur?.id === "mem"
                 width: parent.width; spacing: 6
                 readonly property var m: view.smp.mem ?? {}
-                LText { role: "caption"; color: Theme.textMuted; text: "COMPOSITION"; font.letterSpacing: 1 }
+                LText { role: "caption"; color: Theme.textMuted; text: "Composition" }
                 Rectangle {
                     width: parent.width; height: 26; radius: Theme.radius.sm; clip: true
                     color: Theme.withAlpha(Theme.text, 0.05); border.width: 1; border.color: Theme.border
@@ -197,7 +197,7 @@ Item {
             Column {
                 visible: !!view.cur?.disk && view.cur.disk.kind !== "zram"
                 width: parent.width; spacing: 6
-                LText { role: "caption"; color: Theme.textMuted; text: "SPACE"; font.letterSpacing: 1 }
+                LText { role: "caption"; color: Theme.textMuted; text: "Space" }
                 Repeater {
                     model: SystemMonitor.fs.filter(f => f.disk === view.cur?.disk?.dev)
                     delegate: Column {
@@ -210,8 +210,8 @@ Item {
                                     text: SystemMonitor.bytes(modelData.free) + " free of " + SystemMonitor.bytes(modelData.size) }
                         }
                         Rectangle {
-                            width: parent.width; height: 8; radius: 4; color: Theme.withAlpha(Theme.text, 0.07)
-                            Rectangle { height: parent.height; radius: 4; width: parent.width * modelData.used / modelData.size
+                            width: parent.width; height: 8; radius: height / 2; color: Theme.withAlpha(Theme.text, 0.07)
+                            Rectangle { height: parent.height; radius: height / 2; width: parent.width * modelData.used / modelData.size
                                         color: modelData.used / modelData.size > 0.9 ? Theme.error : Theme.accent }
                         }
                     }
@@ -247,9 +247,9 @@ Item {
                 }
                 HoverTarget {
                     anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                    width: 92; height: 34; radius: 17
+                    width: 92; height: 34; radius: height / 2
                     onClicked: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "gpu", "fix"])   // the shell checks the result
-                    Rectangle { anchors.fill: parent; radius: 17; z: -1; color: Theme.accent }
+                    Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.accent }
                     LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.onAccent; text: "Fix" }
                 }
             }
@@ -339,14 +339,14 @@ Item {
             Column {
                 visible: view.cur?.id === "cpu" && SystemMonitor.temps.length > 0
                 width: parent.width; spacing: 4
-                LText { role: "caption"; color: Theme.textMuted; text: "SENSORS"; font.letterSpacing: 1 }
+                LText { role: "caption"; color: Theme.textMuted; text: "Sensors" }
                 Flow {
                     width: parent.width; spacing: Theme.space.s2
                     Repeater {
                         model: SystemMonitor.temps
                         delegate: Rectangle {
                             required property var modelData
-                            width: tRow.implicitWidth + 20; height: 28; radius: 14
+                            width: tRow.implicitWidth + 20; height: 28; radius: height / 2
                             color: Theme.withAlpha(modelData.crit && modelData.c > modelData.crit - 10 ? Theme.error : Theme.text, 0.06)
                             Row { id: tRow; anchors.centerIn: parent; spacing: 6
                                   LText { role: "caption"; color: Theme.textMuted; text: modelData.chip + (modelData.label !== modelData.chip ? " · " + modelData.label : "") }

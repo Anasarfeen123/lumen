@@ -143,7 +143,7 @@ Item {
                     readonly property bool numeric: ["cpu", "mem", "disk", "net", "gpu", "pid", "threads"].includes(modelData.key)
                     Column {
                         anchors { verticalCenter: parent.verticalCenter; left: parent.numeric ? undefined : parent.left; right: parent.numeric ? parent.right : undefined; leftMargin: Theme.space.s3; rightMargin: Theme.space.s2 }
-                        LText { anchors.right: parent.parent.numeric ? parent.right : undefined; role: "title"; font.pixelSize: 15
+                        LText { anchors.right: parent.parent.numeric ? parent.right : undefined; role: "heading"
                                 visible: !!modelData.total; text: modelData.total ? (SystemMonitor.samples, modelData.total()) : "" }
                         Row {
                             anchors.right: parent.parent.numeric ? parent.right : undefined
@@ -212,7 +212,7 @@ Item {
                             anchors { left: parent.left; leftMargin: Theme.space.s2 + r.depth * 26; right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: Theme.space.s2
                             HoverTarget {
-                                width: 18; height: 18; radius: 9
+                                width: 18; height: 18; radius: height / 2
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: r.depth === 0 && r.g.count > 1 && !view.flat
                                 onClicked: { const x = Object.assign({}, view.expanded); x[r.g.key] = !x[r.g.key]; view.expanded = x; }
@@ -305,8 +305,8 @@ Item {
         property string icon
         property string text
         property bool danger: false
-        width: bRow.implicitWidth + 24; height: 34; radius: 17
-        Rectangle { anchors.fill: parent; radius: 17; z: -1; color: b.danger ? Theme.withAlpha(Theme.error, b.containsMouse ? 0.22 : 0.12) : Theme.withAlpha(Theme.text, b.containsMouse ? 0.1 : 0.06)
+        width: bRow.implicitWidth + 24; height: 34; radius: height / 2
+        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: b.danger ? Theme.withAlpha(Theme.error, b.containsMouse ? 0.22 : 0.12) : Theme.withAlpha(Theme.text, b.containsMouse ? 0.1 : 0.06)
                     border.width: 1; border.color: b.danger ? Theme.withAlpha(Theme.error, 0.4) : Theme.border }
         Row { id: bRow; anchors.centerIn: parent; spacing: 6
               LIcon { icon: b.icon; size: 16; color: b.danger ? Theme.error : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
@@ -343,7 +343,7 @@ Item {
                         id: cmdText
                         x: 8; y: 8; width: parent.width - 16
                         readOnly: true; selectByMouse: true; wrapMode: TextEdit.WrapAnywhere
-                        color: Theme.textSecondary; font.family: "monospace"; font.pixelSize: 11
+                        color: Theme.textSecondary; font.family: "monospace"; font.pixelSize: Theme.size.caption
                         text: details.d?.cmd || view.sel?.members[0]?.cmd || "(kernel thread)"
                     }
                 }
@@ -356,7 +356,7 @@ Item {
                 // Priority
                 Column {
                     width: parent.width; spacing: 6
-                    LText { role: "caption"; color: Theme.textMuted; text: "PRIORITY"; font.letterSpacing: 1 }
+                    LText { role: "caption"; color: Theme.textMuted; text: "Priority" }
                     Segmented {
                         width: parent.width
                         options: [{ id: "-5", label: "High" }, { id: "0", label: "Normal" }, { id: "10", label: "Low" }, { id: "19", label: "Lowest" }]
@@ -392,14 +392,14 @@ Item {
                 Column {
                     visible: (details.d?.ports ?? []).length > 0
                     width: parent.width; spacing: 3
-                    LText { role: "caption"; color: Theme.textMuted; text: "LISTENING"; font.letterSpacing: 1 }
+                    LText { role: "caption"; color: Theme.textMuted; text: "Listening" }
                     Repeater { model: details.d?.ports ?? []; delegate: LText { required property var modelData; role: "body"; font.family: "monospace"; text: modelData.proto + "  " + modelData.local } }
                 }
                 // Children
                 Column {
                     visible: (details.d?.children ?? []).length > 0
                     width: parent.width; spacing: 3
-                    LText { role: "caption"; color: Theme.textMuted; text: "STARTED " + (details.d?.children ?? []).length + " PROCESSES"; font.letterSpacing: 1 }
+                    LText { role: "caption"; color: Theme.textMuted; text: "Started " + (details.d?.children ?? []).length + " processes" }
                     Repeater {
                         model: (details.d?.children ?? []).slice(0, 12)
                         delegate: HoverTarget {

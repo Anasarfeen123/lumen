@@ -12,19 +12,25 @@
 | <kbd>Super</kbd> + <kbd>C</kbd> | Code editor |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> | Task manager |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> | Volume mixer |
-| Tap <kbd>Super</kbd> | Overview & search (tap Super) |
-| <kbd>Super</kbd> + <kbd>Space</kbd> | Overview & search |
+| Tap <kbd>Super</kbd> | Overview & search |
 | <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard history |
 | <kbd>Super</kbd> + <kbd>.</kbd> | Emoji picker |
-| <kbd>Super</kbd> + <kbd>I</kbd> | Lumen Settings |
+| <kbd>Super</kbd> + <kbd>I</kbd> | Settings |
 | <kbd>Super</kbd> + <kbd>O</kbd> | Notes |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | New note |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> | Lumen Halo (AI) |
-| <kbd>Super</kbd> + <kbd>Z</kbd> | Circle to search (draw round anything) |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> | Talk to Halo (tap, or hold to talk) |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Halo: read the selection aloud |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>.</kbd> | Halo: stop talking / listening |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> | Messages: reply, find a chat (WhatsApp) |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>A</kbd> | AmazeCC |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> | Messages |
+
+## Halo
+
+| Keys | Action |
+|---|---|
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> | Halo |
+| <kbd>Super</kbd> + <kbd>Z</kbd> | Circle to search |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> | Talk to Halo (tap or hold) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Read the selection aloud |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>.</kbd> | Stop talking or listening |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Space</kbd> | Ask Halo about the screen |
 
 ## Windows
 
@@ -34,13 +40,37 @@
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Force-kill (click a window) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> | Float / tile |
 | <kbd>Super</kbd> + <kbd>F</kbd> | Fullscreen |
-| <kbd>Super</kbd> + <kbd>D</kbd> | Maximise (keeps bar and gaps) |
+| <kbd>Super</kbd> + <kbd>D</kbd> | Maximise |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd> | Keep on all workspaces |
 | <kbd>Super</kbd> + <kbd>U</kbd> | Pseudo-tile |
 | <kbd>Super</kbd> + <kbd>J</kbd> | Flip split |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd> | Menu of the focused app |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Apps running in the background (tray) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> | Window transparency on/off |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Background apps (tray) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> | Window transparency |
+| <kbd>Alt</kbd> + <kbd>Tab</kbd> | Switch windows |
+| <kbd>Alt</kbd> + <kbd>`</kbd> | Switch between this app's windows |
+| <kbd>Super</kbd> + <kbd>H</kbd> | Minimise |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Show minimised windows |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> | Floating terminal |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> | Float and centre |
+
+## Tools
+
+| Keys | Action |
+|---|---|
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> | Live captions |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Reopen the app you just closed |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>F</kbd> | Find the pointer |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>D</kbd> | Draw on the screen |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>P</kbd> | Picture in picture |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Copy text from the screen (OCR) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | Colour picker |
+
+## Arrange
+
+| Keys | Action |
+|---|---|
+| <kbd>Super</kbd> + <kbd>K</kbd> | Snap layouts |
 | <kbd>Super</kbd> + <kbd>← → ↑ ↓</kbd> | Focus |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Move window |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>→</kbd> | Take window to next / previous workspace |
@@ -51,16 +81,7 @@
 | <kbd>Super</kbd> + <kbd>Right-drag</kbd> | Resize with the mouse |
 | <kbd>Super</kbd> + <kbd>G</kbd> | Group windows (tabs) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Tab</kbd> | Next tab in group |
-| <kbd>Alt</kbd> + <kbd>Tab</kbd> | Switch windows (release Alt to pick) |
-| <kbd>Alt</kbd> + <kbd>`</kbd> | Switch between this app's windows |
-| <kbd>Super</kbd> + <kbd>H</kbd> | Minimise (tuck the window away) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Show minimised windows |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> | Floating terminal |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> | Float, size and centre the window (focus it) |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd> | Swap with the window to the left / right / up / down |
-| <kbd>Super</kbd> + <kbd>Home</kbd> | First workspace with windows |
-| <kbd>Super</kbd> + <kbd>End</kbd> | Last workspace with windows |
-| <kbd>Super</kbd> + <kbd>Backspace</kbd> | Back to the last workspace |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Swap windows |
 
 ## Workspaces
 
@@ -69,18 +90,22 @@
 | <kbd>Super</kbd> + <kbd>1…0</kbd> | Go to workspace |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>1…0</kbd> | Send window to (follow) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>1…0</kbd> | Send window to (stay) |
-| <kbd>Super</kbd> + <kbd>Tab</kbd> | Overview |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | All windows (Exposé) |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>→</kbd> | Next workspace |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>←</kbd> | Previous workspace |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>→</kbd> | Next workspace with windows (wraps) |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>←</kbd> | Previous workspace with windows (wraps) |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>→</kbd> | Next workspace with windows |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>←</kbd> | Previous workspace with windows |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>PgDn</kbd> | Send window to next workspace |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>PgUp</kbd> | Send window to previous workspace |
 | <kbd>Super</kbd> + <kbd>Back button</kbd> | Previous / next workspace (Back / Forward buttons) |
 | <kbd>Super</kbd> + <kbd>S</kbd> | Scratchpad |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Send window to scratchpad |
 | <kbd>F12</kbd> | Drop-down terminal |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> | Music scratchpad (opens your music app) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> | Music scratchpad |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | WhatsApp scratchpad |
+| <kbd>Super</kbd> + <kbd>Home</kbd> | First workspace with windows |
+| <kbd>Super</kbd> + <kbd>End</kbd> | Last workspace with windows |
+| <kbd>Super</kbd> + <kbd>Backspace</kbd> | Back to the last workspace |
 
 ## Media
 
@@ -90,7 +115,7 @@
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Play / pause |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | Next track |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> | Previous track |
-| <kbd>Super</kbd> + <kbd>M</kbd> | Expand the island (media) — Esc closes |
+| <kbd>Super</kbd> + <kbd>M</kbd> | Open the player |
 
 ## Laptop keys
 
@@ -100,9 +125,9 @@
 | <kbd>Touchpad key</kbd> | Touchpad on / off |
 | <kbd>Keyboard light +</kbd> | Keyboard light up |
 | <kbd>Keyboard light −</kbd> | Keyboard light down |
-| <kbd>Super</kbd> + <kbd>P</kbd> | Displays: extend · mirror · external only · laptop only |
-| <kbd>Calculator key</kbd> | Calculator (the overview, ready for maths) |
-| <kbd>Fn key</kbd> | Power mode: balanced → performance → saver |
+| <kbd>Super</kbd> + <kbd>P</kbd> | Displays |
+| <kbd>Calculator key</kbd> | Calculator |
+| <kbd>Fn key</kbd> | Power mode |
 | <kbd>Power button</kbd> | Power menu |
 
 ## Control centre
@@ -111,9 +136,9 @@
 |---|---|
 | <kbd>Super</kbd> + <kbd>N</kbd> | Notifications |
 | <kbd>Super</kbd> + <kbd>A</kbd> | Control centre |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> | Your day: agenda, to-dos, calendar, weather |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Focus (Do Not Disturb) |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd> | Cycle Focus modes (Work, Game, Sleep …) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> | Planner |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Do Not Disturb |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd> | Next Focus mode |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | Clear notifications |
 
 ## Capture
@@ -124,13 +149,12 @@
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Screenshot (region) |
 | <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot (window) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | Screenshot and annotate |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Copy text from the screen (OCR) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | Colour picker (saved to colour clipboard) |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Scrolling screenshot (again: finish) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record a region (again: stop) |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Record the screen |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record the screen with sound |
 
-## Look
+## Lumen
 
 | Keys | Action |
 |---|---|
@@ -138,6 +162,12 @@
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Random wallpaper |
 | <kbd>Super</kbd> + <kbd>=</kbd> | Zoom in |
 | <kbd>Super</kbd> + <kbd>−</kbd> | Zoom out |
+| <kbd>Super</kbd> + <kbd>R</kbd> | Run a command |
+| <kbd>Super</kbd> + <kbd>X</kbd> | Drop Zone shelf |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Folders |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot workbench |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Keep awake |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>W</kbd> | Send the clipboard to WhatsApp |
 
 ## Scroll & mouse
 
@@ -152,19 +182,6 @@
 | <kbd>Super</kbd> + <kbd>mouse:274</kbd> | Middle-click: float / tile the window |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>mouse:274</kbd> | Ctrl+middle-click: play / pause |
 
-## Lumen
-
-| Keys | Action |
-|---|---|
-| <kbd>Super</kbd> + <kbd>R</kbd> | Run a command (the overview, ready) |
-| <kbd>Super</kbd> + <kbd>X</kbd> | Drop Zone shelf |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Folder portals and file shelf |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot workbench |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Caffeine: keep awake (right-click its toggle for a timer) |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Space</kbd> | Ask Halo about the screen |
-| <kbd>Super</kbd> + <kbd>B</kbd> | Your day (planner) |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>W</kbd> | Send the clipboard to WhatsApp |
-
 ## Session
 
 | Keys | Action |
@@ -172,9 +189,10 @@
 | <kbd>Super</kbd> + <kbd>L</kbd> | Lock |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Sleep |
 | <kbd>Super</kbd> + <kbd>Esc</kbd> | Power menu |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Esc</kbd> | Turn the screens off |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> | Exit Hyprland (emergency) |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>R</kbd> | Reload Lumen |
-| <kbd>Super</kbd> + <kbd>/</kbd> | This cheatsheet |
+| <kbd>Super</kbd> + <kbd>/</kbd> | Shortcuts |
 
 ## Gestures & mouse
 

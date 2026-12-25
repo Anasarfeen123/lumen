@@ -9,7 +9,6 @@ import ".."
 
 Page {
     id: page
-    title: "Display"
 
     // ── Screens: drag them into place, pick a mode and a scale; Apply sets it
     // live and asks to keep it (15 s, then it goes back by itself) ──
@@ -87,7 +86,7 @@ Page {
                     x: ma.drag.active ? x : map.ox + (modelData.x - map.box.x0) * map.k
                     y: ma.drag.active ? y : map.oy + (modelData.y - map.box.y0) * map.k
                     width: d.w * map.k; height: d.h * map.k
-                    radius: 8
+                    radius: Theme.radius.xs
                     color: index === page.selected ? Theme.withAlpha(Theme.accent, 0.28) : Theme.withAlpha(Theme.text, 0.1)
                     border.width: index === page.selected ? 2 : 1
                     border.color: index === page.selected ? Theme.accent : Theme.border
@@ -150,9 +149,9 @@ Page {
                         required property var modelData
                         enabled: modelData.id !== "apply" || page.dirty
                         opacity: enabled ? 1 : 0.4
-                        width: lb.implicitWidth + 28; height: 32; radius: 16
+                        width: lb.implicitWidth + 28; height: 32; radius: height / 2
                         onClicked: modelData.id === "keep" ? page.keep() : modelData.id === "revert" ? page.revert() : page.apply()
-                        Rectangle { anchors.fill: parent; radius: 16; z: -1; color: modelData.id === "revert" ? "transparent" : Theme.accent; border.width: 1; border.color: modelData.id === "revert" ? Theme.border : Theme.accent }
+                        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: modelData.id === "revert" ? "transparent" : Theme.accent; border.width: 1; border.color: modelData.id === "revert" ? Theme.border : Theme.accent }
                         LText { id: lb; anchors.centerIn: parent; role: "bodyStrong"; text: modelData.label; color: modelData.id === "revert" ? Theme.text : Theme.onAccent }
                     }
                 }
@@ -170,7 +169,7 @@ Page {
         SetRow {
             icon: "brightness_4"
             title: "Even dimmer"
-            description: "Below the screen's lowest backlight: the picture itself is dimmed. Brightness-down at the bottom does this too; it resets when you log in again."
+            description: "Below the backlight's lowest. Resets when you log in again."
             LSlider { width: 260; icon: "dark_mode"; value: (100 - Brightness.extraDim) / 75; onMoved: v => Brightness.setExtraDim(100 - v * 75) }
         }
     }
@@ -199,10 +198,7 @@ Page {
         SetRow {
             icon: "wb_twilight"
             title: "Automatically"
-            description: Persist.data.nightLightAuto === "sun"
-                ? "On at sunset (" + Qt.formatTime(Sun.sunset, Theme.timeFormatFull) + "), off at sunrise (" + Qt.formatTime(Sun.sunrise, Theme.timeFormatFull) + ")"
-                  + (Sun.known ? "" : " — set your city in the left sidebar for exact times")
-                : Persist.data.nightLightAuto === "custom" ? "On and off at the hours you choose" : "Only when you switch it"
+            description: Persist.data.nightLightAuto === "sun" ? "On at " + Qt.formatTime(Sun.sunset, Theme.timeFormatFull) + ", off at " + Qt.formatTime(Sun.sunrise, Theme.timeFormatFull) + (Sun.known ? "" : ". Set your city in the planner for exact times.") : ""
             Segmented {
                 width: 340
                 options: [{ id: "off", label: "Off" }, { id: "sun", label: "Sunset → sunrise" }, { id: "custom", label: "Custom" }]
@@ -226,7 +222,7 @@ Page {
         SetRow {
             icon: "palette"
             title: "Not in colour work"
-            description: "Night light steps aside while one of these apps is the window you're using" + (NightLight.excepted ? " — paused now" : "")
+            description: "Pauses while one of these is the window you're using" + (NightLight.excepted ? " (paused now)" : "")
             LField {
                 width: 300; clearOnAccept: false
                 text: (Persist.data.nightLightExcept ?? []).join(", ")

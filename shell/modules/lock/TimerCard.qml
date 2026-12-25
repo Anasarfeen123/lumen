@@ -56,9 +56,9 @@ FrostPane {
                 model: [5, 10, 25]
                 HoverTarget {
                     required property int modelData
-                    width: 44; height: 30; radius: 15
+                    width: 44; height: 30; radius: height / 2
                     onClicked: Countdown.startTimer(modelData * 60000, "")
-                    Rectangle { anchors.fill: parent; radius: 15; z: -1; color: Theme.withAlpha(Theme.text, 0.08); border.width: 1; border.color: Theme.border }
+                    Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.text, 0.08); border.width: 1; border.color: Theme.border }
                     LText { anchors.centerIn: parent; role: "bodyStrong"; text: modelData + "m" }
                 }
             }

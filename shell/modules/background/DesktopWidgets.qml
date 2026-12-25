@@ -66,13 +66,13 @@ PanelWindow {
         // what's playing, in glass
         Rectangle {
             visible: Media.present
-            width: 360; height: 64; radius: 18
+            width: 360; height: 64; radius: Theme.radius.lg
             color: Theme.withAlpha(Theme.scrim, 0.35)
             border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.15)
             ClippingRectangle {
                 id: art
                 x: 10; anchors.verticalCenter: parent.verticalCenter
-                width: 44; height: 44; radius: 10; color: Theme.withAlpha(Theme.onMedia, 0.1)
+                width: 44; height: 44; radius: Theme.radius.sm; color: Theme.withAlpha(Theme.onMedia, 0.1)
                 Image { anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(88, 88); asynchronous: true }
             }
             Column {
@@ -86,7 +86,7 @@ PanelWindow {
                 width: 36; height: 36
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Media.toggle()
-                Rectangle { anchors.fill: parent; radius: 18; color: Theme.withAlpha(Theme.onMedia, parent.containsMouse ? 0.3 : 0.2) }
+                Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.withAlpha(Theme.onMedia, parent.containsMouse ? 0.3 : 0.2) }
                 LIcon { anchors.centerIn: parent; icon: Media.playing ? "pause" : "play_arrow"; size: 22; fill: 1; color: Theme.onMedia }
                 hoverEnabled: true
             }

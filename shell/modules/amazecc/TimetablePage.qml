@@ -88,7 +88,7 @@ AppPage {
                                     color: blk.lab ? Theme.withAlpha(Theme.accent, 0.6) : Theme.accent }
                         Column {
                             anchors { left: parent.left; leftMargin: 9; right: parent.right; rightMargin: 4; top: parent.top; topMargin: 4 }
-                            LText { width: parent.width; elide: Text.ElideRight; font.pixelSize: 12; font.weight: Font.DemiBold; text: blk.modelData.title }
+                            LText { width: parent.width; elide: Text.ElideRight; font.pixelSize: Theme.size.panelCaption; font.weight: Font.DemiBold; text: blk.modelData.title }
                             LText { visible: blk.height > 38; width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
                                     text: blk.modelData.venue + (blk.lab ? " · Lab" : "") }
                         }
@@ -99,7 +99,7 @@ AppPage {
                     visible: dayCol.isToday && Amazecc.nowMin >= page.from && Amazecc.nowMin <= page.to
                     y: grid.headH + (Amazecc.nowMin - page.from) * grid.k
                     width: parent.width; height: 2; color: Theme.error
-                    Rectangle { x: -4; y: -3; width: 8; height: 8; radius: 4; color: Theme.error }
+                    Rectangle { x: -4; y: -3; width: 8; height: 8; radius: height / 2; color: Theme.error }
                 }
             }
         }

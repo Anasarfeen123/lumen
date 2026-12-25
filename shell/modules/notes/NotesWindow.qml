@@ -290,7 +290,7 @@ FloatingWindow {
                         spacing: 2
                         // Phone sync: state at a glance, click for Settings → Notes
                         HoverTarget {
-                            width: 32; height: 32; radius: 16
+                            width: 32; height: 32; radius: height / 2
                             onClicked: SettingsState.launch("notes")
                             LIcon {
                                 anchors.centerIn: parent; size: 18
@@ -324,9 +324,9 @@ FloatingWindow {
                         delegate: HoverTarget {
                             required property string modelData
                             readonly property bool on: search.text.trim().toLowerCase() === "#" + modelData
-                            width: tagText.implicitWidth + 16; height: 24; radius: 12
+                            width: tagText.implicitWidth + 16; height: 24; radius: height / 2
                             onClicked: search.text = on ? "" : "#" + modelData
-                            Rectangle { anchors.fill: parent; radius: 12; z: -1; color: parent.on ? Theme.withAlpha(Theme.accent, 0.18) : Theme.withAlpha(Theme.text, 0.05)
+                            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: parent.on ? Theme.withAlpha(Theme.accent, 0.18) : Theme.withAlpha(Theme.text, 0.05)
                                         border.width: 1; border.color: parent.on ? Theme.withAlpha(Theme.accent, 0.45) : Theme.border }
                             LText { id: tagText; anchors.centerIn: parent; role: "caption"; color: parent.on ? Theme.accent : Theme.textSecondary; text: "#" + modelData }
                         }
@@ -347,7 +347,7 @@ FloatingWindow {
                 section.delegate: LText {
                     required property string section
                     x: Theme.space.s5; height: 28; verticalAlignment: Text.AlignBottom; bottomPadding: 4
-                    role: "caption"; color: Theme.textMuted; font.letterSpacing: 1; text: section.toUpperCase()
+                    role: "caption"; color: Theme.textMuted; text: section
                 }
                 Keys.onReturnPressed: { const n = model[currentIndex]; if (n) win.openNote(n.file); }
                 Keys.onUpPressed: e => { if (currentIndex <= 0) search.input.forceActiveFocus(); else e.accepted = false; }
@@ -404,7 +404,7 @@ FloatingWindow {
                             visible: !row.isHit && row.modelData.open > 0
                             spacing: 3
                             LIcon { icon: "check_box_outline_blank"; size: 12; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: "caption"; font.pixelSize: 10; color: Theme.accent; text: row.modelData.open + " to do"; anchors.verticalCenter: parent.verticalCenter }
+                            LText { role: "caption"; color: Theme.accent; text: row.modelData.open + " to do"; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                 }
@@ -433,14 +433,14 @@ FloatingWindow {
                     x: Theme.space.s3; y: 6
                     spacing: 2
                     HoverTarget {
-                        width: tRow.implicitWidth + 16; height: 32; radius: 16
+                        width: tRow.implicitWidth + 16; height: 32; radius: height / 2
                         onClicked: { sideFoot.trashOpen = !sideFoot.trashOpen; if (sideFoot.trashOpen) Notes.refreshTrash(); }
                         Row { id: tRow; anchors.centerIn: parent; spacing: 5
                               LIcon { icon: "delete"; size: 15; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                               LText { role: "caption"; color: Theme.textSecondary; text: "Recently deleted"; anchors.verticalCenter: parent.verticalCenter } }
                     }
                     HoverTarget {
-                        width: fRow.implicitWidth + 16; height: 32; radius: 16
+                        width: fRow.implicitWidth + 16; height: 32; radius: height / 2
                         onClicked: Quickshell.execDetached(["xdg-open", Notes.dir])
                         Row { id: fRow; anchors.centerIn: parent; spacing: 5
                               LIcon { icon: "folder_open"; size: 15; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
@@ -456,7 +456,7 @@ FloatingWindow {
                         width: ListView.view.width; height: 34
                         LText { anchors { left: parent.left; leftMargin: Theme.space.s5; right: put.left; verticalCenter: parent.verticalCenter }
                                 elide: Text.ElideRight; role: "caption"; color: Theme.textSecondary; text: modelData.title }
-                        HoverTarget { id: put; width: 70; height: 26; radius: 13; anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
+                        HoverTarget { id: put; width: 70; height: 26; radius: height / 2; anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                                       onClicked: Notes.restore(modelData.name)
                                       LText { anchors.centerIn: parent; role: "caption"; color: Theme.accent; text: "Restore" } }
                     }
@@ -481,11 +481,11 @@ FloatingWindow {
                         text: "Ctrl+N new · Ctrl+F search · Super+Shift+O from anywhere" }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: nb.implicitWidth + 32; height: 36; radius: 18; color: Theme.accent
+                    width: nb.implicitWidth + 32; height: 36; radius: height / 2; color: Theme.accent
                     Row { id: nb; anchors.centerIn: parent; spacing: 6
                           LIcon { icon: "add"; size: 16; color: Theme.onAccent; anchors.verticalCenter: parent.verticalCenter }
                           LText { role: "bodyStrong"; color: Theme.onAccent; text: "New note"; anchors.verticalCenter: parent.verticalCenter } }
-                    HoverTarget { anchors.fill: parent; radius: 18; onClicked: Notes.create("") }
+                    HoverTarget { anchors.fill: parent; radius: height / 2; onClicked: Notes.create("") }
                 }
             }
 
@@ -502,7 +502,7 @@ FloatingWindow {
                     text: current
                     color: Theme.text
                     selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                    font.family: Theme.fontUi; font.pixelSize: 22; font.weight: Font.DemiBold
+                    font.family: Theme.fontUi; font.pixelSize: Theme.size.title; font.weight: Font.DemiBold
                     clip: true
                     onEditingFinished: if (text.trim() && text.trim() !== current) { win.saveNow(); Notes.rename(win.current, text.trim()); }
                     Keys.onEscapePressed: { text = current; editor.forceActiveFocus(); }
@@ -577,9 +577,9 @@ FloatingWindow {
                 Row {
                     anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                     spacing: Theme.space.s1
-                    HoverTarget { width: 92; height: 30; radius: 15; onClicked: win.keepMine()
+                    HoverTarget { width: 92; height: 30; radius: height / 2; onClicked: win.keepMine()
                                   LText { anchors.centerIn: parent; role: "caption"; color: Theme.accent; text: "Keep mine" } }
-                    HoverTarget { width: 92; height: 30; radius: 15; onClicked: win.useTheirs()
+                    HoverTarget { width: 92; height: 30; radius: height / 2; onClicked: win.useTheirs()
                                   LText { anchors.centerIn: parent; role: "caption"; text: "Use theirs" } }
                 }
             }
@@ -608,7 +608,7 @@ FloatingWindow {
                     selectByMouse: true
                     persistentSelection: true
                     font.family: Theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.size.heading
                     background: null
                     onTextChanged: if (!win.loading) { win.dirty = true; saveTimer.restart(); }
                     Keys.onPressed: e => {
@@ -647,7 +647,7 @@ FloatingWindow {
                     palette.linkVisited: Theme.accent
                     linkColor: Theme.accent
                     font.family: Theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.size.heading
                     lineHeight: 1.15
                     baseUrl: "file://" + Notes.dir + "/"
                     onLinkActivated: link => link.startsWith("note:") ? win.openByTitle(decodeURIComponent(link.slice(5))) : Qt.openUrlExternally(link)

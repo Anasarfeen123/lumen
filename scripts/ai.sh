@@ -264,7 +264,7 @@ ask)
         stream --max-time 300 -H @"$TMP/h" --data-binary @"$body" "${LUMEN_AI_URL_ANTHROPIC:-https://api.anthropic.com/v1}/messages" ;;
     openai|gemini|openrouter|groq|mistral|custom)
         b=$(base_url "$provider")
-        [ -n "$b" ] || err "Set your server's address first — Settings → Halo → Custom."
+        [ -n "$b" ] || err "Set your server's address first — Settings → Halo → Models."
         [ "$provider" = custom ] || [ -s "$(key_file "$provider")" ] || err "No $PROVIDER_LABEL API key yet — add one in Settings → Halo."
         images_json "$req"
         jq -c --slurpfile imgs "$TMP/imgs.json" '

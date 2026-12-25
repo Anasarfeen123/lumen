@@ -12,8 +12,6 @@ import ".."
 
 Page {
     id: page
-    title: "Backup & recovery"
-    subtitle: "Snapshots of your files on a drive you choose, and a way back for Lumen itself. Restores never overwrite anything."
 
     readonly property string backup: Theme.lumenRoot + "/scripts/backup.sh"
     readonly property string recovery: Theme.lumenRoot + "/scripts/recovery.sh"
@@ -139,18 +137,13 @@ Page {
             icon: page.st.last?.ok === false ? "error" : "history"
             title: page.running ? "Backing up…" + (page.pct >= 0 ? " " + page.pct + "%" : "")
                  : "Last backup: " + page.ago(page.st.last?.time)
-            description: page.running ? "You can keep working, and close Settings; the island shows progress."
-                       : page.st.interrupted ? "The last backup was interrupted before it finished. Back up again to complete it."
-                       : page.st.progress?.e ? page.st.progress.e
-                       : page.st.last?.ok === false ? "The last attempt failed — details in ~/.local/state/lumen/backup.err"
-                       : page.st.last?.snapshot ? page.gb(page.st.last.size) + " of files · snapshot " + page.snapLabel(page.st.last.snapshot)
-                       : "Only changed files are copied after the first time."
+            description: page.running ? "You can keep working; the island shows progress" : page.st.interrupted ? "The last backup was interrupted. Back up again to complete it." : page.st.progress?.e ? page.st.progress.e : page.st.last?.ok === false ? "The last attempt failed: see ~/.local/state/lumen/backup.err" : page.st.last?.snapshot ? page.gb(page.st.last.size) + " of files · snapshot " + page.snapLabel(page.st.last.snapshot) : "Only changed files are copied after the first time"
             Button { text: page.running ? "Running…" : "Back up now"; enabled: !page.running && page.st.destOk === true; primary: enabled; opacity: enabled ? 1 : 0.45; onActivated: runProc.running = true }
         }
         SetRow {
             icon: "event_repeat"
             title: "Every day"
-            description: "Backs up once a day when the drive is plugged in (a systemd timer). Skipped quietly when it isn't."
+            description: "Once a day, when the drive is plugged in"
             LSwitch { checked: page.st.timer === true; onToggled: page.run([page.backup, "timer", checked ? "off" : "on"], checked ? "Daily backup off" : "Daily backup on") }
         }
         SetRow {
@@ -172,7 +165,7 @@ Page {
             visible: !page.cloud.installed
             icon: "cloud_off"
             title: "Back up to Google Drive, OneDrive, Dropbox…"
-            description: "Lumen uses rclone, from Fedora's own repositories. Install it once in a terminal (you'll be asked for your password): sudo dnf install rclone"
+            description: "In a terminal: sudo dnf install rclone"
             Button { primary: true; text: "Open a terminal"; onActivated: Quickshell.execDetached(["kitty", "--title", "Install rclone", "sh", "-c", "echo 'Installing rclone (cloud backups) from Fedora'\''s repositories:'; echo; sudo dnf install rclone; echo; echo 'Done — close this and go back to Settings.'; read -r _"]) }
         }
         SetRow {
@@ -213,7 +206,7 @@ Page {
             visible: page.cloudRemote?.sharedClientId === true
             icon: "warning"
             title: "This Google Drive connection is being retired"
-            description: "It uses rclone's shared Google client ID, which Google is retiring during 2026; backups to it can stop at any time. Create your own client ID (rclone.org/drive/#making-your-own-client-id), then run Set up again."
+            description: "rclone's shared Google ID is being retired during 2026, so backups can stop. Make your own (rclone.org/drive/#making-your-own-client-id), then Set up again."
         }
         SetRow {
             visible: page.cloud.installed && (page.cloud.cloud?.remote ?? "") !== ""
@@ -253,7 +246,7 @@ Page {
                 required property string modelData
                 icon: "photo_library"
                 title: page.snapLabel(modelData)
-                description: "Open it like any folder, or bring a folder back as a copy in ~/Restored"
+                description: "Restores go to a copy in ~/Restored"
                 Row {
                     spacing: Theme.space.s2
                     Button { text: "Open"; onActivated: Quickshell.execDetached([page.backup, "open", modelData]) }
@@ -281,7 +274,7 @@ Page {
         SetRow {
             icon: "settings_backup_restore"
             title: "Settings backups"
-            description: "Theme, shell preferences, planner, notes, snapshots and your local.lua — saved automatically once a day at login. The last 20 are kept."
+            description: "Settings, planner and notes, saved daily at login. The last 20 are kept."
             Button { text: "Back up now"; onActivated: page.run([page.recovery, "config-backup"], "Lumen's settings saved") }
         }
         Repeater {
@@ -305,20 +298,19 @@ Page {
         SetRow {
             icon: "health_and_safety"
             title: "Safe mode at next login"
-            description: page.safe === "on" ? "On — the next login starts without the Lumen shell: a terminal with the recovery menu. Only once."
-                                            : "Starts one login without the shell, with a terminal and the recovery menu. Useful if the desktop won't come up."
+            description: page.safe === "on" ? "On: the next login starts without the shell, once" : "One login without the shell, with a recovery menu"
             LSwitch { checked: page.safe === "on"; onToggled: page.run([page.recovery, "safe", checked ? "off" : "on"]) }
         }
         SetRow {
             icon: "terminal"
             title: "Recovery menu"
-            description: "The same tools in a terminal. From a TTY (Ctrl+Alt+F3), log in and run: ~/.config/lumen/bin/lumen recovery"
+            description: "From a TTY (Ctrl+Alt+F3): ~/.config/lumen/bin/lumen recovery"
             Button { text: "Open"; onActivated: Quickshell.execDetached(["kitty", "--title", "Lumen Recovery", "-e", Theme.lumenRoot + "/bin/lumen", "recovery"]) }
         }
         SetRow {
             icon: "format_paint"
             title: "Reset the generated theme"
-            description: "Moves generated/ aside and rebuilds it from the tokens — for when colours or app themes look broken."
+            description: "When colours or app themes look broken"
             Button {
                 text: page.confirming === "theme" ? "Press again to reset" : "Reset…"
                 primary: page.confirming === "theme"
@@ -328,7 +320,6 @@ Page {
         SetRow {
             icon: "fact_check"
             title: "Health check and logs"
-            description: "Config errors, contrast, missing programs, and the startup, shell and system logs"
             Button { text: "Open Advanced"; onActivated: SettingsState.page = "advanced" }
         }
         SetRow { visible: page.note !== ""; icon: "info"; title: page.note }

@@ -38,7 +38,7 @@ DetailPage {
         Item {
             height: 34
             LText { anchors { left: parent.left; leftMargin: Theme.space.s2; bottom: parent.bottom; bottomMargin: 6 }
-                    role: "panelCaption"; color: Theme.textMuted; text: "APPS"; font.letterSpacing: 1 }
+                    role: "panelCaption"; color: Theme.textMuted; text: "Apps" }
         }
     }
     Component {

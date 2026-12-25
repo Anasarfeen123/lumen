@@ -85,9 +85,9 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 
 ## Lumen Link (your phone, via KDE Connect) · *needs setup*
 
-- **Connects where Wi-Fi won't:** Settings → Lumen Link notices networks that keep devices apart (hostels, campuses, cafés) and offers ways around it: connect by the phone's address, a USB cable with USB tethering, Bluetooth, or the phone's hotspot.
+- **Connects where Wi-Fi won't:** Settings → Phone notices networks that keep devices apart (hostels, campuses, cafés) and offers ways around it: connect by the phone's address, a USB cable with USB tethering, Bluetooth, or the phone's hotspot.
 - The island announces your phone with its battery, warns when it's low, and tells you when a file arrives (Open / Show).
-- Settings → Lumen Link shows the battery and how it's linked. Ring, send a file, send the clipboard and send a screenshot are in the launcher. Phone notifications arrive in the notification centre.
+- Settings → Phone shows the battery and how it's linked. Ring, send a file, send the clipboard and send a screenshot are in the launcher. Phone notifications arrive in the notification centre.
 
 ## WhatsApp (through your WhatsApp Web session) · *needs setup, experimental*
 
@@ -124,9 +124,8 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Other providers**, with your own key: Claude (Anthropic), OpenAI, Gemini, OpenRouter, Groq and Mistral; **your own server** (any OpenAI-compatible endpoint: LM Studio, llama.cpp, vLLM, LocalAI, Jan); and **Smart**, which picks a model per question from the free tiers you've added keys for and this computer. With a cloud provider, what you ask and any context you attach leave your computer; free tiers may use it for training.
 - **Vision:** the Screen chip, `/screen`, `/window`, circle to search (<kbd>Super</kbd>+<kbd>Z</kbd>) and images in files need a model that reads images.
 - **Files and PDFs:** `/pdf`, `/file`, `/rename` (you apply, with undo), `/quiz`.
-- **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs whisper.cpp), spoken replies, "Hey Halo".
-- **Off until you turn them on** (Settings → Halo): jobs, hands, memory, follow-up listening, Halo's ring beside the clock, and every proactive card below.
-- **Doing things:** jobs planned step by step with Lumen's tools (`/agent`), **hands** (clicking and typing for you; each click and keystroke asks first), routines, watches and saved workflows.
+- **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs whisper.cpp), spoken replies.
+- **Off until you turn them on** (Settings → Halo): memory, follow-up listening, and every proactive card below.
 - **Memory** you control (Settings → Halo lists and forgets it), plus calendar and email context, college and WhatsApp context.
 - **Proactive cards:** the watchful doctor, morning brief, "while you were away", evening wrap-up and break nudges.
 

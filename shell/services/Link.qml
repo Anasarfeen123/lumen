@@ -4,7 +4,7 @@ pragma Singleton
 //   status    devices, battery, how they're connected (Wi-Fi, USB, Bluetooth)
 //   events    the daemon's signals, live: a phone appearing or leaving,
 //             battery changes, files received — announced in the island
-//   doctor    why a phone isn't found, and the fixes (Settings → Lumen Link)
+//   doctor    why a phone isn't found, and the fixes (Settings → Phone)
 //   actions   ring, ping, send files / text / links / clipboard / a screenshot
 // Only the main shell announces events (Persist.automates); every view reads.
 import QtQuick
@@ -322,7 +322,7 @@ Singleton {
                     root.panHinted = true;
                     Island.notice("bluetooth", "Turn on Bluetooth tethering", "On your phone: Hotspot & tethering → Bluetooth tethering");
                 } else if (panProc.manual && r.reason === "away") Island.system("bluetooth_disabled", "Phone not in range", "Bluetooth couldn't reach it");
-                else if (panProc.manual && r.reason === "unsafe") Island.notice("warning", "Bluetooth network could take over the internet", "Settings → Lumen Link → Keep internet on Wi-Fi");
+                else if (panProc.manual && r.reason === "unsafe") Island.notice("warning", "Bluetooth network could take over the internet", "Settings → Phone → Keep internet on Wi-Fi");
             }
         }
     }

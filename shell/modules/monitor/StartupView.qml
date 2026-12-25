@@ -33,8 +33,8 @@ Item {
         section.delegate: LText {
             required property string section
             x: Theme.space.s2; height: 32; verticalAlignment: Text.AlignBottom; bottomPadding: 6
-            role: "caption"; color: Theme.textMuted; font.letterSpacing: 1
-            text: section === "autostart" ? "APPS" : "USER SERVICES"
+            role: "caption"; color: Theme.textMuted
+            text: section === "autostart" ? "Apps" : "User services"
         }
         delegate: Rectangle {
             id: it

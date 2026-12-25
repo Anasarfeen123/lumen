@@ -8,7 +8,6 @@ import qs.services
 import ".."
 
 Page {
-    title: "Bluetooth"
 
     function glyph(icon) {
         if (/headset|headphone|audio-card/.test(icon)) return "headphones";

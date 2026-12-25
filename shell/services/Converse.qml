@@ -3,14 +3,14 @@ pragma Singleton
 // rises from the bottom (modules/ai/VoiceSheet.qml), you speak (or type),
 // Halo answers in words and out loud, then listens for a follow-up.
 //
-//   open()            the sheet, listening (Super+Alt+H, "Hey Halo", the mic)
+//   open()            the sheet, listening (Super+Alt+H, or the mic)
 //   press()/release() Super+Alt+H: a tap listens until you pause; holding it
 //                     is push-to-talk (it stops when you let go)
 //   say(text)         what you said (or typed) → one turn
 //   follow-ups        after an answer Halo listens again for ~6 s; "thanks",
 //                     "stop", "never mind" end it; "repeat that" says it again
 // Answers come from Halo's own abilities first (Halo.intent), else the
-// agent for jobs, else the model; cards Halo says while the sheet is open
+// else the model; cards Halo says while the sheet is open
 // land in the sheet instead of the island.
 import QtQuick
 import Quickshell
@@ -74,9 +74,7 @@ Singleton {
         if (/^(slower|speak slower|talk slower)$/.test(l)) { Persist.data.haloVoiceRate = Math.max(0.7, (Persist.data.haloVoiceRate ?? 1) - 0.15); reply("Okay, slower."); return; }
         if (/^(faster|speak faster|talk faster)$/.test(l)) { Persist.data.haloVoiceRate = Math.min(1.5, (Persist.data.haloVoiceRate ?? 1) + 0.15); reply("Okay, faster."); return; }
         // Halo's own abilities answer in the sheet (Halo.say is routed here while it's open)
-        if (Ai.configured && Agent.multi(text)) { Agent.start(text, "island"); watchAgent = true; return; }
         if (Halo.handle(text, "voice")) { settleTimer.restart(); return; }
-        if (Ai.configured && Agent.wants(text)) { Agent.start(text, "island"); watchAgent = true; return; }
         if (!Ai.configured) { reply("I can do things like timers, reminders, your classes and settings — for anything else I need a model. Choose one in Settings → Halo."); return; }
         Halo.session = true;
         Halo.heard = text;
@@ -94,22 +92,11 @@ Singleton {
         afterAnswer(text, quick);
     }
     // Halo's own action that didn't say anything: "Done."
-    Timer { id: settleTimer; interval: 900; onTriggered: if (root.last?.state === "thinking" && !Ai.busy && !Agent.running) root.reply("Done.") }
+    Timer { id: settleTimer; interval: 900; onTriggered: if (root.last?.state === "thinking" && !Ai.busy) root.reply("Done.") }
     Timer { id: closeSoon; interval: 1400; onTriggered: root.close() }
 
     // the model's answer (Halo.answered → here while the sheet is open)
     function answered(answer) { reply(answer); }
-    // a job by the agent: its answer when it's done
-    property bool watchAgent: false
-    Connections {
-        target: Agent
-        function onRunsChanged() {
-            if (!root.watchAgent || !root.open) return;
-            const r = Agent.active;
-            if (r?.state === "done" || r?.state === "stopped") { root.watchAgent = false; root.reply(r.answer || "Stopped."); }
-        }
-    }
-
     // ── after an answer: speak it, then listen for a follow-up ──
     function afterAnswer(spoken, quick) {
         if (!open) return;

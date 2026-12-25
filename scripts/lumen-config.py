@@ -7,7 +7,7 @@
 Edit it and save: the change applies (`lumen config` opens it). Change something
 in Settings and the file follows. A value must keep its type and the key must
 already exist — anything else is refused and reported, never written. Lists and
-on/off, numbers and text are here; nested data (Halo's memory, routines…) stays
+on/off, numbers and text are here; nested data (Halo's memory…) stays
 in Settings.
 
   lumen-config.py write     regenerate lumen.toml from the settings

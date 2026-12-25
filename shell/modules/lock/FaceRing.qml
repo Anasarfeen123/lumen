@@ -63,7 +63,7 @@ Item {
     Rectangle {
         visible: root.st === "matched"
         anchors { right: parent.right; bottom: parent.bottom; margins: 4 }
-        width: 24; height: 24; radius: 12
+        width: 24; height: 24; radius: height / 2
         color: Theme.success
         scale: visible ? 1 : 0
         Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack } }

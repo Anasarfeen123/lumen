@@ -14,7 +14,7 @@ Item {
     default property alias control: slot.data
 
     width: parent ? parent.width : 400
-    implicitHeight: Math.max(minHeight, text.implicitHeight + (minHeight < 56 ? Theme.space.s2 : Theme.space.s4) * 2, slot.childrenRect.height + Theme.space.s3 * 2)
+    implicitHeight: Math.max(minHeight, text.height + (minHeight < 56 ? Theme.space.s2 : Theme.space.s4) * 2, slot.childrenRect.height + Theme.space.s3 * 2)
 
     Rectangle {
         visible: root.parent && root.parent.children[0] !== root
@@ -46,8 +46,9 @@ Item {
                   leftMargin: root.leading || root.icon !== "" ? Theme.space.s3 : Theme.space.s4
                   right: slot.left; rightMargin: Theme.space.s4; verticalCenter: parent.verticalCenter }
         spacing: 2
-        LText { width: parent.width; role: "bodyStrong"; text: root.title; wrapMode: Text.WordWrap }
-        LText { width: parent.width; visible: text !== ""; role: "caption"; color: Theme.textMuted; text: root.description; wrapMode: Text.WordWrap }
+        height: name.height + (about.visible ? spacing + about.height : 0)      // centred without a description too
+        LText { id: name; width: parent.width; role: "bodyStrong"; text: root.title; wrapMode: Text.WordWrap }
+        LText { id: about; width: parent.width; visible: root.description !== ""; role: "caption"; color: Theme.textMuted; text: root.description; wrapMode: Text.WordWrap }
     }
 
     Item {

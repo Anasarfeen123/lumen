@@ -165,8 +165,8 @@ AppPage {
                     required property var modelData
                     width: parent.width; spacing: Theme.space.s3
                     Rectangle {
-                        width: 120; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: Theme.withAlpha(Theme.text, 0.07)
-                        Rectangle { width: parent.width * Math.min(1, modelData.papers / Math.max(1, page.topics.papersRead)); height: parent.height; radius: 4; color: Theme.accent }
+                        width: 120; height: 8; radius: height / 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.withAlpha(Theme.text, 0.07)
+                        Rectangle { width: parent.width * Math.min(1, modelData.papers / Math.max(1, page.topics.papersRead)); height: parent.height; radius: height / 2; color: Theme.accent }
                     }
                     LText { width: 60; role: "caption"; color: Theme.textMuted; text: modelData.papers + " / " + page.topics.papersRead; anchors.verticalCenter: parent.verticalCenter }
                     LText { width: parent.width - 200; elide: Text.ElideRight; text: modelData.topic; anchors.verticalCenter: parent.verticalCenter }
@@ -199,7 +199,7 @@ AppPage {
                         width: parent.width; height: 40
                         HoverTarget {
                             id: tick
-                            width: 28; height: 28; radius: 14; anchors.verticalCenter: parent.verticalCenter
+                            width: 28; height: 28; radius: height / 2; anchors.verticalCenter: parent.verticalCenter
                             onClicked: Study.setDone(row.modelData, !row.modelData.done)
                             LIcon { anchors.centerIn: parent; icon: row.modelData.done ? "check_circle" : "radio_button_unchecked"; fill: row.modelData.done ? 1 : 0; size: 20
                                     color: row.modelData.done ? Theme.success : Theme.textMuted }
@@ -222,9 +222,9 @@ AppPage {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             spacing: Theme.space.s1
                             CollegeButton { visible: !!row.modelData.key; text: "Answer key"; icon: "key"; onActivated: Quickshell.execDetached(["xdg-open", row.modelData.key]) }
-                            HoverTarget { width: 30; height: 30; radius: 15; onClicked: Quickshell.execDetached(["xdg-open", row.modelData.path.replace(/\/[^/]*$/, "")])
+                            HoverTarget { width: 30; height: 30; radius: height / 2; onClicked: Quickshell.execDetached(["xdg-open", row.modelData.path.replace(/\/[^/]*$/, "")])
                                           LIcon { anchors.centerIn: parent; icon: "folder_open"; size: 17; color: Theme.textSecondary } }
-                            HoverTarget { width: 30; height: 30; radius: 15
+                            HoverTarget { width: 30; height: 30; radius: height / 2
                                           onClicked: { Ai.askAboutFiles([row.modelData.path]); Qt.callLater(() => Ai.send("Help me practise this past paper: for each question give the key idea and a short solution sketch.")); }
                                           LIcon { anchors.centerIn: parent; icon: "auto_awesome"; size: 17; color: Theme.textSecondary } }
                         }

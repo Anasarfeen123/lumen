@@ -21,7 +21,7 @@ Item {
             width: row.width - glyph.width - pct.width - row.spacing * 2
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
-            LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; font.pixelSize: 12
+            LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"
                     text: root.info.title ?? "" }
             Rectangle {
                 id: track

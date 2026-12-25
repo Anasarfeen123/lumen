@@ -17,7 +17,7 @@ HoverTarget {
 
     width: row.implicitWidth + Theme.space.s4 * 2
     height: 34
-    radius: 17
+    radius: height / 2
     activeFocusOnTab: true
     acceptedButtons: Qt.LeftButton
     onClicked: activated()

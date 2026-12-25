@@ -36,7 +36,8 @@ Row {
             id: slot
             required property var modelData
             readonly property var ipc: modelData.lastIpcObject ?? ({})
-            readonly property var entry: DesktopEntries.heuristicLookup(ipc.class ?? "")
+            readonly property string cls: ipc.class || modelData.wayland?.appId || ""
+            readonly property var entry: cls ? DesktopEntries.heuristicLookup(cls) : null
             readonly property bool isFocused: root.focused === modelData
             width: 30; height: Theme.barHeight
             hoverEnabled: true
@@ -54,7 +55,7 @@ Row {
 
             Rectangle {
                 anchors.centerIn: parent
-                width: 26; height: 26; radius: 8
+                width: 26; height: 26; radius: Theme.radius.xs
                 color: slot.containsMouse ? Theme.surfaceHover : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
             }

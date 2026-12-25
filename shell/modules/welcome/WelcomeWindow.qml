@@ -129,9 +129,9 @@ PanelWindow {
             spacing: Theme.space.s4
             topPadding: Theme.space.s6
             LumenLogo { size: 72; anchors.horizontalCenter: parent.horizontalCenter }
-            LText { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 30; font.weight: Font.DemiBold; text: "Welcome to Lumen" }
+            LText { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; text: "Welcome to Lumen" }
             LText {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: 15
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.size.heading
                 text: "A calm desktop that's capable underneath: an island that tells you what just happened, a Ribbon, Halo the assistant, and your phone, all in one design."
             }
             LText {
@@ -160,13 +160,13 @@ PanelWindow {
                             color: "#" + modelData.bg
                             border.width: parent.on ? 2 : 1
                             border.color: parent.on ? Theme.accent : Theme.border
-                            Rectangle { x: 9; y: 8; width: 120; height: 11; radius: 5.5; color: "#" + modelData.surface
+                            Rectangle { x: 9; y: 8; width: 120; height: 11; radius: height / 2; color: "#" + modelData.surface
                                 Rectangle { x: 6; y: 3.5; width: 14; height: 4; radius: 2; color: "#" + modelData.accent } }
-                            Rectangle { x: 9; y: 26; width: 74; height: 54; radius: 6; color: "#" + modelData.elevated
+                            Rectangle { x: 9; y: 26; width: 74; height: 54; radius: Theme.radius.xs; color: "#" + modelData.elevated
                                 Rectangle { x: 8; y: 10; width: 46; height: 5; radius: 2; color: "#" + modelData.text }
                                 Rectangle { x: 8; y: 20; width: 32; height: 4; radius: 2; color: "#" + modelData.muted }
-                                Rectangle { x: 8; y: 36; width: 26; height: 10; radius: 5; color: "#" + modelData.accent } }
-                            Rectangle { x: 90; y: 26; width: 39; height: 54; radius: 6; color: "#" + modelData.surface }
+                                Rectangle { x: 8; y: 36; width: 26; height: 10; radius: height / 2; color: "#" + modelData.accent } }
+                            Rectangle { x: 90; y: 26; width: 39; height: 54; radius: Theme.radius.xs; color: "#" + modelData.surface }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: SettingsState.lumen(["theme", modelData.id]) }
                         }
                         LText { anchors.horizontalCenter: parent.horizontalCenter; role: parent.on ? "bodyStrong" : "body"; color: parent.on ? Theme.text : Theme.textSecondary; text: modelData.name }
@@ -181,7 +181,7 @@ PanelWindow {
                     delegate: Rectangle {
                         required property var modelData
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 30; height: 30; radius: 15
+                        width: 30; height: 30; radius: height / 2
                         color: "#" + modelData.hex
                         border.width: modelData.id === win.curAccent ? 3 : 0
                         border.color: Theme.text
@@ -190,7 +190,7 @@ PanelWindow {
                 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 30; height: 30; radius: 15
+                    width: 30; height: 30; radius: height / 2
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0; color: "#f3ad6d" }
@@ -238,7 +238,7 @@ PanelWindow {
                     model: [
                         { i: "phone_in_talk", t: "Calls and your phone's battery appear in the island" },
                         { i: "move_to_inbox", t: "Drag a file to the right edge of the screen → Send to phone" },
-                        { i: "content_paste_go", t: "Copy on one, paste on the other (Settings → Lumen Link)" },
+                        { i: "content_paste_go", t: "Copy on one, paste on the other (Settings → Phone)" },
                     ]
                     delegate: Row {
                         required property var modelData
@@ -262,7 +262,7 @@ PanelWindow {
                     delegate: Row {
                         required property var modelData
                         spacing: Theme.space.s3
-                        Rectangle { width: 28; height: 28; radius: 14; color: Theme.withAlpha(Theme.accent, 0.16)
+                        Rectangle { width: 28; height: 28; radius: height / 2; color: Theme.withAlpha(Theme.accent, 0.16)
                                     LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.accent; text: modelData.n } }
                         Column {
                             LText { role: "bodyStrong"; text: modelData.t }
@@ -349,10 +349,10 @@ PanelWindow {
                             model: keyRow.modelData.k
                             delegate: Rectangle {
                                 required property string modelData
-                                height: 30; width: Math.max(30, capLbl.implicitWidth + 18); radius: 8
+                                height: 30; width: Math.max(30, capLbl.implicitWidth + 18); radius: Theme.radius.xs
                                 color: Theme.withAlpha(Theme.text, 0.07)
                                 border.width: 1; border.color: Theme.border
-                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3; radius: 8; color: Theme.withAlpha(Theme.scrim, 0.25) }
+                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3; radius: Theme.radius.xs; color: Theme.withAlpha(Theme.scrim, 0.25) }
                                 LText { id: capLbl; anchors.centerIn: parent; role: "bodyStrong"; text: modelData }
                             }
                         }
@@ -378,7 +378,7 @@ PanelWindow {
         Row {
             spacing: Theme.space.s2
             LIcon { icon: parent.parent.icon; size: 22; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-            LText { font.pixelSize: 22; font.weight: Font.DemiBold; text: parent.parent.title; anchors.verticalCenter: parent.verticalCenter }
+            LText { font.pixelSize: Theme.size.title; font.weight: Font.DemiBold; text: parent.parent.title; anchors.verticalCenter: parent.verticalCenter }
         }
         LText { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: parent.sub }
     }

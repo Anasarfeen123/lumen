@@ -11,8 +11,6 @@ import ".."
 
 Page {
     id: page
-    title: "Security"
-    subtitle: "A quick check-up. Green is fine; amber has a suggestion."
 
     property var items: []
     property var updates: ({ count: 0, security: 0 })
@@ -68,7 +66,7 @@ Page {
                 title: page.names[modelData.id] ?? modelData.id
                 description: modelData.hint
                 Rectangle {
-                    height: 24; radius: 12
+                    height: 24; radius: height / 2
                     width: stLbl.implicitWidth + 20
                     color: modelData.state === "good" ? Theme.withAlpha(Theme.success, 0.16)
                          : modelData.state === "warn" ? Theme.withAlpha(Theme.warning, 0.18) : Theme.withAlpha(Theme.text, 0.07)
@@ -91,7 +89,6 @@ Page {
         SetRow { icon: "lock"; title: "Screen lock"; description: "After " + ((Theme.tokens.idle ?? {}).lock === "never" ? "— (never on its own)" : ((Theme.tokens.idle ?? {}).lock ?? "5") + " minutes idle, and always before sleep")
                  Button { text: "Change"; onActivated: SettingsState.page = "power" } }
         SetRow { icon: "face"; title: "Face ID"; description: "Unlocks the lock screen only — never sudo, logins or admin prompts. Your password always works." }
-        SetRow { icon: "admin_panel_settings"; title: "Admin prompts"; description: "Drawn by Lumen, checked by polkit; each shows exactly what's being allowed" }
         SetRow { icon: "notifications"; title: "Notifications on the lock screen"; description: "A count and app names only — never what they say" }
         SetRow { icon: "auto_awesome"; title: "AI"; description: Ai.provider === "off" ? "Off — nothing is sent anywhere" : Ai.provider === "ollama" ? "Local (Ollama) — nothing leaves this computer" : "Claude — only what you send, when you press Enter" }
     }

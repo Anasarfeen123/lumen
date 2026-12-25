@@ -71,7 +71,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         height: 18
                         width: Math.max(18, countLabel.implicitWidth + 10)
-                        radius: 9
+                        radius: height / 2
                         color: Notifications.dnd ? Theme.surfaceHover : Theme.accent
                         LText {
                             id: countLabel

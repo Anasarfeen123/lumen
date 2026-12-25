@@ -170,7 +170,10 @@ same grid as the shell. Floating shell surfaces keep `space-2` (8 px) from scree
 | `radius-sm` | 10 | Buttons, inputs, list-row highlight |
 | `radius-md` | 12 | Cards inside panels, notification cards, **windows** |
 | `radius-lg` | 20 | Panels: control center, launcher, notification center |
-| `radius-full` | height / 2 | Island, bar pills, toggles, sliders |
+| `radius-full` | height / 2 | Island, bar pills, toggles, sliders. In QML write `height / 2`, never a number |
+
+Radii and text sizes in QML come from `Theme.radius.*` and `Theme.size.*`. Exceptions, on purpose: the lock
+screen, desktop widgets, captions and icon or emoji glyphs, which are sized to their picture.
 
 **Nesting rule:** inner radius = outer radius − padding (at least `radius-xs`). A card with
 `radius-md` (12) inside a `radius-lg` (20) panel with 8 px padding lines up exactly: 20 − 8 = 12.
@@ -595,12 +598,11 @@ so the same binaries look like ii elsewhere and like Lumen here.
 
 A separate Quickshell process (`shell/settings.qml`): crash-isolated, no memory while closed. The main
 shell only launches or focuses it (`SettingsSources`, `SettingsState.launch`, one per Hyprland session via a
-pid file). 14 pages with search (Ctrl+F; matches names and keywords): Appearance (theme previews, accent,
-transparency, reduced motion, 12/24 h, app icon theme, UI sounds), Wallpaper, Bar & Island, **Windows** (gaps,
-corners, focus border, animation speed, focus follows pointer; applied live), **Notifications** (Focus,
-banners, sound, per-app mute, clear history), **Network** (Wi-Fi join, airplane, VPN, WARP), **Bluetooth**
-(connect, battery, pair), Sound, Display, **Lock screen** (widget toggles), Face ID (status, looks, test,
-**calibrate**, **anti-photo check on/off and strictness**, diagnostics), Power, Keyboard & Gestures, About.
+pid file). Eleven sections in the sidebar; related pages are tabs under the section's title (↑/↓ sections,
+←/→ tabs, Ctrl+F searches everything). The list is `SettingsState.sections`; a new page joins a section as a
+tab, it never adds a sidebar entry without a reason. Rules: a row's title says what it is, and a description is
+there only when the title can't (one line); no rows that only explain; sliders are neutral, the accent marks
+what is on or selected.
 
 The settings app is a *client*: it never creates the notification server (`LUMEN_SETTINGS_APP=1`). It mirrors
 state files and sends changes to this session's shell through `bin/lumen-shell-ipc`, which picks the shell
@@ -797,17 +799,9 @@ The assistant is a panel under the island, not a window: it belongs to the deskt
 
 ### 29.1 Halo, in person
 
-Halo can have a body (Settings → Halo → "Show Halo's ring", off by default): the same **ring**, small, beside the island's clock and in its panel, with two quiet eyes. Off, Halo uses plain icons. Its mood
-is only ever shown through motion, never words: it breathes at rest, blinks, glances about; its eyes
-widen and the ring swells with your voice while listening; a point of light circles it while
-thinking; ripples go out while it speaks; `^ ^` and one bright spin when something worked; amber
-and a small shake when something's wrong; dimmed and slow in quiet hours. Rules:
+Halo has no face, no ring and no character on screen: it is a plain icon, a panel and cards. What it
+is doing (listening, thinking, speaking) is one icon and a word. Rules:
 
-- **A face, kept simple:** two pill eyes with a glint and a small mouth. The whole face turns toward
-  what it looks at (the pointer while the panel is open, its own words on a card), the far eye
-  narrows and the ring's light slides round to that side. Its mouth follows the real loudness of
-  what it says (lip-sync), and arrivals are a pop: a springy overshoot and a hop, back into its seat
-  by the clock when a card leaves. Pointing at it never expands the island — it's about to be clicked.
 - **It speaks up rarely, and never in the way.** Chattiness is Silent · Helpful · Companion. It is
   quiet on calls, in games, fullscreen, presenting, Focus and Do Not Disturb; what waited comes back
   as **one** card afterwards, never a burst.
@@ -818,33 +812,17 @@ and a small shake when something's wrong; dimmed and slow in quiet hours. Rules:
   screen time, weather), built on this computer; a model sees them only when you press Summarise.
 - **Doing beats chatting.** "dark mode on", "volume 40", "remind me at 9 to…" are done by Lumen
   directly, no model; destructive things (shut down, log out) always ask first.
-- **Talking feels like a phone assistant.** A glass sheet rises from the bottom over a soft aurora of
-  the accent's colours that swells with your voice and moves with Halo's words; what you said is
+- **Talking feels like a phone assistant.** A sheet rises from the bottom; only the ring round the mic button
+  moves with your voice; what you said is
   large, the answer under it with what to do next; after an answer it listens for a follow-up
   ("thanks" ends it). Typing works the same. Typed questions get quiet answers; spoken ones are
   spoken back.
 - **Voice is offline and on request.** Push-to-talk (Super+Alt+H), whisper.cpp to hear, Piper or
   espeak-ng to speak. There is no wake word: nothing listens until you ask.
-- **Hands, with permission.** Halo can point (the pointer glides there and a small Halo rides
-  along; rings mark the spot), scroll, click, press keys and type. Pointing and scrolling just
-  happen; every click, key and bit of typing asks first, *right where it will happen* (Enter
-  allows, Esc cancels, or "allow for 2 minutes"). Moving the mouse takes it back at once. Targets
-  come from reading the screen on this computer. Never on the lock screen or a password prompt.
-- **Jobs, not just answers (the agent).** "Start a 50-minute timer and tell me my next class" is
-  planned and done with Lumen's own tools, one visible step at a time (a tick, a cross or "needs
-  your OK" beside each), then answered. It may only do what was asked — tools with side effects
-  run only when the request mentions them, repeats and dead ends end the run with an honest
-  answer — and anything that clicks, types, runs a command or can't be undone waits for you.
-  Steps that need the screen move from the panel to the island so the screen is clear.
 - **College sense.** Next class, attendance, "can I skip Friday", marks, FAT targets and exams are
   answered from AmazeCC at once, no model needed; class reminders say when attendance is on the line.
 - **It remembers only what you tell it to** ("remember that…"), shows all of it in Settings, and
-  forgets on request. **Routines** ("every weekday at 8:30, brief me", "when I plug in the charger,
-  …") and **watches** ("tell me when the download finishes") run Halo's own direct actions — never
-  an open-ended job by themselves. A job that worked can be **saved as a workflow** and replayed
-  exactly, with no model.
-- **It dresses for the day:** headphones while music plays, a party hat on your birthday, a scarf
-  in winter — small, drawn in the same light as the ring.
+  forgets on request.
 - **The panel grows out of the island** (its pill stretches down on a spring, the words arrive once
   there's room) and pulls back into it when it closes.
 - **Circle to search** (Super+Z) freezes the screen; you draw round anything and a sheet rises with
@@ -866,4 +844,14 @@ memory chip appears only when the computer has been struggling for half a minute
 **Peek** answers "what's in there?" without switching: a quiet card after a short hover (a pass-over
 isn't a request), live previews and the facts that matter (title, workspace, CPU and memory of the
 whole process tree, what it's playing). It never takes the keyboard and leaves with the pointer.
+
+Chips are text on the bar's own glass; a background appears only under the pointer. In a chip the name may be cut
+short, the time or place never is. With two or more windows the strip shows their icons and the app menu only the
+name, so no icon appears twice. The muted-microphone icon shows only during a call.
+
+### 30.1 One surface at a time
+
+Overview, Exposé, snap layouts, the cheatsheet, planner, side panel, Halo, Messages, wallpapers, tools, the power
+menu and bar menus claim `SurfaceState` when they open, and whichever was open closes. A new surface must do the
+same. Esc closes a surface in one press if you haven't typed or gone deeper.
 

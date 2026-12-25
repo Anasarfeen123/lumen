@@ -175,7 +175,6 @@ Item {
                     LSlider {
                         id: volSlider
                         accessibleLabel: "Output volume"
-                        quiet: true
                         width: parent.width - outputButton.width - parent.spacing
                         icon: Audio.muted ? "volume_off" : Audio.volume < 0.34 ? "volume_mute" : Audio.volume < 0.67 ? "volume_down" : "volume_up"
                         value: Audio.volume
@@ -193,7 +192,6 @@ Item {
                 LSlider {
                     visible: Brightness.available
                     accessibleLabel: "Screen brightness"
-                    quiet: true
                     width: volSlider.width
                     icon: "brightness_6"
                     value: Brightness.value

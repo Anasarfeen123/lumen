@@ -7,8 +7,7 @@ pragma Singleton
 //   "what do I need in the FAT for an A in OS" · "exams" / "when is my next exam" ·
 //   "when am I free tomorrow" · "is <book> in the library" · "how many ODs"
 // Each answer is a Halo card with what you'd do next (a reminder before the
-// class, a revision note, today's plan). The agent uses text() for the same
-// facts (services/Agent.qml).
+// class, a revision note, today's plan).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -381,16 +380,5 @@ Singleton {
                        actions: [ev ? { label: "Add “" + ev.title.slice(0, 24) + "” · " + Planner.whenLabel(ev.when, ev.allDay), icon: "event", run: () => Planner.addEventAt(ev.title, ev.when, ev.allDay) } : null,
                                  { label: "Add a to-do", icon: "checklist", run: () => Planner.addTodo(summary) }].filter(a => a) });
         }
-    }
-
-    // For the agent: the facts as text
-    function text(topic) {
-        if (!on) return "AmazeCC (college data) isn't set up.";
-        const it = intent(topic || "attendance");
-        if (!it?.own) return "Nothing found for: " + topic;
-        // run the card builder without showing it: capture what it would say
-        let said = null;
-        try { Halo.capture = c => said = c; it.own(); } finally { Halo.capture = null; }
-        return said ? said.title + "\n" + (said.text ?? "") : "Nothing found for: " + topic;
     }
 }

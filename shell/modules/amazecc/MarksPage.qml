@@ -40,8 +40,8 @@ AppPage {
                         Rectangle {
                             id: track
                             anchors { left: an.right; leftMargin: Theme.space.s3; right: nums.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                            height: 8; radius: 4; color: Theme.withAlpha(Theme.text, 0.08)
-                            Rectangle { width: parent.width * parent.parent.frac; height: parent.height; radius: 4
+                            height: 8; radius: height / 2; color: Theme.withAlpha(Theme.text, 0.08)
+                            Rectangle { width: parent.width * parent.parent.frac; height: parent.height; radius: height / 2
                                         color: parent.parent.frac < 0.5 ? Theme.warning : Theme.accent
                                         Behavior on width { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
                         }

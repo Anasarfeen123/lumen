@@ -50,7 +50,7 @@ PanelWindow {
     // Ripple: a soft quarter-glow expanding out of the corner
     Rectangle {
         id: glow
-        width: 180; height: 180; radius: 90
+        width: 180; height: 180; radius: height / 2
         x: win.left ? -width / 2 : win.width - width / 2
         y: -height / 2
         scale: 0

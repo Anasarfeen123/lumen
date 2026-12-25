@@ -112,11 +112,17 @@ Singleton {
         { title: "Send clipboard to my phone", glyph: "content_paste_go", keys: "send clipboard phone copy link", fn: () => Link.connected ? Link.sendClipboard() : SettingsState.launch("phone") },
         { title: "Send a screenshot to my phone", glyph: "screenshot_region", keys: "screenshot phone send share link", fn: () => Link.connected ? Link.screenshotToPhone() : SettingsState.launch("phone") },
         { title: "Lumen Link", glyph: "phonelink", keys: "phone link kde connect pair connect android iphone", fn: () => SettingsState.launch("phone") },
+        { title: "Settings", glyph: "settings", keys: "settings preferences options configure lumen", fn: () => SettingsState.launch("") },
         { title: "Keyboard shortcuts", glyph: "keyboard", keys: "shortcuts keybinds cheatsheet keys help", fn: () => CheatsheetState.open = true },
     ]
     // Settings pages as search results ("settings network", "bluetooth settings", "wifi")
+    // "Sound settings"; a tab names its section too when they differ ("Halo settings · Models")
+    function settingsTitle(pg) {
+        const s = SettingsState.sections.find(s => s.pages.includes(pg.id));
+        return !s || s.pages.length === 1 || s.label === pg.label ? pg.label + " settings" : s.label + " settings · " + pg.label;
+    }
     readonly property var settingsActions: SettingsState.pages.map(pg => ({
-        title: pg.label + " settings", glyph: pg.icon, keys: "settings preferences " + pg.label + " " + pg.keys, fn: () => SettingsState.launch(pg.id) }))
+        title: settingsTitle(pg), setting: true, glyph: pg.icon, keys: "settings preferences " + pg.label + " " + pg.keys, fn: () => SettingsState.launch(pg.id) }))
 
     // Workspace snapshots ("save radar", "restore radar")
     property var snapshots: []
@@ -348,7 +354,7 @@ Singleton {
             }
             // WhatsApp: "wa arya", "whatsapp unread" — chat names only, never message text
             if (WhatsApp.enabled && (m = /^(?:whatsapp|wa)(?:\s+(.*))?$/i.exec(q))) out.push(...root.chatResults((m[1] ?? "").trim()));
-            // Lumen Link: "unlink" (unpair the phone), "link" (Settings → Lumen Link)
+            // Lumen Link: "unlink" (unpair the phone), "link" (Settings → Phone)
             if (/^(?:unlink|unpair|disconnect phone|unlink phone)$/i.test(q))
                 for (const d of Link.paired)
                     out.push({ kind: "command", group: "Lumen Link", title: "Unlink " + d.name, subtitle: "Unpairs it — link again any time from the island or Settings",
@@ -416,7 +422,7 @@ Singleton {
                 out.push({ kind: "command", group: "Halo", title: "Define “" + m[1].trim() + "”", subtitle: Ai.configured ? "Meaning, part of speech and an example — in Halo" : "Set up Halo first (Settings → Halo)",
                            glyph: "dictionary", badge: "Ask", run: () => { Ai.show(); Ai.send("ai: Define the word \"" + m[1].trim() + "\": part of speech, a one-line meaning, one example sentence. Short."); } });
             if ((m = /^(?:ask|ai)\s+(.+)$/i.exec(q)))
-                out.push({ kind: "command", group: "Halo", title: "Ask Halo: " + m[1], subtitle: Ai.configured ? "Answers in the AI panel" : "Set up AI first (Settings → AI)",
+                out.push({ kind: "command", group: "Halo", title: "Ask Halo: " + m[1], subtitle: Ai.configured ? "Answers in the AI panel" : "Set up AI first (Settings → Halo → Models)",
                            glyph: "auto_awesome", badge: "Ask", run: () => { Ai.show(); Ai.send(m[1]); } });
             // two-factor codes: "otp", "2fa github" — Enter copies the code
             {
@@ -502,16 +508,16 @@ Singleton {
                 .slice(0, 5);
             const actRows = acts.map(x => {
                 const st = x.a.state ? x.a.state() : null;
-                return { kind: "action", group: x.a.title.endsWith(" settings") ? "Settings" : "Actions", title: x.a.title,
+                return { kind: "action", group: x.a.setting ? "Settings" : "Actions", title: x.a.title,
                          subtitle: x.a.destructive ? "Press Enter twice to confirm" : st === null ? "" : st ? "On — Enter turns it off" : "Off — Enter turns it on",
-                         glyph: x.a.glyph, badge: x.a.title.endsWith(" settings") ? "Open" : st === null ? "Action" : st ? "On" : "Off", destructive: x.a.destructive ?? false,
+                         glyph: x.a.glyph, badge: x.a.setting ? "Open" : st === null ? "Action" : st ? "On" : "Off", destructive: x.a.destructive ?? false,
                          on: st,
                          run: () => x.a.fn ? (x.a.delay ? root.later(x.a.fn) : x.a.fn()) : root.exec(x.a.cmd, x.a.delay) };
             });
             // settings rows form their own group after actions
             const actOnly = actRows.filter(r => r.group === "Actions"), setRows = actRows.filter(r => r.group === "Settings");
-            if (actOnly.length) groups.push({ best: acts.find(x => !x.a.title.endsWith(" settings")).s * 1.05, rows: actOnly });
-            if (setRows.length) groups.push({ best: acts.find(x => x.a.title.endsWith(" settings")).s, rows: setRows });
+            if (actOnly.length) groups.push({ best: acts.find(x => !x.a.setting).s * 1.05, rows: actOnly });
+            if (setRows.length) groups.push({ best: acts.find(x => x.a.setting).s, rows: setRows });
 
             groups.sort((a, b) => b.best - a.best);
             for (const g of groups) out.push(...g.rows);

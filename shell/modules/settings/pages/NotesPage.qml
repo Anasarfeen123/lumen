@@ -11,8 +11,6 @@ import ".."
 
 Page {
     id: page
-    title: "Notes"
-    subtitle: "Plain Markdown files in one folder (Super+O to open, Super+Shift+O for a new one). Sync them with your phone and edit on either — straight from device to device, no cloud."
     Component.onCompleted: { Notes.watchingSync = true; Notes.refreshSync(); }
     Component.onDestruction: Notes.watchingSync = false
 
@@ -24,13 +22,12 @@ Page {
         SetRow {
             icon: "edit_note"
             title: "Notes app"
-            description: "Write in Markdown, read it formatted, search inside every note, pin the ones you need"
             Button { text: "Open Notes"; primary: true; onActivated: SettingsState.shellCall("notes", "open") }
         }
         SetRow {
             icon: "folder"
             title: Notes.dir.replace(Quickshell.env("HOME"), "~")
-            description: "One .md file per note — Obsidian, Markor or any editor can open them too. The planner's scratchpad is Scratchpad.md here."
+            description: "One Markdown file per note"
             Button { text: "Show folder"; onActivated: Quickshell.execDetached(["xdg-open", Notes.dir]) }
         }
     }
@@ -40,8 +37,7 @@ Page {
         SetRow {
             icon: "auto_awesome"
             title: "Let Halo read notes you name"
-            description: "\"Summarise my DBMS notes\" attaches the notes whose titles match (up to three), "
-                         + (Ai.provider === "anthropic" ? "sent to Anthropic with your question" : "for that question only")
+            description: "Attaches notes whose titles match your question" + (Ai.provider === "anthropic" ? "; they're sent to Anthropic with it" : "")
             LSwitch { checked: Notes.cfg.haloContext; onToggled: Notes.cfg.haloContext = !checked }
         }
     }
@@ -58,9 +54,7 @@ Page {
             visible: (page.s.installed ?? false) && !Notes.syncOn
             icon: "sync"
             title: "Sync notes with your phone"
-            description: Notes.syncBusy ? "Starting Syncthing…"
-                       : Notes.syncError !== "" ? Notes.syncError
-                       : "Starts Syncthing for you (and at every login) and shares the Notes folder. Nothing leaves your devices: they talk to each other directly, encrypted."
+            description: Notes.syncBusy ? "Starting Syncthing…" : Notes.syncError !== "" ? Notes.syncError : "With Syncthing: straight between your devices, encrypted, no cloud"
             Button { text: Notes.syncBusy ? "Setting up…" : "Set up"; primary: true; enabled: !Notes.syncBusy; onActivated: Notes.setupSync() }
         }
     }
@@ -104,8 +98,7 @@ Page {
         SetRow {
             icon: "counter_3"
             title: (page.s.pending ?? []).length ? "Your phone is asking to connect" : "Waiting for your phone…"
-            description: (page.s.pending ?? []).length ? "Accept it below — then, on the phone, accept the “Notes” folder and pick where to keep it (e.g. Documents/Notes)."
-                                                       : "It appears here a few seconds after you add this computer on the phone. Both need to be online (any network)."
+            description: (page.s.pending ?? []).length ? "Accept it below, then accept the “Notes” folder on the phone" : "It appears here a few seconds after you add this computer on the phone"
         }
     }
 
@@ -146,7 +139,7 @@ Page {
         SetRow {
             icon: "info"
             title: "If the phone shows “Notes” as new"
-            description: "Accept it there and choose a folder. Edit on either side; a note changed in both places at once keeps both versions."
+            description: "Accept it there and choose a folder"
         }
     }
 
@@ -168,12 +161,12 @@ Page {
         SetRow {
             icon: "history"
             title: "Older versions"
-            description: "Syncthing keeps the last 10 versions of a changed or deleted note on this computer, in " + Notes.dir.replace(Quickshell.env("HOME"), "~") + "/.stversions"
+            description: "The last 10 versions of a changed or deleted note, in .stversions"
         }
         SetRow {
             icon: "sync_disabled"
             title: "Stop syncing"
-            description: "Stops Syncthing on this computer. Your notes stay where they are, here and on the phone."
+            description: "Your notes stay where they are, here and on the phone"
             Button { text: "Stop"; onActivated: Notes.stopSync() }
         }
     }

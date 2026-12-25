@@ -12,8 +12,6 @@ import ".."
 
 Page {
     id: page
-    title: "Updates"
-    subtitle: "Lumen and your system. Nothing installs until you press Update or Install — system packages ask for your password."
 
     property var st: ({ dnf: [], flatpak: [], count: 0, security: 0, lines: [] })
     FileView {
@@ -252,7 +250,7 @@ Page {
             text: (page.st.lines ?? []).join("\n")
             color: Theme.textSecondary
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: Theme.size.caption
             wrapMode: Text.WrapAnywhere
         }
     }
@@ -270,7 +268,7 @@ Page {
                 description: modelData.version + "  ·  " + modelData.repo
                 Rectangle {
                     visible: modelData.security
-                    height: 22; width: secLbl.implicitWidth + 16; radius: 11
+                    height: 22; width: secLbl.implicitWidth + 16; radius: height / 2
                     color: Theme.withAlpha(Theme.warning, 0.18)
                     LText { id: secLbl; anchors.centerIn: parent; role: "caption"; color: Theme.warning; text: "Security" }
                 }

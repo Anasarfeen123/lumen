@@ -48,13 +48,13 @@ FocusScope {
         Rectangle {
             visible: root.showSwitch
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            width: 40; height: 22; radius: 11
+            width: 40; height: 22; radius: height / 2
             color: root.switchOn ? Theme.accent : Theme.surfaceHover
             border.width: 1
             border.color: switchArea.activeFocus ? Theme.accent : Theme.border
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
             Rectangle {
-                width: 16; height: 16; radius: 8
+                width: 16; height: 16; radius: height / 2
                 y: 3
                 x: root.switchOn ? parent.width - width - 3 : 3
                 color: root.switchOn ? Theme.onAccent : Theme.textSecondary

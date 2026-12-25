@@ -6,8 +6,6 @@ import qs.services
 import ".."
 
 Page {
-    title: "Bar & Island"
-    subtitle: "The island is where the desktop talks to you — volume, music, notifications, recording. Here you decide how much it says."
 
     Group {
         title: "Island"
@@ -34,7 +32,7 @@ Page {
             title: "System stats in the bar"
             description: "When strained: only if the computer is struggling"
             Segmented {
-                width: 240
+                width: 320
                 options: [{ id: "busy", label: "When strained" }, { id: "always", label: "Always" }, { id: "never", label: "Never" }]
                 current: Persist.data.barVitals ?? "busy"
                 onPicked: id => Persist.data.barVitals = id
@@ -43,13 +41,13 @@ Page {
         SetRow {
             icon: "folder_special"
             title: "Folder portals"
-            description: "Shortcuts to your folders beside the workspaces while the Ribbon is open. Off by default."
+            description: "Shortcuts to your folders beside the workspaces"
             LSwitch { checked: Persist.data.folderPortals ?? false; onToggled: Persist.data.folderPortals = !checked }
         }
         SetRow {
             icon: "picture_in_picture"
             title: "Video follows you"
-            description: "Leave the workspace with a playing video and it continues in a small corner player — just the video. Go back and it steps away. Ctrl+Super+P or ⧉ in the player does it by hand."
+            description: "A playing video follows you to other workspaces. Ctrl+Super+P does it by hand."
             LSwitch { checked: Persist.data.pipAuto ?? true; onToggled: Persist.data.pipAuto = !checked }
         }
         SetRow {
@@ -61,7 +59,6 @@ Page {
         SetRow {
             icon: "schedule"
             title: "Island clock"
-            description: (Persist.data.islandClock ?? "roll") === "flip" ? "Flip: each digit on a small card that flips over when it changes." : "Roll: changed digits slide up like a counter."
             Segmented {
                 width: 220
                 options: [{ id: "roll", label: "Roll" }, { id: "flip", label: "Flip" }]
@@ -72,9 +69,7 @@ Page {
         SetRow {
             icon: "swipe_vertical"
             title: "Scroll on the island"
-            description: Persist.data.islandScroll === "volume"
-                ? "Changes the volume · the Now timeline opens with a sideways scroll"
-                : "Scrubs the Now timeline (the last hour) · volume scrolls on the status icons"
+            description: Persist.data.islandScroll === "volume" ? "" : "The last hour. Volume scrolls on the status icons."
             Segmented {
                 width: 220
                 options: [{ id: "timeline", label: "Timeline" }, { id: "volume", label: "Volume" }]

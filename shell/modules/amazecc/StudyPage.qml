@@ -125,7 +125,7 @@ AppPage {
                         model: cc.g ? cc.g.slice(0, 4) : []
                         Rectangle {
                             required property var modelData
-                            width: gl.implicitWidth + 16; height: 22; radius: 11
+                            width: gl.implicitWidth + 16; height: 22; radius: height / 2
                             color: modelData.reachable ? Theme.withAlpha(Theme.accent, 0.12) : Theme.withAlpha(Theme.text, 0.05)
                             LText { id: gl; anchors.centerIn: parent; role: "caption"; color: modelData.reachable ? Theme.text : Theme.textMuted
                                     text: modelData.grade + " " + (modelData.reachable ? modelData.need + "/100" : "out of reach") }

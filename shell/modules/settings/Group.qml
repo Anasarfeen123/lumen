@@ -13,10 +13,8 @@ Column {
     LText {
         visible: root.title !== ""
         leftPadding: Theme.space.s1
-        role: "caption"
-        color: Theme.textMuted
-        text: root.title.toUpperCase()
-        font.letterSpacing: 0.8
+        role: "bodyStrong"
+        text: root.title
     }
     Rectangle {
         width: parent.width

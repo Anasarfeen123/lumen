@@ -154,14 +154,14 @@ PanelWindow {
             // ── list ──
             Rectangle {
                 visible: win.stage === "list"
-                width: parent.width; height: 40; radius: 20
+                width: parent.width; height: 40; radius: height / 2
                 color: Theme.withAlpha(Theme.text, 0.05)
                 border.width: 1; border.color: filter.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
                 LIcon { id: sIcon; x: 14; anchors.verticalCenter: parent.verticalCenter; icon: "search"; size: 18; color: Theme.textMuted }
                 TextInput {
                     id: filter
                     anchors { left: sIcon.right; leftMargin: 10; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                    color: Theme.text; font.family: Theme.fontUi; font.pixelSize: 14
+                    color: Theme.text; font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                     selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                     Keys.onDownPressed: win.current = Math.min(win.rows.length - 1, win.current + 1)
                     Keys.onUpPressed: win.current = Math.max(0, win.current - 1)
@@ -217,7 +217,7 @@ PanelWindow {
                             id: badge
                             visible: row.modelData.unread > 0
                             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                            width: Math.max(20, bl.implicitWidth + 10); height: 20; radius: 10
+                            width: Math.max(20, bl.implicitWidth + 10); height: 20; radius: height / 2
                             color: Theme.accent
                             LText { id: bl; anchors.centerIn: parent; role: "caption"; color: Theme.onAccent; font.weight: Font.DemiBold; text: row.modelData.unread }
                         }
@@ -247,7 +247,7 @@ PanelWindow {
                 Rectangle {
                     width: parent.width
                     height: Math.max(46, Math.min(140, reply.contentHeight + 24))
-                    radius: 23
+                    radius: Theme.radius.lg
                     color: Theme.withAlpha(Theme.text, 0.05)
                     border.width: 1; border.color: reply.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
                     QQC.ScrollView {
@@ -260,7 +260,7 @@ PanelWindow {
                             placeholderText: "Reply to " + (win.target?.title ?? "") + "…"
                             placeholderTextColor: Theme.textMuted
                             selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                            font.family: Theme.fontUi; font.pixelSize: 14
+                            font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                             background: null; padding: 0
                             Keys.onPressed: event => {
                                 if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) { win.confirmNow(); event.accepted = true; }
@@ -272,7 +272,7 @@ PanelWindow {
                         anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }
                         width: 32; height: 32
                         onClicked: win.stage === "confirm" ? win.sendNow() : win.confirmNow()
-                        Rectangle { anchors.fill: parent; radius: 16; color: reply.text !== "" ? Theme.accent : Theme.surfaceHover }
+                        Rectangle { anchors.fill: parent; radius: height / 2; color: reply.text !== "" ? Theme.accent : Theme.surfaceHover }
                         LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: reply.text !== "" ? Theme.onAccent : Theme.textMuted }
                     }
                 }
@@ -313,7 +313,7 @@ PanelWindow {
             LText {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                role: "caption"; color: Theme.textMuted; font.pixelSize: 10
+                role: "caption"; color: Theme.textMuted; font.pixelSize: Theme.size.caption
                 text: win.stage === "list" ? (Inbox.shareFiles.length ? "↑↓ choose · Enter opens the chat, then paste with Ctrl+V · Esc close" : "↑↓ choose · Enter reply · Esc close") : "Enter to continue · Shift+Enter new line · Esc back"
             }
         }

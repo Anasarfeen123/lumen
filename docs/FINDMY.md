@@ -1,7 +1,7 @@
 # Find my laptop
 
 Ring, lock, locate and photograph this laptop from your phone, near or far.
-Settings → Privacy → Find my laptop.
+Settings → Find my laptop.
 
 ## How it works
 

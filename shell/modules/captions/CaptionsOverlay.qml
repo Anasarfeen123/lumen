@@ -27,7 +27,7 @@ PanelWindow {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 48 }
         width: Math.min(win.width * 0.7, Math.max(260, col.implicitWidth + 40))
         height: col.implicitHeight + 24
-        radius: 14
+        radius: Theme.radius.md
         color: Theme.withAlpha(Theme.scrim, 0.72)
         opacity: Captions.lines.length || !Captions.ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motion.large } }

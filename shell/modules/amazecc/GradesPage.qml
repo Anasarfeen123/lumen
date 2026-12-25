@@ -33,9 +33,9 @@ AppPage {
         LText { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.textSecondary; text: "Your CGPA and grades are hidden" }
         HoverTarget {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: showRow.implicitWidth + 28; height: 38; radius: 19
+            width: showRow.implicitWidth + 28; height: 38; radius: height / 2
             onClicked: Amazecc.gradesRevealed = true
-            Rectangle { anchors.fill: parent; radius: 19; z: -1; color: Theme.withAlpha(Theme.accent, 0.16); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.45) }
+            Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.accent, 0.16); border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.45) }
             Row { id: showRow; anchors.centerIn: parent; spacing: 6
                   LIcon { icon: "visibility"; size: 17; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
                   LText { role: "bodyStrong"; color: Theme.accent; text: "Show grades"; anchors.verticalCenter: parent.verticalCenter } }
@@ -51,7 +51,7 @@ AppPage {
             Column {
                 spacing: 2
                 LText { role: "caption"; color: Theme.textMuted; text: "CGPA" }
-                LText { text: page.ex.cgpa?.cgpa ?? "–"; font.pixelSize: 56; font.weight: Font.DemiBold; color: Theme.accent; font.features: ({ "tnum": 1 }) }
+                LText { text: page.ex.cgpa?.cgpa ?? "–"; font.pixelSize: Theme.size.display; font.weight: Font.DemiBold; color: Theme.accent; font.features: ({ "tnum": 1 }) }
                 LText { role: "caption"; color: Theme.textSecondary; text: Number(page.ex.cgpa?.creditsEarned ?? 0) + " credits earned of " + Number(page.ex.cgpa?.creditsRegistered ?? 0) }
             }
         }
@@ -72,7 +72,7 @@ AppPage {
                         Rectangle {
                             id: bar
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: lbl.top; bottomMargin: 4 }
-                            width: 26; radius: 6
+                            width: 26; radius: Theme.radius.xs
                             height: Math.max(3, (parent.height - 40) * parent.n / page.most)
                             color: parent.modelData === "F" || parent.modelData === "E" ? Theme.withAlpha(Theme.warning, 0.7) : Theme.accent
                             opacity: parent.n ? 1 : 0.25
@@ -133,7 +133,7 @@ AppPage {
                     Rectangle { visible: index > 0; width: parent.width; height: 1; color: Theme.border }
                     Rectangle {
                         id: gb
-                        width: 30; height: 24; radius: 6; anchors.verticalCenter: parent.verticalCenter
+                        width: 30; height: 24; radius: Theme.radius.xs; anchors.verticalCenter: parent.verticalCenter
                         color: /[SA]/.test(modelData.grade) ? Theme.withAlpha(Theme.accent, 0.2) : /[EF]/.test(modelData.grade) ? Theme.withAlpha(Theme.warning, 0.2) : Theme.withAlpha(Theme.text, 0.08)
                         LText { anchors.centerIn: parent; role: "bodyStrong"; text: modelData.grade }
                     }
@@ -174,10 +174,10 @@ AppPage {
         property var fmt
         signal changed(real v)
         spacing: 4
-        HoverTarget { width: 28; height: 28; radius: 14; onClicked: sp.changed(Math.max(sp.lo, sp.value - sp.step))
+        HoverTarget { width: 28; height: 28; radius: height / 2; onClicked: sp.changed(Math.max(sp.lo, sp.value - sp.step))
                       LIcon { anchors.centerIn: parent; icon: "remove"; size: 16; color: Theme.textSecondary } }
         LText { anchors.verticalCenter: parent.verticalCenter; role: "bodyStrong"; color: Theme.accent; font.features: ({ "tnum": 1 }); text: sp.fmt(sp.value); width: Math.max(implicitWidth, 44); horizontalAlignment: Text.AlignHCenter }
-        HoverTarget { width: 28; height: 28; radius: 14; onClicked: sp.changed(Math.min(sp.hi, sp.value + sp.step))
+        HoverTarget { width: 28; height: 28; radius: height / 2; onClicked: sp.changed(Math.min(sp.hi, sp.value + sp.step))
                       LIcon { anchors.centerIn: parent; icon: "add"; size: 16; color: Theme.textSecondary } }
     }
 }

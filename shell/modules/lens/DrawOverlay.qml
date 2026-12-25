@@ -120,7 +120,7 @@ PanelWindow {
             id: bar
             visible: !DrawState.snapping
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
-            width: barRow.implicitWidth + 24; height: 44; radius: 22
+            width: barRow.implicitWidth + 24; height: 44; radius: height / 2
             color: Theme.withAlpha(Theme.bg, 0.9)
             border.width: 1; border.color: Theme.border
             Row {
@@ -131,7 +131,7 @@ PanelWindow {
                     model: win.colors.length
                     Rectangle {
                         required property int index
-                        width: 22; height: 22; radius: 11
+                        width: 22; height: 22; radius: height / 2
                         anchors.verticalCenter: parent.verticalCenter
                         color: win.colors[index]
                         border.width: win.colorIndex === index ? 3 : 1

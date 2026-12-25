@@ -9,8 +9,6 @@ import ".."
 
 Page {
     id: page
-    title: "Notifications"
-    subtitle: "Arrivals appear in the island; everything is kept in the control centre (Super+N)."
 
     // Apps seen in history, most recent first
     readonly property var apps: {
@@ -114,18 +112,13 @@ Page {
         SetRow {
             icon: "do_not_disturb_on"
             title: "Urgent alerts through Do Not Disturb"
-            description: "Off: DND is quiet, critical notifications included — they still land in history.\nOn: only apps that mark an alert critical can break through"
+            description: "On: apps that mark an alert critical can break through Do Not Disturb"
             LSwitch { checked: Persist.data.dndCritical; onToggled: Persist.data.dndCritical = !checked }
-        }
-        SetRow {
-            icon: "lock"
-            title: "On the lock screen"
-            description: "Only a count and app names — never what they say"
         }
         SetRow {
             icon: "videocam"
             title: "Meeting mode"
-            description: "Hold notifications during calls (Meet, Zoom, Teams, Discord… or the camera on), keep the screen awake and pause a focus timer. The island says what waited. A red dot in the Ribbon shows whenever the mic or camera is in use."
+            description: "Hold notifications, keep the screen awake, pause the focus timer"
             LSwitch { checked: Meeting.enabled; onToggled: Meeting.setEnabled(!checked) }
         }
     }

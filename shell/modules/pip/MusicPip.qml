@@ -58,7 +58,7 @@ PanelWindow {
         scale: 0.86 + 0.14 * win.shown
         transformOrigin: win.corner === "br" ? Item.BottomRight : win.corner === "bl" ? Item.BottomLeft : win.corner === "tl" ? Item.TopLeft : Item.TopRight
 
-        RectangularShadow { anchors.fill: parent; radius: 18; blur: 28; spread: 0; color: Theme.withAlpha(Theme.scrim, 0.45); offset.y: 6 }
+        RectangularShadow { anchors.fill: parent; radius: Theme.radius.lg; blur: 28; spread: 0; color: Theme.withAlpha(Theme.scrim, 0.45); offset.y: 6 }
         // the cover, blurred, behind a tint of the theme
         Item {
             id: back
@@ -66,11 +66,11 @@ PanelWindow {
             visible: false
             Image { anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(96, 96); asynchronous: true }
         }
-        Item { id: roundMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: 18 } }
-        Rectangle { anchors.fill: parent; radius: 18; color: Theme.surface }
+        Item { id: roundMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: Theme.radius.lg } }
+        Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: Theme.surface }
         MultiEffect { anchors.fill: parent; source: back; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.2
                       maskEnabled: true; maskSource: roundMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; opacity: Media.artUrl ? 0.55 : 0 }
-        Rectangle { anchors.fill: parent; radius: 18; color: Theme.withAlpha(Theme.surface, 0.62); border.width: 1; border.color: Theme.border }
+        Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: Theme.withAlpha(Theme.surface, 0.62); border.width: 1; border.color: Theme.border }
 
         // drag to move · double-click: the full app · scroll: volume
         MouseArea {
@@ -93,8 +93,8 @@ PanelWindow {
             id: cover
             x: 12; y: 12; width: 76; height: 76
             Image { id: art; anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(152, 152); asynchronous: true; visible: false }
-            Item { id: artMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: 12 } }
-            Rectangle { anchors.fill: parent; radius: 12; color: Theme.withAlpha(Theme.text, 0.08)
+            Item { id: artMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: Theme.radius.md } }
+            Rectangle { anchors.fill: parent; radius: Theme.radius.md; color: Theme.withAlpha(Theme.text, 0.08)
                         LIcon { anchors.centerIn: parent; visible: !Media.artUrl; icon: "music_note"; size: 30; color: Theme.textMuted } }
             MultiEffect { anchors.fill: parent; source: art; maskEnabled: true; maskSource: artMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; visible: !!Media.artUrl }
         }
@@ -173,7 +173,7 @@ PanelWindow {
         Rectangle {
             visible: b.containsMouse && b.tip !== ""
             anchors { top: parent.bottom; topMargin: 2; horizontalCenter: parent.horizontalCenter }
-            width: bt.implicitWidth + 10; height: 18; radius: 9; z: 10
+            width: bt.implicitWidth + 10; height: 18; radius: height / 2; z: 10
             color: Theme.withAlpha(Theme.scrim, 0.75)
             LText { id: bt; anchors.centerIn: parent; role: "caption"; color: Theme.onMedia; text: b.tip }
         }

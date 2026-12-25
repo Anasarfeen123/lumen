@@ -59,7 +59,7 @@ Scope {
     // "a || b || c" chain stopped at the first true value, so the ones after
     // it (theme by time of day, session restore, touchpad gestures, the
     // lumen.toml watcher…) never started.
-    readonly property var _services: [Brief, Halo, Doctor, Routines, Accounts, Pip, Alarms, ThemeSchedule, LowPower,
+    readonly property var _services: [Brief, Halo, Doctor, Accounts, Pip, Alarms, ThemeSchedule, LowPower,
                                       SnapLayouts, SessionSaver, Captions, TouchGestures, ConfigFile, ClosedWindows, PointerGestures, AiLimits, Study, MusicApp, FindMy]
 
     // ── Now playing: announce briefly on play/track change, then back to the

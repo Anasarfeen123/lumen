@@ -5,7 +5,6 @@ pragma Singleton
 //   quick    greetings, thanks, small talk         → this computer first
 //   smart    facts, how/why, code, writing, plans  → the best free cloud model
 //   vision   a picture is attached                 → a cloud model that sees, else the local one
-//   agent    a job done step by step (JSON)        → a cloud model that follows formats
 //   long     more than a small model can read      → a cloud model with a big context
 //
 // Free tiers only (never a paid provider), within each one's daily limits:
@@ -59,7 +58,6 @@ Singleton {
         let out;
         if (kind === "quick") out = [localText].concat(free);
         else if (kind === "vision") out = free.filter(c => c.vision).concat([localVision]);
-        else if (kind === "agent") out = free.filter(c => c.json).concat([localText]);
         else out = free.concat([localText]);
         out = out.filter(c => !!c);
         // nothing free and no local model: the first configured free one even if it's resting

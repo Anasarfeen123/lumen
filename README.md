@@ -63,7 +63,7 @@ Tap <kbd>Super</kbd> to search apps and windows, do maths, run commands or start
 ### Lumen Halo
 An optional assistant built into the desktop (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>). Select an error and ask, or type `/` for skills: `/diagnose` reads a system snapshot, `/cmd` writes a command you can run after confirming, `/commit` drafts a commit message from your diff. Halo is off until you pick a provider. The supported, tested setup is a **local model through Ollama**, so nothing leaves your machine. Nothing is sent until you press Enter, and conversations are never saved.
 
-Everything else Halo can do is **experimental**: cloud providers and Smart routing, screen and vision, voice, the agent and hands, memory, routines and the proactive cards. [What's tested and what isn't](docs/FEATURES.md#lumen-halo-supershiftspace--optional-needs-setup).
+Everything else Halo can do is **experimental**: cloud providers and Smart routing, screen and vision, voice, memory and the proactive cards. [What's tested and what isn't](docs/FEATURES.md#lumen-halo-supershiftspace--optional-needs-setup).
 
 </td>
 </tr>

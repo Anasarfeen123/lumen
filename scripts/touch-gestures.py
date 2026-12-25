@@ -8,7 +8,7 @@ Reads the touchpad's events read-only (you're in the `input` group; no grab, so
 the touchpad works exactly as before). Only the touchpad device is opened, never
 a keyboard. Swipes need movement, so they still belong to Hyprland.
 
-  touch-gestures.py run        (the shell starts it when Settings → Halo → Touchpad gestures is on)
+  touch-gestures.py run        (the shell starts it when Settings → Mouse & touchpad → Resting gestures is on)
   touch-gestures.py device     which device it would read
 Prints one JSON line per gesture: {"gesture": "circle"} · {"gesture": "talk", "state": "down"|"up"}.
 """

@@ -1,7 +1,6 @@
 pragma Singleton
-// Halo, in person — the character around Lumen's assistant (services/Ai.qml
-// does the answering). A living ring that sits beside the island's clock, and
-// speaks up only when it's worth it:
+// Halo — what Lumen's assistant does itself (services/Ai.qml answers the rest).
+// It speaks up only when it's worth it:
 //
 //   say(card)      a Halo card in the island (and, if you want, out loud):
 //                  { key, icon?, title, text, tone: normal|happy|concerned,
@@ -18,9 +17,6 @@ pragma Singleton
 //                  to call mum", "what did I miss", "how's my computer".
 //                  Anything else goes to the model. Destructive things
 //                  (shut down, log out…) always ask first.
-//
-// Mood (what the ring shows) follows what's happening: listening, thinking,
-// speaking, concerned (the doctor is worried), sleeping (quiet hours), rest.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -32,7 +28,6 @@ Singleton {
     id: root
 
     // ── who it is ──
-    readonly property bool present: Persist.data.haloPresence ?? false
     readonly property string name: (Persist.data.haloName ?? "").trim() || "Halo"
     readonly property string character: Persist.data.haloCharacter ?? "friendly"
     readonly property string chattiness: Persist.data.haloChattiness ?? "helpful"
@@ -61,37 +56,7 @@ Singleton {
         : Lock.locked ? "locked" : ""
     readonly property bool quiet: quietWhy !== ""
 
-    // ── mood ──
-    property string flash: ""           // happy / concerned, for a moment
-    function react(m, ms) { flash = m; flashTimer.interval = ms ?? 2400; flashTimer.restart(); }
-    Timer { id: flashTimer; onTriggered: root.flash = "" }
     SystemClock { id: clock; precision: SystemClock.Minutes }
-    readonly property bool lateNight: clock.date.getHours() >= 1 && clock.date.getHours() < 6
-    readonly property string mood: Voice.listening ? "listening"
-        : (Ai.busy && Ai.phase !== "writing") || Voice.transcribing || Agent.thinking ? "thinking"
-        : Voice.speaking || (Ai.busy && Ai.phase === "writing") ? "speaking"
-        : flash !== "" ? flash
-        : Doctor.worried ? "concerned"
-        : (Focus.mode === "sleep" || Notifications.dnd || lateNight || idleMon.isIdle) ? "sleeping" : "rest"
-    // dozes off when you've been away from the keyboard a few minutes
-    IdleMonitor { id: idleMon; timeout: 180; respectInhibitors: true; enabled: root.present }
-
-    // When a Halo card leaves the island, the ring hops back into its seat by the clock
-    property real cardClosedAt: 0
-    property bool _cardShown: false
-    Connections {
-        target: Island
-        function onActiveChanged() {
-            const now = Island.active?.kind === "halo";
-            if (root._cardShown && !now) root.cardClosedAt = Date.now();
-            root._cardShown = now;
-        }
-    }
-
-    // Little signs of life: it's pleased when something you waited for arrives
-    Connections { target: Downloads; function onDone() { root.react("happy", 1800); } }
-    Connections { target: Battery; function onPluggedInChanged() { if (Battery.pluggedIn && Island.ready) root.react("happy", 1600); } }
-    Connections { target: Countdown; function onActiveChanged() { if (!Countdown.active && Island.ready) root.react("happy", 1600); } }
 
     // ── speaking up ──
     property var held: []               // cards that waited while it was quiet
@@ -102,11 +67,11 @@ Singleton {
         if (chattiness === "helpful") return level !== "chatter";
         return true;
     }
-    property var capture: null          // the agent reading what a card would say, without showing it
+    property var capture: null          // someone reading what a card would say, without showing it
     function say(card) {
         if (capture) { capture(card); return; }
         // talking with Halo (the voice sheet): its answers go there
-        if (Converse.open && (card.level ?? "important") !== "chatter" && card.key !== "hands") { card.time = Date.now(); Converse.card(card); return; }
+        if (Converse.open && (card.level ?? "important") !== "chatter") { card.time = Date.now(); Converse.card(card); return; }
         const level = card.level ?? "important";
         if (!allowed(level)) return;
         card.time = Date.now();
@@ -207,9 +172,6 @@ Singleton {
             return { glyph: "school", title: "AmazeCC", own: () => Amazecc.launch(appWant[1] ?? "") };
         if (/^(circle|search) (to search|my screen|the screen|this)|^what'?s this on (my|the) screen|^lens$/i.test(lower))
             return { glyph: "gesture", title: "Circle to search", own: () => Lens.start() };
-        // "Watch me" → a workflow from how you set things up
-        const rec = Recorder.intent(q);
-        if (rec) return rec;
         // Memory: "remember that …", "what do you remember", "forget …"
         let mm;
         if ((mm = /^(?:please )?remember (?:that |this: ?)?(.{3,300})$/i.exec(q)) && !/^remember me\b/i.test(q))
@@ -226,19 +188,6 @@ Singleton {
             return hit ? { glyph: "bookmark_remove", title: "Forgotten: " + hit.text, plain: true, run: () => root.forgetItem(hit) }
                        : { glyph: "bookmark", title: "I don't remember anything like that", already: true };
         }
-        // Routines and watches: "every weekday at 8:30, …", "when I …, …", "tell me when …"
-        const routine = Routines.intent(q);
-        if (routine) return routine;
-        // Workflows: "save that as study mode", "run study mode"
-        if ((mm = /^(?:save|remember|keep) (?:that|this|it|those steps) as (?:a |my )?(?:workflow )?["“]?(.+?)["”]?$/i.exec(q)))
-            return Agent.lastSteps().length ? { glyph: "playlist_add", title: "Saved “" + mm[1] + "”", plain: true, run: () => Agent.saveWorkflow(mm[1]) }
-                                            : { glyph: "playlist_add", title: "Nothing to save yet — ask me to do something first", already: true };
-        if ((mm = /^(?:run|do|start|play|replay|launch)(?: the| my)? (.+?)(?: workflow)?$/i.exec(q)) && Agent.workflow(mm[1]))
-            return { glyph: "playlist_play", title: "Running “" + Agent.workflow(mm[1]).name + "”", own: () => Agent.replay(mm[1]) };
-        if (/^(what are |show |list )?(my )?workflows$/.test(lower))
-            return { glyph: "playlist_play", title: "Workflows", own: () => root.say({ key: "workflows", icon: "playlist_play", title: Object.keys(Persist.data.haloWorkflows ?? {}).length ? "Your workflows" : "No workflows yet",
-                     text: Object.keys(Persist.data.haloWorkflows ?? {}).map(n => "• " + n + " — " + (Persist.data.haloWorkflows[n] ?? []).map(s => s.say).join(", ")).join("\n") || "Ask me to do a job, then say “save that as <name>”.",
-                     level: "asked", duration: 15000 }) };
         // Quiz me on a topic — your matching note comes along
         if ((mm = /^(?:quiz|test) me(?: on| about)? (.+)$/i.exec(q))) {
             const topic = mm[1].replace(/^(my |the )/i, "").replace(/ notes?$/i, "");
@@ -305,7 +254,7 @@ Singleton {
         // Web pages, tidying, repairs, battery, updates, music, journal, lectures, birthdays
         const ex = HaloExtras.intent(q);
         if (ex) return ex;
-        // Hands, windows, music, quick answers, files, reading aloud
+        // Windows, music, quick answers, files, reading aloud
         const extra = more(q, lower);
         if (extra) return extra;
         // Everything Lumen's search can do (actions, settings, timers, volume, apps, windows…)
@@ -338,27 +287,6 @@ Singleton {
             const ms = Countdown.parse(m[1].replace(/^half an? hour$/, "30 min").replace(/^(a|an|one) (hour|minute)/, "1 $2").replace(/\bminutes?\b/, "min").replace(/\bseconds?\b/, "s").replace(/\bhours?\b/, "h"));
             if (ms > 0) return { glyph: "timer", title: Countdown.fmt(ms) + " timer started", plain: true, run: () => Countdown.startTimer(ms, "") };
         }
-        // ── hands: keys first ("press ctrl+s", "hit enter"), then clicks, pointing, scrolling, typing
-        if ((m = /^(?:press|hit|tap) ((?:(?:ctrl|control|alt|shift|super|win|meta)\s*\+\s*)*(?:[a-z0-9]|f\d{1,2}|enter|return|esc|escape|tab|space|backspace|delete|up|down|left|right|home|end|page ?up|page ?down))$/i.exec(lower)))
-            return { glyph: "keyboard", title: "Press " + m[1], own: () => Hands.key(m[1].replace(/page ?up/i, "pageup").replace(/page ?down/i, "pagedown")) };
-        if ((m = /^(double[- ]click|right[- ]click|click|tap|press|select)(?: on)? (.+)$/i.exec(q))) {
-            const btn = /^double/i.test(m[1]) ? "double" : /^right/i.test(m[1]) ? "right" : "left";
-            const what = trimThe(m[2]);
-            if (what) return { glyph: "ads_click", title: "Click " + what, own: () => Hands.clickText(what, btn) };
-        }
-        if ((m = /^(?:point (?:at|to)|where(?:'s| is)|show me where|find on (?:the )?screen|look at) (.+?)(?: on (?:the|my) screen)?$/i.exec(q)))
-            return { glyph: "near_me", title: "Pointing at " + trimThe(m[1]), own: () => Hands.pointAt(trimThe(m[1])) };
-        if ((m = /^scroll (down|up)(?: (a bit|a little|a lot|more|to the (?:top|bottom)))?$/i.exec(lower))) {
-            const amt = !m[2] ? 5 : /bit|little/.test(m[2]) ? 2 : /lot|more/.test(m[2]) ? 12 : 30;
-            return { glyph: m[1] === "down" ? "south" : "north", title: "Scroll " + m[1], own: () => Hands.scroll(m[1], amt) };
-        }
-        if ((m = /^type (?:out |in )?(?:["“](.+)["”]|(.+))$/i.exec(q)))
-            return { glyph: "keyboard", title: "Type it", own: () => Hands.type(m[1] ?? m[2]) };
-        if (/^(go back|back)$/.test(lower)) return { glyph: "arrow_back", title: "Back", own: () => Hands.key("alt+Left", true) };
-        if (/^(go forward|forward)$/.test(lower)) return { glyph: "arrow_forward", title: "Forward", own: () => Hands.key("alt+Right", true) };
-        if (/^(refresh|reload)( the page| this| it)?$/.test(lower)) return { glyph: "refresh", title: "Reload", own: () => Hands.key("F5", true) };
-        if (/^(new tab|open a new tab)$/.test(lower)) return { glyph: "tab", title: "New tab", own: () => Hands.key("ctrl+t", true) };
-
         // ── windows and workspaces ──
         if ((m = /^(?:go to|switch to|show) workspace (\d+)$/.exec(lower)))
             return { glyph: "space_dashboard", title: "Workspace " + m[1], doneTitle: "On workspace " + m[1], run: () => hyprDo("hl.dsp.focus({ workspace = " + m[1] + " })") };
@@ -563,7 +491,7 @@ Singleton {
     }
 
     // ── talking to it (Super+Alt+H, or the mic in the panel) ──
-    // The island shows it live: listening (the ring follows your voice) →
+    // The island shows it live: listening →
     // what you said → the answer, spoken if you want; "Open in Halo" continues.
     property string heard: ""
     property bool session: false        // a spoken question is being answered in the island
@@ -583,8 +511,6 @@ Singleton {
     }
     Connections {
         target: Voice
-        // "hey halo, …" says it all at once; "hey halo" alone: Halo listens for the rest
-        function onWoke(rest) { if (rest.length > 2) Converse.say(rest); else Converse.show(); }
         function onHeard(text) { if (!Converse.open) root.ask(text); }
         function onMissed(why) {
             if (Converse.open) return;
@@ -600,9 +526,7 @@ Singleton {
     function ask(text) {
         heard = text;
         if (Ai.open) { Ai.send(text); return; }
-        if (Ai.configured && Agent.multi(text)) { Agent.start(text, "island"); return; }
         if (handle(text, "island")) return;
-        if (Ai.configured && Agent.wants(text)) { Agent.start(text, "island"); return; }
         if (!Ai.configured) {
             say({ key: "live", icon: "psychology", title: "“" + text + "”", text: "To answer that I need a brain — choose one in Settings → Halo.", level: "asked",
                   actions: [{ label: "Settings → Halo", icon: "settings", run: () => SettingsState.launch("ai") }] });
@@ -663,8 +587,6 @@ Singleton {
         function handle(text: string): bool { return root.handle(text, "island"); }
         // what Halo would do with it, without doing it
         function check(text: string): string { const it = root.intent(text); return it ? (it.ask ? "asks: " : "") + (it.doneTitle ?? it.title) : "(not mine — the model)"; }
-        function mood(): string { return root.mood; }
-        function state(): string { return JSON.stringify({ mood: root.mood, quiet: root.quietWhy, orbHovered: Island.orbHovered, islandHovered: Island.hovered, variant: Island.variant }); }
-        function react(m: string): void { root.react(m, 3000); }
+        function state(): string { return JSON.stringify({ quiet: root.quietWhy, islandHovered: Island.hovered, variant: Island.variant }); }
     }
 }

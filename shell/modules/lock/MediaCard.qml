@@ -56,7 +56,7 @@ FrostPane {
                     width: parent.width * bar.frac
                     Behavior on width { enabled: !seek.pressed; NumberAnimation { duration: Theme.motion.normal } }
                 }
-                Rectangle { x: parent.width * bar.frac - 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: Theme.text
+                Rectangle { x: parent.width * bar.frac - 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: height / 2; color: Theme.text
                             visible: bar.canSeek; scale: seek.containsMouse || seek.pressed ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.motion.micro } } }
                 MouseArea {
                     id: seek
@@ -87,7 +87,7 @@ FrostPane {
                 HoverTarget {
                     width: 40; height: 40
                     onClicked: Media.toggle()
-                    Rectangle { anchors.fill: parent; radius: 20; color: Theme.text }
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.text }
                     LIcon { anchors.centerIn: parent; icon: Media.playing ? "pause" : "play_arrow"; fill: 1; size: 24; color: Theme.bg }
                 }
                 IconButton { icon: "skip_next"; tone: Theme.text; iconSize: 22; onActivated: Media.next() }

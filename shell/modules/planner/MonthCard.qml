@@ -73,7 +73,7 @@ Item {
                     width: root.cellW; height: 24
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 28; height: 22; radius: 11
+                        width: 28; height: 22; radius: height / 2
                         visible: parent.isToday
                         color: Theme.accent
                     }

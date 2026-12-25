@@ -313,6 +313,6 @@ say "When Lumen starts for the first time, a short welcome walks you through the
 say "First steps: tap ${B}Super${N} to search · ${B}Super+/${N} for every shortcut · ${B}Super+I${N} for Settings."
 say "Optional extras (never installed automatically):"
 note "• Face ID on the lock screen — Gaze (gaze.gundulabs.com), then Settings → Face ID"
-note "• Local AI — Ollama (ollama.com), then Settings → AI; or Claude with your own key"
+note "• Local AI — Ollama (ollama.com), then Settings → Halo → Models; or Claude with your own key"
 note "• Qt apps in Lumen colours — sudo dnf install qt6ct"
 say "Undo everything: ${B}./uninstall.sh${N}"

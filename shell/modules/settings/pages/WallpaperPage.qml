@@ -7,8 +7,6 @@ import qs.services
 import ".."
 
 Page {
-    title: "Wallpaper"
-    subtitle: "Put pictures in ~/Pictures/Wallpapers; sub-folders become categories in the picker."
 
     ClippingRectangle {
         width: parent.width
@@ -47,7 +45,7 @@ Page {
         SetRow {
             icon: "colorize"
             title: "Match accent to wallpaper"
-            description: "Takes the wallpaper's most vivid hue, kept clear of warning and error colours"
+            description: "The wallpaper's most vivid hue"
             LSwitch { checked: Wallpapers.matchAccent; onToggled: Wallpapers.setMatchAccent(!checked) }
         }
     }
@@ -58,8 +56,7 @@ Page {
         SetRow {
             icon: "wb_twilight"
             title: "Follow the sun"
-            description: (Persist.data.wallpaperByTime ? "Now: " + Sun.phase + " · " : "")
-                         + "Fill any slots with the current wallpaper; empty ones borrow a neighbour"
+            description: (Persist.data.wallpaperByTime ? "Now: " + Sun.phase + ". " : "") + "Fill a slot with the current wallpaper"
             LSwitch { checked: Persist.data.wallpaperByTime; onToggled: Persist.data.wallpaperByTime = !checked }
         }
     }

@@ -38,7 +38,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
 
         Rectangle {
-            width: 18; height: 18; radius: 9
+            width: 18; height: 18; radius: height / 2
             y: 3
             x: root.checked ? parent.width - width - 3 : 3
             color: root.checked ? Theme.onAccent : Theme.textSecondary

@@ -44,14 +44,10 @@ PanelWindow {
     mask: Region { item: showing ? catcher : null }
 
     onShowingChanged: {
-        if (!showing) { modelMenu.visible = false; greetPop.stop(); return; }
+        if (!showing) { modelMenu.visible = false; return; }
         Qt.callLater(() => { if (win.showing) prompt.forceActiveFocus(Qt.PopupFocusReason); });
         if (!Voice.canListen) Voice.refresh();    // whisper.cpp may have been set up since
-        // Halo wakes as the panel arrives: eyes open with a little hop
-        headOrb.wake();
-        greetPop.restart();
     }
-    Timer { id: greetPop; interval: 140; onTriggered: if (win.showing) bigOrb.pop() }
 
     function dismiss() {
         if (modelMenu.visible) modelMenu.visible = false;
@@ -62,7 +58,6 @@ PanelWindow {
     }
 
     // Halo's eyes follow the pointer anywhere on this screen while the panel is open
-    HoverHandler { id: screenHover }
 
     // Click outside the panel closes it
     MouseArea { id: catcher; anchors.fill: parent; onClicked: { modelMenu.visible = false; Ai.open = false; } }
@@ -161,18 +156,6 @@ PanelWindow {
         y: startY + (targetY - startY) * Math.min(1, g)
         Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.withAlpha(Theme.bg, 0.55) }
         MouseArea { anchors.fill: parent; onClicked: modelMenu.visible = false }   // swallow clicks so they don't reach the catcher
-        // Where Halo looks: at the pointer (anywhere on this screen), else down at
-        // what you're typing, else straight ahead. Near → a small turn; far → a full one.
-        property real typedAt: 0
-        Connections { target: prompt; function onTextChanged() { panel.typedAt = Date.now(); lookRest.restart(); } }
-        Timer { id: lookRest; interval: 1600 }
-        function lookAt(orb) {
-            if (lookRest.running && prompt.activeFocus) return Qt.point(-0.2, 0.9);     // reading what you type
-            if (!screenHover.hovered) return Qt.point(0, 0);
-            const c = orb.mapToItem(win.contentItem, orb.width / 2, orb.height / 2), p = screenHover.point.position;
-            const dx = p.x - c.x, dy = p.y - c.y;
-            return Qt.point(dx / (Math.abs(dx) + 140), dy / (Math.abs(dy) + 110));
-        }
         // Drop files on Halo to ask about them (up to 5)
         DropArea {
             id: drop
@@ -196,7 +179,6 @@ PanelWindow {
             Column {
                 anchors.centerIn: parent
                 spacing: Theme.space.s2
-                HaloOrb { visible: Halo.present; anchors.horizontalCenter: parent.horizontalCenter; size: 44; mood: "listening"; level: 0.4; face: Persist.data.haloFace ?? true }
                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "bodyStrong"; text: "Drop to ask " + Halo.name + " about it" }
                 LText { anchors.horizontalCenter: parent.horizontalCenter; role: "caption"; color: Theme.textMuted; text: "PDFs, documents, code, pictures — up to 5" }
             }
@@ -222,8 +204,6 @@ PanelWindow {
                 Row {
                     spacing: Theme.space.s2
                     anchors.verticalCenter: parent.verticalCenter
-                    HaloOrb { id: headOrb; visible: Halo.present; anchors.verticalCenter: parent.verticalCenter; size: 24; mood: Halo.mood; level: Voice.level; mouth: Voice.mouth; face: Persist.data.haloFace ?? true
-                              lookX: panel.lookAt(headOrb).x; lookY: panel.lookAt(headOrb).y }
                     LText { role: "heading"; text: Halo.name; anchors.verticalCenter: parent.verticalCenter }
                     // Model: click to switch
                     HoverTarget {
@@ -298,22 +278,13 @@ PanelWindow {
                 Row {
                     width: parent.width
                     spacing: Theme.space.s4
-                    HaloOrb {
-                        id: bigOrb
-                        visible: Halo.present
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 52; mood: Halo.mood; level: Voice.level; mouth: Voice.mouth; face: Persist.data.haloFace ?? true
-                        accessory: HaloExtras.accessory
-                        // follows the pointer; looks down at what you're typing
-                        lookX: panel.lookAt(bigOrb).x; lookY: panel.lookAt(bigOrb).y
-                    }
                     Column {
-                        width: parent.width - (bigOrb.visible ? bigOrb.width + Theme.space.s4 : 0)
+                        width: parent.width
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
                         LText {
                             width: parent.width; wrapMode: Text.Wrap
-                            font.pixelSize: 22; font.weight: Font.DemiBold
+                            font.pixelSize: Theme.size.title; font.weight: Font.DemiBold
                             text: Halo.greeting().replace(/[.!]$/, "") + ". What can I help with?"
                         }
                         LText {
@@ -336,9 +307,6 @@ PanelWindow {
                         // (Talk is the mic in the box below; Circle to search has its own key and tool)
                         ].concat(Ai.configured && Ai.projectDir ? [{ icon: "commit", label: "Commit message", q: "/commit" }] : [])
                          .concat(HaloCollege.on && Amazecc.next ? [{ icon: "school", label: "Next class", q: "what's my next class" }] : [])
-                         .concat(HaloCollege.on && Amazecc.examCountdown && Ai.configured && Agent.enabled
-                                 ? [{ icon: "edit_note", label: "Plan revision · " + (Amazecc.nextExam?.title ?? "").split(" ").slice(0, 3).join(" "),
-                                      q: "/agent Make a revision plan note for my " + (Amazecc.nextExam?.kind ?? "") + " in " + (Amazecc.nextExam?.title ?? "") + " (" + Amazecc.examCountdown + "): check my marks and the exam date with the college tool, then create a note with a day-by-day plan until the exam, and add one to-do for today." }] : [])
                          .concat(Halo.reminders.length ? [{ icon: "alarm", label: Halo.reminders.length === 1 ? "1 reminder" : Halo.reminders.length + " reminders", reminders: true }] : [])
                         delegate: ActionPill {
                             required property var modelData
@@ -547,11 +515,11 @@ PanelWindow {
                                     model: msg.modelData.chips ?? []
                                     delegate: Rectangle {
                                         required property string modelData
-                                        height: 18; width: chipLbl.implicitWidth + chipIco.width + 14; radius: 9
+                                        height: 18; width: chipLbl.implicitWidth + chipIco.width + 14; radius: height / 2
                                         color: Theme.withAlpha(Theme.text, 0.08)
                                         Row { anchors.centerIn: parent; spacing: 3
                                               LIcon { id: chipIco; icon: win.ctxIcon(modelData); size: 11; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-                                              LText { id: chipLbl; role: "caption"; font.pixelSize: 10; color: Theme.textSecondary; text: win.ctxLabel(modelData); anchors.verticalCenter: parent.verticalCenter } }
+                                              LText { id: chipLbl; role: "caption"; color: Theme.textSecondary; text: win.ctxLabel(modelData); anchors.verticalCenter: parent.verticalCenter } }
                                     }
                                 }
                             }
@@ -565,7 +533,7 @@ PanelWindow {
                         width: parent.width
                         spacing: Theme.space.s2
                         Rectangle {
-                            visible: !msg.modelData.renames && msg.modelData.kind !== "wa" && msg.modelData.kind !== "act" && msg.modelData.kind !== "agent" && msg.modelData.kind !== "term"
+                            visible: !msg.modelData.renames && msg.modelData.kind !== "wa" && msg.modelData.kind !== "act" && msg.modelData.kind !== "term"
                             width: parent.width
                             radius: Theme.radius.md
                             color: Theme.withAlpha(Theme.surfaceElevated, 0.7)
@@ -600,7 +568,7 @@ PanelWindow {
                                                 color: Theme.text
                                                 selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                                                 font.family: Theme.fontUi
-                                                font.pixelSize: 14
+                                                font.pixelSize: Theme.size.body
                                             }
                                         }
                                         Component { id: codeSeg; CodeActions { width: seg.width; block: ({ lang: seg.modelData.lang, code: seg.modelData.text }) } }
@@ -618,7 +586,7 @@ PanelWindow {
                                 text: msg.live ? Md.toHtml(Ai.streamText, win.mdColors) + '<span style="color:' + win.mdColors.accent + ';">▍</span>' : ""
                                 color: Theme.text
                                 font.family: Theme.fontUi
-                                font.pixelSize: 14
+                                font.pixelSize: Theme.size.body
                             }
                             // Before the first words: what Halo is doing, over three shimmering
                             // lines where the answer will appear
@@ -630,7 +598,8 @@ PanelWindow {
                                 spacing: 8
                                 Row {
                                     spacing: Theme.space.s2
-                                    HaloOrb { size: 16; mood: "thinking"; face: false; anchors.verticalCenter: parent.verticalCenter }
+                                    LIcon { icon: "progress_activity"; size: 16; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
+                                            RotationAnimation on rotation { running: waiting.visible && !Theme.reducedMotion; from: 0; to: 360; duration: 1000; loops: Animation.Infinite } }
                                     LText {
                                         role: "caption"; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
                                         text: Ai.phase === "reading" ? "Reading what you attached…"
@@ -644,7 +613,7 @@ PanelWindow {
                                     delegate: Rectangle {
                                         required property real modelData
                                         required property int index
-                                        width: waiting.width * modelData; height: 9; radius: 4.5
+                                        width: waiting.width * modelData; height: 9; radius: height / 2
                                         color: Theme.withAlpha(Theme.text, 0.07)
                                         clip: true
                                         Rectangle {
@@ -706,111 +675,6 @@ PanelWindow {
                         }
                         // Your own command in Halo's terminal
                         TermBlock { visible: msg.modelData.kind === "term"; width: answerCol.width; termId: msg.modelData.termId ?? "" }
-                        // Halo acting on a goal: each step as it happens, then the answer
-                        Rectangle {
-                            id: agentCard
-                            visible: msg.modelData.kind === "agent"
-                            readonly property var r: Agent.runs[msg.modelData.runId ?? ""] ?? ({})
-                            readonly property bool live: r.state === "running" || r.state === "waiting"
-                            width: answerCol.width
-                            height: visible ? agCol.implicitHeight + Theme.space.s3 * 2 : 0
-                            radius: Theme.radius.md
-                            color: Theme.withAlpha(Theme.surfaceElevated, 0.7)
-                            border.width: 1; border.color: r.state === "waiting" ? Theme.withAlpha(Theme.warning, 0.5) : live ? Theme.withAlpha(Theme.accent, 0.4) : Theme.border
-                            Behavior on height { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
-                            Column {
-                                id: agCol
-                                x: Theme.space.s3; y: Theme.space.s3
-                                width: parent.width - Theme.space.s3 * 2
-                                spacing: 6
-                                Item {
-                                    width: parent.width; height: 26
-                                    Row {
-                                        spacing: 8
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        HaloOrb { visible: Halo.present; size: 22; face: Persist.data.haloFace ?? true; anchors.verticalCenter: parent.verticalCenter
-                                                  mood: agentCard.live ? (Agent.thinking ? "thinking" : agentCard.r.state === "waiting" ? "concerned" : "speaking") : agentCard.r.state === "done" ? "happy" : "rest" }
-                                        LText { role: "bodyStrong"; anchors.verticalCenter: parent.verticalCenter
-                                                text: agentCard.r.state === "waiting" ? "Needs your OK"
-                                                    : agentCard.live ? (Agent.thinking ? "Working out the next step…" : "Working on it…")
-                                                    : agentCard.r.state === "stopped" ? "Stopped" : "Done" + ((agentCard.r.steps ?? []).length ? " · " + agentCard.r.steps.length + ((agentCard.r.steps ?? []).length === 1 ? " step" : " steps") : "") }
-                                    }
-                                    ActionPill { visible: agentCard.live; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                                 icon: "stop"; text: "Stop"; onClicked: Agent.stop() }
-                                }
-                                Repeater {
-                                    model: agentCard.r.steps ?? []
-                                    delegate: Item {
-                                        id: stepRow
-                                        required property var modelData
-                                        required property int index
-                                        width: agCol.width
-                                        height: stepCol.implicitHeight + 4
-                                        opacity: 0
-                                        transform: Translate { id: stepRise; x: -8 }
-                                        Component.onCompleted: stepIn.start()
-                                        ParallelAnimation {
-                                            id: stepIn
-                                            NumberAnimation { target: stepRow; property: "opacity"; to: 1; duration: Theme.reducedMotion ? 0 : Theme.motion.normal }
-                                            NumberAnimation { target: stepRise; property: "x"; to: 0; duration: Theme.reducedMotion ? 0 : Theme.motion.large; easing.type: Easing.OutCubic }
-                                        }
-                                        Rectangle {
-                                            id: dot
-                                            y: 1
-                                            width: 22; height: 22; radius: 11
-                                            readonly property string st: stepRow.modelData.state
-                                            color: st === "done" ? Theme.withAlpha(Theme.success, 0.18) : st === "failed" ? Theme.withAlpha(Theme.error, 0.18)
-                                                 : st === "waiting" ? Theme.withAlpha(Theme.warning, 0.2) : Theme.withAlpha(Theme.accent, 0.16)
-                                            LIcon { anchors.centerIn: parent; size: 13; fill: 1
-                                                    icon: dot.st === "done" ? "check" : dot.st === "failed" ? "close" : dot.st === "skipped" ? "remove" : dot.st === "waiting" ? "front_hand" : stepRow.modelData.icon
-                                                    color: dot.st === "done" ? Theme.success : dot.st === "failed" ? Theme.error : dot.st === "waiting" ? Theme.warning : Theme.accent }
-                                            // working: a soft ring that turns
-                                            Rectangle {
-                                                visible: dot.st === "running"
-                                                anchors.fill: parent; anchors.margins: -2; radius: width / 2
-                                                color: "transparent"; border.width: 2; border.color: Theme.withAlpha(Theme.accent, 0.5)
-                                                SequentialAnimation on opacity { running: dot.st === "running" && !Theme.reducedMotion; loops: Animation.Infinite
-                                                    NumberAnimation { to: 0.2; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
-                                            }
-                                        }
-                                        Column {
-                                            id: stepCol
-                                            anchors { left: dot.right; leftMargin: 10; right: parent.right; top: parent.top }
-                                            spacing: 1
-                                            LText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText
-                                                    color: stepRow.modelData.state === "skipped" ? Theme.textMuted : Theme.text; text: stepRow.modelData.say }
-                                            LText { visible: text !== ""; width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted; textFormat: Text.PlainText
-                                                    text: stepRow.modelData.result ?? "" }
-                                            TermBlock { visible: !!stepRow.modelData.termId; compact: true; width: parent.width; termId: stepRow.modelData.termId ?? "" }
-                                            Row {
-                                                visible: stepRow.modelData.state === "waiting" && Agent.current === msg.modelData.runId && !stepRow.modelData.termId
-                                                spacing: 6; topPadding: 4
-                                                ActionPill { outlined: true; icon: "check"; text: "Allow"; onClicked: Agent.approve(true) }
-                                                ActionPill { outlined: true; icon: "close"; text: "Skip"; onClicked: Agent.approve(false) }
-                                            }
-                                        }
-                                    }
-                                }
-                                TextEdit {
-                                    visible: (agentCard.r.answer ?? "") !== ""
-                                    width: parent.width
-                                    readOnly: true; selectByMouse: true
-                                    wrapMode: Text.Wrap; textFormat: TextEdit.RichText
-                                    text: Md.toHtml(agentCard.r.answer ?? "", win.mdColors)
-                                    onLinkActivated: link => Qt.openUrlExternally(link)
-                                    color: Theme.text; selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                                    font.family: Theme.fontUi; font.pixelSize: 14
-                                    topPadding: 4
-                                }
-                                Row {
-                                    visible: (agentCard.r.answer ?? "") !== ""
-                                    spacing: 4
-                                    ActionPill { icon: "content_copy"; text: "Copy"; onClicked: Ai.copy(agentCard.r.answer) }
-                                    ActionPill { visible: Voice.canSpeak; icon: "volume_up"; text: "Read aloud"; onClicked: Voice.say(agentCard.r.answer, true) }
-                                    ActionPill { visible: msg.last; icon: "refresh"; text: "Again"; onClicked: Agent.start(agentCard.r.goal, "panel") }
-                                }
-                            }
-                        }
                         // /rename: check the new names, then apply (and undo)
                         RenamePlan { visible: !!msg.modelData.renames; width: answerCol.width; msgIndex: msg.index; msgData: msg.modelData }
                         // WhatsApp: a draft you confirm; Send opens WhatsApp pre-filled, you press Enter there
@@ -910,7 +774,7 @@ PanelWindow {
                     model: Ai.files
                     delegate: Rectangle {
                         required property string modelData
-                        height: 26; radius: 13
+                        height: 26; radius: height / 2
                         width: fRow.implicitWidth + 16
                         color: Theme.withAlpha(Theme.accent, 0.12)
                         border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.35)
@@ -1015,7 +879,7 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: Math.max(46, Math.min(150, prompt.contentHeight + 24))
-                radius: 23
+                radius: Theme.radius.lg
                 color: Theme.withAlpha(Theme.text, 0.05)
                 border.width: 1
                 border.color: prompt.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
@@ -1032,7 +896,7 @@ PanelWindow {
                         placeholderTextColor: Theme.textMuted
                         selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                         font.family: Theme.fontUi
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.size.body
                         background: null
                         padding: 0
                         function submit() { Ai.send(text); text = ""; parent.parent.parent.histIdx = -1; }
@@ -1075,7 +939,7 @@ PanelWindow {
                     anchors { right: sendBtn.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                     width: 32; height: 32
                     onClicked: Voice.toggle()
-                    Rectangle { anchors.fill: parent; radius: 16; color: Voice.listening ? Theme.withAlpha(Theme.accent, 0.22) : "transparent"
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: Voice.listening ? Theme.withAlpha(Theme.accent, 0.22) : "transparent"
                                 border.width: Voice.listening ? 1 : 0; border.color: Theme.withAlpha(Theme.accent, 0.5)
                                 scale: 1 + (Voice.listening ? Voice.level * 0.25 : 0)
                                 Behavior on scale { NumberAnimation { duration: 90 } } }
@@ -1088,7 +952,7 @@ PanelWindow {
                     width: 32; height: 32
                     onClicked: { if (Ai.busy) Ai.stop(); else prompt.submit(); }
                     readonly property bool lit: Ai.busy || prompt.text !== ""
-                    Rectangle { anchors.fill: parent; radius: 16; color: sendBtn.lit ? Theme.accent : Theme.surfaceHover
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: sendBtn.lit ? Theme.accent : Theme.surfaceHover
                                 scale: sendBtn.pressed ? 0.88 : sendBtn.lit ? 1 : 0.92
                                 Behavior on color { ColorAnimation { duration: Theme.motion.normal } }
                                 Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack } } }
@@ -1274,8 +1138,8 @@ PanelWindow {
             Row {
                 width: parent.width
                 spacing: 8
-                LText { id: dollar; text: "$"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 13 }
-                LText { width: parent.width - dollar.width - status.width - 16; text: tb.e?.cmd ?? ""; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 13
+                LText { id: dollar; text: "$"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Theme.size.body }
+                LText { width: parent.width - dollar.width - status.width - 16; text: tb.e?.cmd ?? ""; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.size.body
                         wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText }
                 Row {
                     id: status
@@ -1293,7 +1157,7 @@ PanelWindow {
             Row {
                 visible: tb.waiting
                 spacing: 6
-                Rectangle { width: hintText.implicitWidth + 14; height: 20; radius: 10; color: Theme.withAlpha(tb.hint, 0.15)
+                Rectangle { width: hintText.implicitWidth + 14; height: 20; radius: height / 2; color: Theme.withAlpha(tb.hint, 0.15)
                             LText { id: hintText; anchors.centerIn: parent; role: "caption"; color: tb.hint
                                     text: tb.e?.kind === "read" ? "looks read-only" : tb.e?.kind === "secret" ? "touches private files" : "may change things" } }
                 LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted; text: tb.e?.why ? "· " + tb.e.why : ""; elide: Text.ElideRight; width: Math.min(implicitWidth, 300) }
@@ -1301,8 +1165,8 @@ PanelWindow {
             Row {
                 visible: tb.waiting
                 spacing: 6
-                ActionPill { outlined: true; icon: "check"; text: "Run it"; onClicked: { if (Agent.termWaiting === tb.termId) Agent.approve(true); else HaloTerm.allow(tb.termId); } }
-                ActionPill { outlined: true; icon: "close"; text: "Don't"; onClicked: { if (Agent.termWaiting === tb.termId) Agent.approve(false); else HaloTerm.deny(tb.termId); } }
+                ActionPill { outlined: true; icon: "check"; text: "Run it"; onClicked: HaloTerm.allow(tb.termId) }
+                ActionPill { outlined: true; icon: "close"; text: "Don't"; onClicked: HaloTerm.deny(tb.termId) }
                 ActionPill { outlined: true; icon: "open_in_new"; text: "Run in a terminal"; onClicked: HaloTerm.inTerminal(tb.termId) }
             }
             Flickable {
@@ -1319,7 +1183,7 @@ PanelWindow {
                     readOnly: true; selectByMouse: true
                     text: (tb.e?.out ?? "").replace(/\n$/, "")
                     color: Theme.textSecondary; selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                    font.family: Theme.fontMono; font.pixelSize: 12
+                    font.family: Theme.fontMono; font.pixelSize: Theme.size.panelCaption
                     wrapMode: Text.WrapAnywhere; textFormat: TextEdit.PlainText
                 }
             }
@@ -1470,7 +1334,7 @@ PanelWindow {
             color: Theme.text
             selectionColor: Theme.withAlpha(Theme.accent, 0.4)
             font.family: Theme.fontMono
-            font.pixelSize: 13
+            font.pixelSize: Theme.size.body
         }
     }
 

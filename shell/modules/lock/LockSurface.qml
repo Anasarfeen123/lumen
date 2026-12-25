@@ -343,7 +343,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 36
+                    radius: height / 2
                     color: Theme.withAlpha(Theme.accent, 0.85)
                     visible: face.status !== Image.Ready
                     Text {
@@ -377,7 +377,7 @@ Item {
                     anchors.fill: parent
                     layer.enabled: true
                     visible: false
-                    Rectangle { anchors.fill: parent; radius: 36 }
+                    Rectangle { anchors.fill: parent; radius: height / 2 }
                 }
             }
 

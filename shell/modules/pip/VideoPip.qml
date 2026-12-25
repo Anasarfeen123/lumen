@@ -68,8 +68,8 @@ PanelWindow {
         transformOrigin: Pip.vCorner === "br" ? Item.BottomRight : Pip.vCorner === "bl" ? Item.BottomLeft : Pip.vCorner === "tl" ? Item.TopLeft : Item.TopRight
 
         // soft shadow, then the picture in a rounded mask
-        RectangularShadow { anchors.fill: parent; radius: 16; blur: 28; spread: 0; color: Theme.withAlpha(Theme.scrim, 0.45); offset.y: 6 }
-        Rectangle { anchors.fill: parent; radius: 16; color: Theme.scrim }
+        RectangularShadow { anchors.fill: parent; radius: Theme.radius.lg; blur: 28; spread: 0; color: Theme.withAlpha(Theme.scrim, 0.45); offset.y: 6 }
+        Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: Theme.scrim }
         Item {
             id: picture
             anchors.fill: parent
@@ -90,10 +90,10 @@ PanelWindow {
             anchors.fill: parent
             layer.enabled: true
             visible: false
-            Rectangle { anchors.fill: parent; radius: 16 }
+            Rectangle { anchors.fill: parent; radius: Theme.radius.lg }
         }
         MultiEffect { anchors.fill: parent; source: picture; maskEnabled: true; maskSource: roundMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-        Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.12) }
+        Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: "transparent"; border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.12) }
 
         // still finding the video, or the window can't be shown
         LIcon { anchors.centerIn: parent; visible: !view.hasContent; icon: "smart_display"; size: 32; color: Theme.withAlpha(Theme.onMedia, 0.5) }
@@ -137,7 +137,7 @@ PanelWindow {
         Rectangle {
             id: flash
             anchors.centerIn: parent
-            width: 64; height: 64; radius: 32
+            width: 64; height: 64; radius: height / 2
             color: Theme.withAlpha(Theme.scrim, 0.45)
             opacity: 0; scale: 0.8
             property string icon: "play_arrow"
@@ -161,7 +161,7 @@ PanelWindow {
             readonly property bool tiny: card.width < 230
 
             Rectangle {
-                anchors.fill: parent; radius: 16
+                anchors.fill: parent; radius: Theme.radius.lg
                 gradient: Gradient {
                     GradientStop { position: 0; color: Theme.withAlpha(Theme.scrim, 0.62) }
                     GradientStop { position: 0.3; color: Theme.withAlpha(Theme.scrim, 0.18) }
@@ -247,7 +247,7 @@ PanelWindow {
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * track.frac; height: scrub.containsMouse || scrub.pressed ? 6 : 4; radius: height / 2
                                 color: Theme.accent; Behavior on height { NumberAnimation { duration: Theme.motion.micro } } }
                     Rectangle { x: parent.width * track.frac - width / 2; anchors.verticalCenter: parent.verticalCenter
-                                width: 14; height: 14; radius: 7; color: Theme.onMedia; visible: win.canSeek
+                                width: 14; height: 14; radius: height / 2; color: Theme.onMedia; visible: win.canSeek
                                 scale: scrub.containsMouse || scrub.pressed ? 1 : 0; Behavior on scale { NumberAnimation { duration: Theme.motion.micro } } }
                     MouseArea {
                         id: scrub
@@ -266,7 +266,7 @@ PanelWindow {
                     Rectangle {
                         visible: scrub.containsMouse && !scrub.pressed
                         x: Math.max(0, Math.min(track.width - width, scrub.mouseX - width / 2)); y: -26
-                        width: tipText.implicitWidth + 10; height: 18; radius: 9
+                        width: tipText.implicitWidth + 10; height: 18; radius: height / 2
                         color: Theme.withAlpha(Theme.scrim, 0.75)
                         LText { id: tipText; anchors.centerIn: parent; role: "caption"; color: Theme.onMedia; text: Media.formatTime(scrub.frac(scrub.mouseX) * win.length) }
                     }
@@ -343,7 +343,7 @@ PanelWindow {
         Rectangle {
             visible: b.containsMouse && b.tip !== ""
             anchors { top: parent.bottom; topMargin: 2; horizontalCenter: parent.horizontalCenter }
-            width: bt.implicitWidth + 10; height: 18; radius: 9; z: 10
+            width: bt.implicitWidth + 10; height: 18; radius: height / 2; z: 10
             color: Theme.withAlpha(Theme.scrim, 0.75)
             LText { id: bt; anchors.centerIn: parent; role: "caption"; color: Theme.onMedia; text: b.tip }
         }

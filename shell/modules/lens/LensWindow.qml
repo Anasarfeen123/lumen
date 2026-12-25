@@ -95,7 +95,7 @@ PanelWindow {
     Item {
         id: stage
         anchors.fill: parent
-        readonly property real radius: 30 * win.lift
+        readonly property real radius: Theme.radius.island * win.lift
         scale: 1 - 0.032 * win.lift
         layer.enabled: win.lift > 0.001
         layer.effect: MultiEffect { maskEnabled: true; maskSource: stageMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
@@ -167,14 +167,13 @@ PanelWindow {
     Rectangle {
         visible: !win.hasBox && !win.drawing
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 48 }
-        width: hintRow.implicitWidth + 32; height: 40; radius: 20
+        width: hintRow.implicitWidth + 32; height: 40; radius: height / 2
         color: Theme.withAlpha(Theme.bg, 0.82)
         border.width: 1; border.color: Theme.border
         Row {
             id: hintRow
             anchors.centerIn: parent
             spacing: 10
-            HaloOrb { size: 20; mood: "rest"; anchors.verticalCenter: parent.verticalCenter; face: Persist.data.haloFace ?? true }
             LText { text: "Circle, scribble or highlight anything · click a window · Esc to close"; anchors.verticalCenter: parent.verticalCenter }
         }
     }
@@ -310,7 +309,7 @@ PanelWindow {
             layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Theme.scrim; shadowBlur: 1; shadowOpacity: 0.55 * frame.pop; shadowVerticalOffset: 10 * frame.pop; shadowHorizontalOffset: 0 }
             ClippingRectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: Theme.radius.md
                 color: "transparent"
                 ShaderEffectSource {
                     anchors.fill: parent
@@ -318,7 +317,7 @@ PanelWindow {
                     sourceRect: Qt.rect(frame.x, frame.y, frame.width, frame.height)
                     live: true
                 }
-                Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.25) }
+                Rectangle { anchors.fill: parent; radius: Theme.radius.md; color: "transparent"; border.width: 1; border.color: Theme.withAlpha(Theme.onMedia, 0.25) }
             }
         }
         // adjust it, as on a phone: drag inside to move · drag a corner to resize
@@ -454,7 +453,7 @@ PanelWindow {
                         text: Lens.text.length > 220 ? Lens.text.slice(0, 220) + "…" : Lens.text
                         color: Theme.text
                         selectionColor: Theme.withAlpha(Theme.accent, 0.4)
-                        font.family: Theme.fontUi; font.pixelSize: 13
+                        font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                         height: Math.min(contentHeight, 54); clip: true
                     }
                 }
@@ -470,10 +469,10 @@ PanelWindow {
 
             // Ask Halo
             Rectangle {
-                width: parent.width; height: 44; radius: 22
+                width: parent.width; height: 44; radius: height / 2
                 color: Theme.withAlpha(Theme.text, 0.05)
                 border.width: 1; border.color: question.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Theme.border
-                HaloOrb { id: askOrb; x: 10; anchors.verticalCenter: parent.verticalCenter; size: 22; mood: Lens.asked ? Halo.mood : "rest"; face: Persist.data.haloFace ?? true }
+                LIcon { id: askOrb; x: 14; anchors.verticalCenter: parent.verticalCenter; icon: "auto_awesome"; size: 18; color: Theme.textSecondary }
                 QQC.TextField {
                     id: question
                     anchors { left: askOrb.right; leftMargin: 10; right: askBtn.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -481,7 +480,7 @@ PanelWindow {
                     color: Theme.text
                     placeholderText: Ai.configured ? "Ask " + Halo.name + " about this — or just press Enter" : "Halo needs a model to answer — Settings → Halo"
                     placeholderTextColor: Theme.textMuted
-                    font.family: Theme.fontUi; font.pixelSize: 14
+                    font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                     selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                     onAccepted: if (Lens.ready && !Lens.busy) Lens.ask(text)
                     Keys.onEscapePressed: Lens.close()
@@ -493,7 +492,7 @@ PanelWindow {
                     anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                     width: 32; height: 32
                     onClicked: if (Lens.ready && !Lens.busy) Lens.ask(question.text)
-                    Rectangle { anchors.fill: parent; radius: 16; color: Theme.accent; z: -1 }
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent; z: -1 }
                     LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: Theme.onAccent }
                 }
             }
@@ -519,7 +518,7 @@ PanelWindow {
                         wrapMode: Text.Wrap
                         textFormat: Text.RichText
                         color: Theme.text
-                        font.family: Theme.fontUi; font.pixelSize: 14
+                        font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                         text: answerBox.txt ? Md.toHtml(answerBox.txt, { accent: Theme.accent.toString(), muted: Theme.textMuted.toString(), mono: Theme.fontMono,
                                                                                codeBg: Theme.surfaceHover.toString(), blockBg: Theme.surface.toString() })
                               : (Ai.error ? '<span style="color:' + Theme.error + '">' + Ai.error + '</span>' : (Ai.phase === "reading" || Ai.phase === "" ? "Looking…" : "Thinking…"))

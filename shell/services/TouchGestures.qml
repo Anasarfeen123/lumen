@@ -1,6 +1,6 @@
 pragma Singleton
 // Touchpad gestures Hyprland can't see (scripts/touch-gestures.py), when
-// Settings → Halo → Touchpad gestures is on:
+// Settings → Mouse & touchpad → Resting gestures is on:
 //   rest 3 fingers still   circle to search
 //   rest 4 fingers still   talk to Halo while they stay down; lift to send
 // The script reads only the touchpad, read-only; not in a test session.
