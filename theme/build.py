@@ -140,6 +140,10 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
     colors["accent"] = oklch_to_hex(acc["l"], chroma, accent_hue)
     colors["accent_hover"] = oklch_to_hex(acc["l"] + acc["hover_dl"], chroma, accent_hue)
     colors["on_accent"] = oklch_to_hex(*acc["on_accent"], accent_hue)
+    # A dark accent (Light theme) reads better under near-white than under ink
+    light_ink = oklch_to_hex(0.985, 0.008, accent_hue)
+    if contrast(light_ink, colors["accent"]) > contrast(colors["on_accent"], colors["accent"]):
+        colors["on_accent"] = light_ink
     for k, (L, C, H) in theme["status"].items():
         colors[k] = oklch_to_hex(L, C, H)
 
@@ -189,7 +193,7 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
     if border is not None:
         window["border"] = border
     speed = {"fast": 0.7, "normal": 1.0, "relaxed": 1.3}.get(state.get("anim_speed", ""), 1.0)
-    if "motion_scale" in state:                 # the continuous slider wins over the preset
+    if state.get("motion_scale"):                 # the continuous slider wins over the preset
         speed = num("motion_scale", 50, 200, 100) / 100
     for k in ("micro", "normal", "large", "window"):
         motion[k] = round(motion[k] * speed)

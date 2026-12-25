@@ -881,3 +881,8 @@ same. Esc closes a surface in one press if you haven't typed or gone deeper.
 
 - Live figures (CPU, memory, GPU) belong to Monitor; Settings → System only says what the computer is.
 - One of several (AI provider, model) is a `ChoiceRow`: press the row, the chosen one is ticked. More than four options is an `LDropdown`, not a `Segmented`.
+- The island opens on the player whenever there is one, playing or paused, whatever window has focus. The work and
+  game cards show only when there is no player.
+- Shake to find it only grows the pointer (no rings, no dimming), and only a real shake counts: even swings along one
+  line that end where they began (`tests/test_pointer_shake.py`). The ring is for Ctrl+Super+F.
+- A setting is in one place: pointer look and shake are under Mouse, animation speed under Windows.

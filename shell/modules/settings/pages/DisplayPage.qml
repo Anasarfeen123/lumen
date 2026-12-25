@@ -154,7 +154,7 @@ Page {
                         width: lb.implicitWidth + 28; height: 32; radius: height / 2
                         onClicked: modelData.id === "keep" ? page.keep() : modelData.id === "revert" ? page.revert() : page.apply()
                         Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: modelData.id === "revert" ? "transparent" : Theme.accent; border.width: 1; border.color: modelData.id === "revert" ? Theme.border : Theme.accent }
-                        LText { id: lb; anchors.centerIn: parent; role: "bodyStrong"; text: modelData.label; color: modelData.id === "revert" ? Theme.text : Theme.onAccent }
+                        LText { id: lb; anchors.centerIn: parent; role: "bodyStrong"; text: modelData.label; color: modelData.id === "revert" ? Theme.text : Theme.accentInk }
                     }
                 }
             }

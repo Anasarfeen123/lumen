@@ -77,7 +77,7 @@ Rectangle {
                             id: countLabel
                             anchors.centerIn: parent
                             role: "panelCaption"
-                            color: Notifications.dnd ? Theme.textSecondary : Theme.onAccent
+                            color: Notifications.dnd ? Theme.textSecondary : Theme.accentInk
                             text: Notifications.count > 99 ? "99+" : Notifications.count
                         }
                     }

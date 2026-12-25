@@ -315,7 +315,7 @@
 
   // ── Settings mock ──
   const pages = [
-    ["Personalise", [["palette", "Appearance", "Theme, accent style and intensity, glass, animation speed, icons and sounds.",
+    ["Personalise", [["palette", "Appearance", "Theme, accent style and intensity, glass, icons and sounds.",
         [["dark_mode", "Theme", "Dark · Midnight · OLED · Light", "Dark"], ["colors", "Accent", "Taken from your wallpaper", "Wallpaper"], ["tune", "Accent style", "How strongly the accent tints", "Adaptive"], ["blur_on", "Glass", "Frosted panels and windows", "60%"], ["wb_twilight", "Adapt to the time of day", "Warmer and calmer after sunset", "On"]]],
       ["wallpaper", "Wallpaper", "Pick a picture; the accent follows it.", [["collections", "Library", "~/Pictures/Wallpapers, by folder", "42"], ["schedule", "By time of day", "Dawn · day · dusk · night", "Off"]]],
       ["top_panel_open", "Bar & Island", "What the bar and island show.", [["calendar_today", "Date in the island", "", "On"], ["pip", "Hot corners", "Overview and control centre", "On"]]],

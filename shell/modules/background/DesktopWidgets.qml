@@ -73,6 +73,7 @@ PanelWindow {
                 id: art
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 width: 44; height: 44; radius: Theme.radius.sm; color: Theme.withAlpha(Theme.onMedia, 0.1)
+                LIcon { anchors.centerIn: parent; visible: !Media.artUrl; icon: "music_note"; size: 22; color: Theme.withAlpha(Theme.onMedia, 0.7) }
                 Image { anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(88, 88); asynchronous: true }
             }
             Column {

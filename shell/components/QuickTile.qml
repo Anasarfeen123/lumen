@@ -99,7 +99,7 @@ Item {
             icon: root.icon
             size: Theme.size.iconSmall + 2
             fill: root.active ? 1 : 0
-            color: root.active ? Theme.onAccent : Theme.textSecondary
+            color: root.active ? Theme.accentInk : Theme.textSecondary
         }
     }
 }

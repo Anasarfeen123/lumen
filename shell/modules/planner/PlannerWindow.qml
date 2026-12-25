@@ -659,7 +659,7 @@ PanelWindow {
                                     anchors { left: parent.left; leftMargin: Theme.space.s1; verticalCenter: parent.verticalCenter }
                                     color: modelData.done ? Theme.accent : "transparent"
                                     border.width: modelData.done ? 0 : 1.5; border.color: Theme.textMuted
-                                    LIcon { anchors.centerIn: parent; visible: modelData.done; icon: "check"; size: 14; color: Theme.onAccent }
+                                    LIcon { anchors.centerIn: parent; visible: modelData.done; icon: "check"; size: 14; color: Theme.accentInk }
                                 }
                                 LText { anchors { left: box.right; leftMargin: Theme.space.s2; right: x.left; verticalCenter: parent.verticalCenter }
                                         elide: Text.ElideRight; text: modelData.text

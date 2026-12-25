@@ -224,15 +224,15 @@ Page {
             delegate: SetRow {
                 required property string modelData
                 icon: "folder"
+                minHeight: 44
                 title: page.tilde(modelData)
-                description: "Included in every backup"
                 Button { text: "Remove"; onActivated: page.run([page.backup, "remove-folder", modelData]) }
             }
         }
         SetRow {
             icon: "create_new_folder"
             title: "Add a folder"
-            description: "Skipped inside every folder: " + (page.st.exclude ?? []).join(", ")
+            description: "Skipped: " + (page.st.exclude ?? []).join(", ")
             Button { text: "Add…"; onActivated: page.chooseFolder(page.home, p => page.run([page.backup, "add-folder", p])) }
         }
     }
@@ -274,16 +274,16 @@ Page {
         SetRow {
             icon: "settings_backup_restore"
             title: "Settings backups"
-            description: "Settings, planner and notes, saved daily at login. The last 20 are kept."
+            description: "Settings, planner and notes, saved daily at login"
             Button { text: "Back up now"; onActivated: page.run([page.recovery, "config-backup"], "Lumen's settings saved") }
         }
         Repeater {
-            model: page.configs.slice(0, 5)
+            model: page.configs.slice(0, page.allConfigs ? 20 : 2)
             delegate: SetRow {
                 required property var modelData
                 icon: "history"
                 title: Qt.formatDateTime(new Date(modelData.time * 1000), "ddd d MMM, hh:mm")
-                description: "Lumen " + modelData.commit + " · " + Math.max(1, Math.round(modelData.size / 1024)) + " KB"
+                minHeight: 44
                 Button {
                     text: page.confirming === modelData.file ? "Press again to restore" : "Restore"
                     primary: page.confirming === modelData.file
@@ -291,7 +291,14 @@ Page {
                 }
             }
         }
+        SetRow {
+            visible: page.configs.length > 2
+            minHeight: 44
+            title: page.allConfigs ? "" : (page.configs.length - 2) + " older"
+            Button { text: page.allConfigs ? "Show fewer" : "Show all"; onActivated: page.allConfigs = !page.allConfigs }
+        }
     }
+    property bool allConfigs: false
 
     Group {
         title: "Recovery"

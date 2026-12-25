@@ -193,6 +193,7 @@ Page {
             Button { visible: !Link.connected; text: "Lumen Link"; onActivated: SettingsState.page = "phone" }
         }
         SetRow {
+            visible: Link.connected
             icon: "notifications"
             title: "Alerts on the phone"
             description: "New marks, attendance and exam news"
@@ -201,10 +202,11 @@ Page {
         SetRow {
             icon: "calendar_month"
             title: "Timetable in the phone's calendar"
-            description: "Every class, exam and holiday in " + Amazecc.calendarPath.replace(Quickshell.env("HOME"), "~") + ", synced with your notes"
+            description: "Synced with your notes, as a calendar file"
             LSwitch { checked: page.cfg.calendarFile; onToggled: page.cfg.calendarFile = !checked }
         }
         SetRow {
+            visible: Link.connected
             icon: "alarm"
             title: "Reminders on the phone"
             description: "Before each class (with the room), and before exams"
@@ -225,11 +227,6 @@ Page {
                          onAccepted: t => { page.cfg.api = t.trim() || "http://127.0.0.1:3000"; Amazecc.refreshStatus(); } }
                 Button { text: "Check"; onActivated: { page.cfg.api = apiField.text.trim() || "http://127.0.0.1:3000"; Amazecc.refreshStatus(); } }
             }
-        }
-        SetRow {
-            icon: "privacy_tip"
-            title: "What stays where"
-            description: "Login in the system keyring, the rest in a file only you can read. Signing out removes both."
         }
     }
 }

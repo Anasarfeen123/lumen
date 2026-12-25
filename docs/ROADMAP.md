@@ -266,7 +266,7 @@ it's rough (Settings already has Display and Windows pages, for example).
       countdown to sleep, cancelled by plugging in or "Not now".
 - [~] **Separate idle times on AC and battery**: idle sleep has a "battery only" option; hibernate isn't possible here (the only swap is zram, in RAM). Was: (DankMaterialShell), plus hibernate in the
       power menu when swap allows it.
-- [x] **GPU and temperature details**: already in Settings → System (per-GPU use, °C, W), opened from the stats card. Was: (HyprPanel, DankMaterialShell): per-GPU usage (AMD and
+- [x] **GPU and temperature details**: in Monitor → Performance (per-GPU use, °C, W), opened from the stats card. Was: (HyprPanel, DankMaterialShell): per-GPU usage (AMD and
       NVIDIA) and fan/temperature in the stats card.
 - [ ] **Fingerprint unlock** (Caelestia) alongside Face ID, for laptops with a reader.
 - [ ] **On-screen keyboard** for touchscreens and tablet mode.

@@ -390,8 +390,8 @@ PanelWindow {
             id: pillRow
             anchors.centerIn: parent
             spacing: 6
-            LIcon { visible: pill.icon !== ""; icon: pill.icon; size: 16; color: pill.primary ? Theme.onAccent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "bodyStrong"; text: pill.text; color: pill.primary ? Theme.onAccent : pill.ghost ? Theme.textMuted : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+            LIcon { visible: pill.icon !== ""; icon: pill.icon; size: 16; color: pill.primary ? Theme.accentInk : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+            LText { role: "bodyStrong"; text: pill.text; color: pill.primary ? Theme.accentInk : pill.ghost ? Theme.textMuted : Theme.text; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     component Choice: HoverTarget {

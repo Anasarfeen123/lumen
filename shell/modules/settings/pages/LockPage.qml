@@ -27,7 +27,7 @@ Page {
                     anchors.fill: parent; radius: height / 2
                     color: Theme.withAlpha(Theme.accent, 0.85)
                     visible: pic.status !== Image.Ready
-                    LText { anchors.centerIn: parent; role: "heading"; color: Theme.onAccent
+                    LText { anchors.centerIn: parent; role: "heading"; color: Theme.accentInk
                             text: (Quickshell.env("USER") ?? "?").charAt(0).toUpperCase() }
                 }
                 ClippingRectangle {

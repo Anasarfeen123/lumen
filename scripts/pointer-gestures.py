@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """pointer-gestures.py — gestures made with the pointer itself (mouse or touchpad).
 
-  wiggle   shake the pointer quickly — side to side, up and down or in small circles
-           (5 quick turns within 0.9 s, each a real swing, on either axis) → {"gesture": "wiggle"}
+  wiggle   shake the pointer quickly, side to side or up and down → {"gesture": "wiggle"}
            Never while a button is held (dragging, selecting, drawing) or with two
            or more fingers on the touchpad (scrolling, gestures).
-           (the shell makes the pointer big for a moment and rings close in on it)
+           (the shell makes the pointer big for a moment)
 
 Reads pointer devices only (their Handlers have "mouse" and not "kbd" — never a
 keyboard), read-only and without grabbing them, so they work exactly as before.
 You're in the `input` group. Devices plugged in later are picked up.
 
-  pointer-gestures.py run [gentle|normal|firm]   (the shell runs it while Settings → Appearance → Shake to find is on)
+  pointer-gestures.py run [gentle|normal|firm]   (the shell runs it while Settings → Mouse → Shake to find it is on)
   pointer-gestures.py devices  which devices it would read
 """
 import json, os, re, select, struct, sys, time
@@ -21,13 +20,17 @@ REL_X, REL_Y, ABS_X, ABS_Y, BTN_TOUCH = 0x00, 0x01, 0x00, 0x01, 0x14a
 BUTTONS = range(0x110, 0x118)           # BTN_LEFT … BTN_TASK: held = a drag, never a shake
 FMT = "llHHi"
 SIZE = struct.calcsize(FMT)
-# A shake is deliberate: 5 turns within 0.9 s, each a real swing (about a
-# centimetre on a ~1000 DPI mouse) and each turn within 0.25 s of the last.
-# (At first 4 turns of 45 counts — under a millimetre — so ordinary small
-# corrections set it off.)
-TURNS, WINDOW, GAP, COOLDOWN = 5, 0.9, 0.25, 2.0
+# A shake is deliberate, and unlike ordinary quick movement it goes nowhere:
+#   SWINGS there-and-back swings in WINDOW s, each within GAP s of the last,
+#   each a real one (`travel`: about a centimetre on a ~1000 DPI mouse),
+#   all about as long (the shortest at least EVEN of the longest),
+#   along one line (the other axis moves at most ACROSS as much: no circles),
+#   ending near where it began (within DRIFT of the longest swing).
+# Not within CLICK s of a button, nor again within COOLDOWN s.
+SWINGS, WINDOW, GAP, COOLDOWN = 7, 1.3, 0.25, 2.0
+EVEN, ACROSS, DRIFT, CLICK = 0.45, 0.5, 1.2, 0.6
 BTN_TOOL_DOUBLETAP, BTN_TOOL_TRIPLETAP, BTN_TOOL_QUADTAP, BTN_TOOL_QUINTTAP = 0x14d, 0x14e, 0x14f, 0x148
-# Settings → Appearance → Shake to find: how hard you have to shake (travel ×)
+# Settings → Mouse → Shake to find it: how hard you have to shake (travel ×)
 SENS = {"gentle": 0.6, "normal": 1.0, "firm": 1.6}
 
 
@@ -56,28 +59,38 @@ def abs_width(fd):
 
 
 class Shake:
-    """Counts direction reversals with real travel between them."""
+    """Watches one axis for a shake (see the constants above)."""
     def __init__(self, travel):
-        self.travel, self.dir, self.run, self.turns, self.last = travel, 0, 0, [], -1e9
+        self.travel, self.last = travel, -1e9
+        self.reset()
 
-    def feed(self, dx, now):
-        if dx == 0:
+    def reset(self):
+        self.dir, self.run, self.across, self.swings = 0, 0, 0, []     # swings: (time, signed length, other axis)
+
+    def feed(self, d_along, d_across, now):
+        self.across += abs(d_across)
+        if d_along == 0:
             return False
-        d = 1 if dx > 0 else -1
+        d = 1 if d_along > 0 else -1
         if d == self.dir:
-            self.run += abs(dx)
+            self.run += abs(d_along)
             return False
-        # a turn — it counts only after a proper swing, soon after the last turn;
-        # a small or slow one starts the count over
-        if self.run >= self.travel and (not self.turns or now - self.turns[-1] <= GAP):
-            self.turns = [t for t in self.turns if now - t < WINDOW] + [now]
+        # a turn ends a swing; a small or late one starts the count over
+        if self.run < self.travel:
+            self.swings = []
         else:
-            self.turns = [now] if self.run >= self.travel else []
-        self.dir, self.run = d, abs(dx)
-        if len(self.turns) >= TURNS and now - self.last > COOLDOWN:
-            self.turns, self.last = [], now
-            return True
-        return False
+            if self.swings and now - self.swings[-1][0] > GAP:
+                self.swings = []
+            self.swings = (self.swings + [(now, self.dir * self.run, self.across)])[-SWINGS:]
+        self.dir, self.run, self.across = d, abs(d_along), 0
+        if len(self.swings) < SWINGS or now - self.last <= COOLDOWN or now - self.swings[0][0] > WINDOW:
+            return False
+        lengths = [abs(s[1]) for s in self.swings]
+        if (min(lengths) < EVEN * max(lengths) or sum(s[2] for s in self.swings) > ACROSS * sum(lengths)
+                or abs(sum(s[1] for s in self.swings)) > DRIFT * max(lengths)):
+            return False
+        self.swings, self.last = [], now
+        return True
 
 
 def run(sens=1.0):
@@ -93,9 +106,9 @@ def run(sens=1.0):
                 fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
             except OSError:
                 continue
-            # mice: counts (DPI-dependent, ~ 40 per short swing); touchpads: 6 % of the pad
+            # mice: counts (DPI-dependent); touchpads: 12 % of the pad
             travel = (abs_width(fd) * 0.12 if tp else 350) * sens
-            fds[fd] = (path, (Shake(travel), Shake(travel)), tp, {"x": None, "y": None, "touch": False, "held": 0, "multi": 0})
+            fds[fd] = (path, (Shake(travel), Shake(travel)), tp, {"x": None, "y": None, "touch": False, "held": 0, "multi": 0, "click": -1e9})
 
     rescan()
     if not fds:
@@ -117,26 +130,27 @@ def run(sens=1.0):
                 if tp and typ == EV_KEY and code in (BTN_TOOL_DOUBLETAP, BTN_TOOL_TRIPLETAP, BTN_TOOL_QUADTAP, BTN_TOOL_QUINTTAP):
                     st["multi"] = max(0, st["multi"] + (1 if val else -1))     # two fingers or more: scrolling, a gesture
                 elif typ == EV_KEY and code in BUTTONS:
-                    st["held"] = max(0, st["held"] + (1 if val else -1))
+                    st["held"] = max(0, st["held"] + (1 if val else -1)); st["click"] = time.monotonic()
                 elif not tp and typ == EV_REL and code == REL_X:
                     dx += val
                 elif not tp and typ == EV_REL and code == REL_Y:
                     dy += val
                 elif tp and typ == EV_KEY and code == BTN_TOUCH:
                     st["touch"] = bool(val); st["x"] = st["y"] = None
+                    shake[0].reset(); shake[1].reset()             # lifted: strokes, not a shake
                 elif tp and typ == EV_ABS and code in (ABS_X, ABS_Y) and st["touch"]:
                     k = "x" if code == ABS_X else "y"
                     if st[k] is not None:
                         if k == "x": dx += val - st[k]
                         else: dy += val - st[k]
                     st[k] = val
-            if st["held"] or st["multi"]:
-                shake[0].turns = []; shake[1].turns = []      # a drag: start over after it
-                continue
             now = time.monotonic()
-            hit = (dx and shake[0].feed(dx, now)) or (dy and shake[1].feed(dy, now))
-            if hit:
-                shake[0].last = shake[1].last = now; shake[0].turns = []; shake[1].turns = []
+            if st["held"] or st["multi"] or now - st["click"] < CLICK:
+                shake[0].reset(); shake[1].reset()            # a drag, a click: start over after it
+                continue
+            hits = [shake[0].feed(dx, dy, now), shake[1].feed(dy, dx, now)]
+            if any(hits):
+                shake[0].last = shake[1].last = now; shake[0].reset(); shake[1].reset()
                 print(json.dumps({"gesture": "wiggle"}), flush=True)
 
 

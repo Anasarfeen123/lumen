@@ -21,7 +21,7 @@ Item {
         property string label
         property string value
         property real frac: 0
-        property color tone: Theme.accent
+        property color tone: Theme.withAlpha(Theme.text, 0.6)
         width: (col.width - Theme.space.s3 * 3) / 4
         spacing: 4
         LText { role: "caption"; color: Theme.textMuted; text: m.label }
@@ -45,7 +45,7 @@ Item {
             Row {
                 spacing: Theme.space.s2
                 anchors.verticalCenter: parent.verticalCenter
-                LIcon { icon: root.dev ? "code_blocks" : "sports_esports"; size: 18; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                LIcon { icon: root.dev ? "code_blocks" : "sports_esports"; size: 18; fill: 1; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                 LText {
                     anchors.verticalCenter: parent.verticalCenter
                     role: "bodyStrong"
@@ -96,7 +96,7 @@ Item {
                 label: root.nvidia ? "GPU temp" : "CPU temp"
                 value: Math.round(t) + "°"
                 frac: t / 100
-                tone: t >= 85 ? Theme.error : t >= 75 ? Theme.warning : Theme.accent
+                tone: t >= 85 ? Theme.error : t >= 75 ? Theme.warning : Theme.withAlpha(Theme.text, 0.6)
             }
         }
     }

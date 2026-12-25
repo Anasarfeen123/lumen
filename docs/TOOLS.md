@@ -1,6 +1,6 @@
 # Desktop tools
 
-Search for **Screenshot workbench**, **Folder portals**, **File operation queue**,
+Search for **Screenshot workbench**, **Folders**, **File operation queue**,
 **Storage explorer**, **Colour clipboard**, or **Meeting tray** in the launcher.
 Controls (Super+A) also has shortcuts. In Tools, Ctrl+1–6 switches pages and Esc
 closes. The panel opens on the focused monitor.
@@ -16,7 +16,7 @@ creates a separate `-edited-xxxxxx.png`; the original stays untouched. **Copy
 text** needs Tesseract. Missing tools and failed actions appear in the panel.
 Clicking a new screenshot in the island or its notification opens the workbench.
 
-## Folder portals and temporary shelf
+## Folders and the temporary shelf
 
 Super+Alt+F opens Folders. Home, Downloads, Documents, Pictures and Projects use
 your actual XDG paths. Enter another folder path, browse into a subfolder, go
@@ -31,7 +31,7 @@ the underlying files. The shelf holds up to 500 references for this shell
 session; it is cleared when the shell restarts. File names with spaces, Unicode,
 `#` and `?` are encoded correctly for drag and drop.
 
-Folder portals in the bar are off by default: turn them on in **Settings → Bar & Island → Folder portals**. The folder button then opens a compact portal with Downloads, Projects
+Folders in the bar are off by default: turn them on in **Settings → Appearance → Bar & Island → Folders in the bar**. The folder button then opens a compact portal with Downloads, Projects
 and your first six pinned folders. Browse and open files or add them to the shelf
 without leaving your current app. Open Folders & shelf for the full view.
 

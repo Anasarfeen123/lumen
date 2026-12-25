@@ -41,7 +41,7 @@ Item {
             width: 18; height: 18; radius: height / 2
             y: 3
             x: root.checked ? parent.width - width - 3 : 3
-            color: root.checked ? Theme.onAccent : Theme.textSecondary
+            color: root.checked ? Theme.accentInk : Theme.textSecondary
             Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
         }

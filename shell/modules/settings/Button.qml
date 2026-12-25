@@ -42,7 +42,7 @@ HoverTarget {
         id: row
         anchors.centerIn: parent
         spacing: Theme.space.s1
-        LIcon { visible: root.icon !== ""; icon: root.icon; size: Theme.size.iconSmall; color: root.primary ? Theme.onAccent : Theme.text; anchors.verticalCenter: parent.verticalCenter }
-        LText { role: "bodyStrong"; text: root.text; color: root.primary ? Theme.onAccent : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+        LIcon { visible: root.icon !== ""; icon: root.icon; size: Theme.size.iconSmall; color: root.primary ? Theme.accentInk : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+        LText { role: "bodyStrong"; text: root.text; color: root.primary ? Theme.accentInk : Theme.text; anchors.verticalCenter: parent.verticalCenter }
     }
 }

@@ -128,7 +128,7 @@ PanelWindow {
                         Rectangle {
                             width: 12; height: 12; radius: height / 2; y: 3
                             x: Wallpapers.matchAccent ? parent.width - width - 3 : 3
-                            color: Wallpapers.matchAccent ? Theme.onAccent : Theme.textSecondary
+                            color: Wallpapers.matchAccent ? Theme.accentInk : Theme.textSecondary
                             Behavior on x { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                         }
                     }
@@ -173,7 +173,7 @@ PanelWindow {
                         Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: parent.on ? 0 : 1
                                     border.color: parent.containsMouse ? Theme.borderStrong : Theme.border }
                         LText { id: chipLabel; anchors.centerIn: parent; role: "bodyStrong"; text: modelData
-                                color: parent.on ? Theme.onAccent : Theme.textSecondary
+                                color: parent.on ? Theme.accentInk : Theme.textSecondary
                                 Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
                     }
                 }
@@ -298,7 +298,7 @@ PanelWindow {
                     color: Theme.accent
                     scale: cell.isCurrent ? 1 : 0
                     Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
-                    LIcon { anchors.centerIn: parent; icon: "check"; size: 18; fill: 1; color: Theme.onAccent }
+                    LIcon { anchors.centerIn: parent; icon: "check"; size: 18; fill: 1; color: Theme.accentInk }
                 }
                 // the middle one, hovered: say what a click does
                 Rectangle {

@@ -69,7 +69,7 @@ Item {
             anchors.centerIn: parent
             icon: root.icon
             fill: root.active ? 1 : 0
-            color: root.checked ? Theme.onAccent : Theme.text
+            color: root.checked ? Theme.accentInk : Theme.text
             opacity: root.busy ? 0.4 : 1
         }
     }
@@ -77,7 +77,7 @@ Item {
         visible: root.hasMore
         width: 6; height: 6; radius: 3
         x: disc.x + disc.width - 8; y: disc.y + disc.height - 8
-        color: root.checked ? Theme.onAccent : Theme.textMuted
+        color: root.checked ? Theme.accentInk : Theme.textMuted
         opacity: 0.7
     }
     LText {

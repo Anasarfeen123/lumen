@@ -23,7 +23,7 @@ Item {
         id: folderButton
         anchors { fill: parent; topMargin: Theme.space.s1; bottomMargin: Theme.space.s1 }
         glyph: "folder_open"; label: ""; primary: portal.shown; flat: true
-        Accessible.name: "Folder portals"
+        Accessible.name: "Folders"
         onClicked: root.toggle()
     }
     LumenPopup {
@@ -39,7 +39,6 @@ Item {
             id: body
             x: Theme.space.s4; y: Theme.space.s4; width: parent.width - Theme.space.s4 * 2
             spacing: Theme.space.s3
-            LText { role: "heading"; text: "Folder portals" }
             Flow {
                 width: parent.width; spacing: Theme.space.s2
                 Repeater {
@@ -54,7 +53,7 @@ Item {
             }
             Row {
                 width: parent.width; spacing: Theme.space.s2
-                ToolButton { id: up; glyph: "arrow_upward"; label: ""; Accessible.name: "Parent folder"; enabled: !DesktopTools.browsing; onClicked: DesktopTools.browse(DesktopTools.folder.parent) }
+                ToolButton { id: up; plain: true; glyph: "arrow_upward"; label: ""; Accessible.name: "Parent folder"; enabled: !DesktopTools.browsing; onClicked: DesktopTools.browse(DesktopTools.folder.parent) }
                 LText { width: parent.width - up.width - Theme.space.s2; height: up.height; role: "bodyStrong"; text: DesktopTools.folder.path.replace(DesktopTools.home, "~"); elide: Text.ElideMiddle; textFormat: Text.PlainText }
             }
             ListView {
@@ -67,6 +66,7 @@ Item {
                     required property var modelData
                     width: files.width; height: 40
                     ToolButton {
+                        plain: true
                         width: parent.width - add.width - Theme.space.s2; height: parent.height
                         Accessible.name: file.modelData.name
                         contentItem: Row {
@@ -79,12 +79,12 @@ Item {
                             else { portal.close(); DesktopTools.openPath(file.modelData.path); }
                         }
                     }
-                    ToolButton { id: add; anchors.right: parent.right; glyph: "add"; label: ""; height: parent.height; Accessible.name: "Add " + file.modelData.name + " to shelf"; onClicked: DropZone.run("shelve", [file.modelData.path]) }
+                    ToolButton { id: add; plain: true; anchors.right: parent.right; glyph: "add"; label: ""; height: parent.height; Accessible.name: "Add " + file.modelData.name + " to shelf"; onClicked: DropZone.run("shelve", [file.modelData.path]) }
                 }
             }
             LText { visible: !files.count; text: DesktopTools.browsing ? "Opening folder…" : "This folder is empty"; color: Theme.textSecondary }
             LText { visible: DesktopTools.message !== ""; width: parent.width; text: DesktopTools.message; color: Theme.textSecondary; role: "caption"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText }
-            ToolButton { glyph: "open_in_new"; label: "Open Folders & shelf"; primary: true; onClicked: { portal.close(); DesktopTools.show("folders", "left"); } }
+            ToolButton { plain: true; glyph: "open_in_new"; label: "All folders"; onClicked: { portal.close(); DesktopTools.show("folders", "left"); } }
         }
     }
 }

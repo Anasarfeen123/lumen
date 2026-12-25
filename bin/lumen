@@ -138,9 +138,12 @@ case ${1:-} in
         # Whitelisted window/motion preferences (Lumen Settings → Windows)
         case "${2:-}=${3:-}" in
             gaps=compact|gaps=normal|gaps=roomy|corners=square|corners=soft|corners=round|\
-            border=off|border=thin|border=normal|anim_speed=fast|anim_speed=normal|anim_speed=relaxed|\
+            border=off|border=thin|border=normal|\
             follow_mouse=on|follow_mouse=off)
                 set_state "$2" "$3"; reload ;;
+            anim_speed=fast|anim_speed=normal|anim_speed=relaxed)
+                # the preset replaces an exact motion_scale set earlier
+                set_state motion_scale ""; set_state "$2" "$3"; reload ;;
             pointer_hide=0|pointer_hide=3|pointer_hide=5|pointer_hide=10|pointer_hide=30|\
             pointer_hide_typing=on|pointer_hide_typing=off)
                 set_state "$2" "$3"; reload ;;

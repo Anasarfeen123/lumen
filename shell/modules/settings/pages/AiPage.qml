@@ -40,8 +40,8 @@ Page {
     Group {
         SetRow {
             icon: "auto_awesome"
-            title: Ai.provider === "off" ? "Off" : "Answers from " + page.info.label.replace(/^This /, "this ")
-            description: Ai.provider === "off" ? "The shortcut does nothing, and no model is ever contacted"
+            title: Ai.provider === "off" ? "Answers" : "Answers from " + page.info.label.replace(/^This /, "this ")
+            description: Ai.provider === "off" ? "Off: no model is ever contacted"
                 : !Ai.configured ? "Not set up yet: see Models"
                 : Ai.local ? "Answers never leave this computer" : "Your key is stored on this computer only"
             LSwitch {
@@ -101,7 +101,7 @@ Page {
                 spacing: 8
                 Button { visible: !Voice.canListen || !Voice.canStream; text: "Copy commands"; icon: "content_copy"
                          onActivated: Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "sh", Voice.canListen ? page.whisperBuild : page.whisperSetup]) }
-                Button { text: "Check again"; onActivated: Voice.refresh() }
+                Button { visible: !Voice.canListen || !Voice.canStream; text: "Check again"; onActivated: Voice.refresh() }
             }
         }
         SetRow {

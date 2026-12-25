@@ -218,7 +218,7 @@ PanelWindow {
                             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                             width: Math.max(20, bl.implicitWidth + 10); height: 20; radius: height / 2
                             color: Theme.accent
-                            LText { id: bl; anchors.centerIn: parent; role: "caption"; color: Theme.onAccent; font.weight: Font.DemiBold; text: row.modelData.unread }
+                            LText { id: bl; anchors.centerIn: parent; role: "caption"; color: Theme.accentInk; font.weight: Font.DemiBold; text: row.modelData.unread }
                         }
                     }
                 }
@@ -272,7 +272,7 @@ PanelWindow {
                         width: 32; height: 32
                         onClicked: win.stage === "confirm" ? win.sendNow() : win.confirmNow()
                         Rectangle { anchors.fill: parent; radius: height / 2; color: reply.text !== "" ? Theme.accent : Theme.surfaceHover }
-                        LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: reply.text !== "" ? Theme.onAccent : Theme.textMuted }
+                        LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: reply.text !== "" ? Theme.accentInk : Theme.textMuted }
                     }
                 }
                 // Confirmation — nothing leaves until you say so, and even then WhatsApp sends it, not Lumen
@@ -329,8 +329,8 @@ PanelWindow {
                     color: pill.primary ? Theme.accent : Theme.withAlpha(Theme.text, 0.06)
                     border.width: pill.primary ? 0 : 1; border.color: Theme.border }
         Row { id: pr; anchors.centerIn: parent; spacing: 5
-              LIcon { icon: pill.icon; size: 14; color: pill.primary ? Theme.onAccent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
-              LText { role: "caption"; text: pill.text; color: pill.primary ? Theme.onAccent : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
+              LIcon { icon: pill.icon; size: 14; color: pill.primary ? Theme.accentInk : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+              LText { role: "caption"; text: pill.text; color: pill.primary ? Theme.accentInk : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
     }
     component Avatar: Item {
         property string name

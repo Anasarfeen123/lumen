@@ -249,7 +249,7 @@ Item {
                     width: 92; height: 34; radius: height / 2
                     onClicked: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "gpu", "fix"])   // the shell checks the result
                     Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.accent }
-                    LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.onAccent; text: "Fix" }
+                    LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.accentInk; text: "Fix" }
                 }
             }
 

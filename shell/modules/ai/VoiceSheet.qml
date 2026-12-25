@@ -247,7 +247,7 @@ PanelWindow {
                     LIcon {
                         anchors.centerIn: parent; size: 24; fill: 1
                         icon: orb.busy ? "progress_activity" : Voice.speaking ? "stop" : "mic"
-                        color: Voice.listening || Voice.speaking ? Theme.onAccent : Theme.text
+                        color: Voice.listening || Voice.speaking ? Theme.accentInk : Theme.text
                         RotationAnimation on rotation { running: orb.busy && !Theme.reducedMotion; from: 0; to: 360; duration: 1000; loops: Animation.Infinite; onStopped: target.rotation = 0 }
                     }
                     MouseArea { id: orbArea; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

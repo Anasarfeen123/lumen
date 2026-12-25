@@ -689,8 +689,8 @@ PanelWindow {
                                         onClicked: Ai.waDecide(msg.index, true)
                                         Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent; z: -1 }
                                         Row { anchors.centerIn: parent; spacing: 5
-                                              LIcon { icon: "send"; size: 14; fill: 1; color: Theme.onAccent; anchors.verticalCenter: parent.verticalCenter }
-                                              LText { id: sendLbl; role: "bodyStrong"; color: Theme.onAccent; text: "Send"; anchors.verticalCenter: parent.verticalCenter } }
+                                              LIcon { icon: "send"; size: 14; fill: 1; color: Theme.accentInk; anchors.verticalCenter: parent.verticalCenter }
+                                              LText { id: sendLbl; role: "bodyStrong"; color: Theme.accentInk; text: "Send"; anchors.verticalCenter: parent.verticalCenter } }
                                     }
                                 }
                             }
@@ -942,12 +942,12 @@ PanelWindow {
                                 Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack } } }
                     // send ↔ stop: the arrow turns away as the square grows in
                     LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1
-                            color: sendBtn.lit ? Theme.onAccent : Theme.textMuted
+                            color: sendBtn.lit ? Theme.accentInk : Theme.textMuted
                             opacity: Ai.busy ? 0 : 1; rotation: Ai.busy ? 90 : 0; scale: Ai.busy ? 0.4 : 1
                             Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
                             Behavior on rotation { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                             Behavior on scale { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } } }
-                    Rectangle { anchors.centerIn: parent; width: 11; height: 11; radius: 2.5; color: Theme.onAccent
+                    Rectangle { anchors.centerIn: parent; width: 11; height: 11; radius: 2.5; color: Theme.accentInk
                                 opacity: Ai.busy ? 1 : 0; scale: Ai.busy ? 1 : 0.3
                                 Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
                                 Behavior on scale { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.OutBack; easing.overshoot: 2 } } }
@@ -1092,7 +1092,7 @@ PanelWindow {
         Keys.onSpacePressed: clicked(null)
         width: pbl.implicitWidth + 28; height: 32
         Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: pb.primary ? Theme.accent : "transparent"; border.width: pb.primary ? 0 : 1; border.color: Theme.border }
-        LText { id: pbl; anchors.centerIn: parent; role: "bodyStrong"; color: pb.primary ? Theme.onAccent : Theme.text; text: pb.text }
+        LText { id: pbl; anchors.centerIn: parent; role: "bodyStrong"; color: pb.primary ? Theme.accentInk : Theme.text; text: pb.text }
     }
     // A command in Halo's terminal: the line, what it looks like it does, Allow/Deny
     // while it waits, then its output live (dark, monospace, scrolls)

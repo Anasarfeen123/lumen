@@ -57,7 +57,7 @@ FocusScope {
                 width: 16; height: 16; radius: height / 2
                 y: 3
                 x: root.switchOn ? parent.width - width - 3 : 3
-                color: root.switchOn ? Theme.onAccent : Theme.textSecondary
+                color: root.switchOn ? Theme.accentInk : Theme.textSecondary
                 Behavior on x { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
             }
             MouseArea {

@@ -173,7 +173,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 Twenty-four pages in five groups, all searchable; the sidebar scrolls and keeps your page in view.
 
-- **Personalise:** Appearance (themes, accents, glass, pointer, icons, sounds), Wallpaper, Bar & Island, Windows (gaps, corners, borders, animation speed, snapshots), Default apps (browser, files, editor, terminal, system monitor).
+- **Personalise:** Appearance (themes, accents, glass, icons, sounds), Wallpaper, Bar & Island, Windows (gaps, corners, borders, animation speed, snapshots), Default apps (browser, files, editor, terminal, system monitor).
 - **Connections:** Network, Bluetooth, Lumen Link (your phone).
 - **Devices:** Sound (including your music app), Display, Keyboard & Gestures (read live from the config), Mouse & touchpad (pointer speed, acceleration, tap to click, natural and scroll speed, palm rejection, key repeat, layouts), Power (modes, charge limit, idle).
 - **Focus & privacy:** Notifications (Focus, schedules, per-app rules), Lock screen, Face ID, Security.

@@ -221,7 +221,7 @@ PanelWindow {
                         enabled: field.text !== "" && !win.busy
                         onClicked: win.submit()
                         Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent; opacity: parent.enabled ? 1 : 0.4 }
-                        LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.onAccent; text: "Authenticate" }
+                        LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.accentInk; text: "Authenticate" }
                     }
                 }
             }

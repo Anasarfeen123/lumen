@@ -163,7 +163,7 @@ PanelWindow {
                                     icon: tile.modelData.icon
                                     size: 26
                                     fill: tile.isSelected ? 1 : 0
-                                    color: tile.isSelected || tile.isConfirming ? (tile.risky ? Theme.onMedia : Theme.onAccent) : Theme.textSecondary
+                                    color: tile.isSelected || tile.isConfirming ? (tile.risky ? Theme.onMedia : Theme.accentInk) : Theme.textSecondary
                                 }
                             }
                             LText {

@@ -77,7 +77,7 @@ Item {
                 anchors.centerIn: parent
                 height: 26; width: moveLbl.implicitWidth + 20; radius: height / 2
                 color: Theme.accent
-                LText { id: moveLbl; anchors.centerIn: parent; role: "caption"; color: Theme.onAccent
+                LText { id: moveLbl; anchors.centerIn: parent; role: "caption"; color: Theme.accentInk
                         text: root.isNew ? "New workspace" : "Move here" }
             }
         }

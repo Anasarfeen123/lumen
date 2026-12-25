@@ -1,6 +1,6 @@
 pragma Singleton
-// "Where's my pointer?" — Ctrl+Super+F (or "Find my pointer" in search): rings
-// close in on the pointer and the rest of the screen dims for a moment
+// "Where's my pointer?" — Ctrl+Super+F (or "Find my pointer" in search): a ring
+// closes in on the pointer
 // (modules/pointer/PointerFinderOverlay.qml, on the screen it's on).
 import QtQuick
 import Quickshell
@@ -18,8 +18,8 @@ Singleton {
     // The pointer grows in steps and settles back gently (setcursor can't
     // animate; a few sizes in a row read as motion), holding big while you
     // keep shaking.
-    readonly property var growSteps: [1.5, 2.1, 2.6]
-    readonly property var shrinkSteps: [2.2, 1.8, 1.45, 1.2, 1]
+    readonly property var growSteps: [1.3, 1.7, 2]
+    readonly property var shrinkSteps: [1.7, 1.4, 1.2, 1]
     property int step: -1
     property bool big: false
     function setSize(f) {
@@ -27,14 +27,13 @@ Singleton {
         if (p.theme) Quickshell.execDetached(["hyprctl", "setcursor", p.theme, String(Math.round((p.size ?? 24) * f))]);
     }
     function wiggle() {
-        find();
         hold.restart();
         if (big) return;                  // already big: just stay big a little longer
         big = true; step = 0; grow.restart();
     }
     Timer { id: grow; interval: 30; repeat: true
             onTriggered: { root.setSize(root.growSteps[root.step]); if (++root.step >= root.growSteps.length) stop(); } }
-    Timer { id: hold; interval: 900; onTriggered: { root.step = 0; settle.restart(); } }
+    Timer { id: hold; interval: 700; onTriggered: { root.step = 0; settle.restart(); } }
     Timer { id: settle; interval: 45; repeat: true
             onTriggered: { root.setSize(root.shrinkSteps[root.step]); if (++root.step >= root.shrinkSteps.length) { stop(); root.big = false; } } }
     Process {

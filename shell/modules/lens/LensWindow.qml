@@ -493,7 +493,7 @@ PanelWindow {
                     width: 32; height: 32
                     onClicked: if (Lens.ready && !Lens.busy) Lens.ask(question.text)
                     Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent; z: -1 }
-                    LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: Theme.onAccent }
+                    LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: Theme.accentInk }
                 }
             }
 

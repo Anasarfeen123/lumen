@@ -81,7 +81,7 @@ Item {
                         anchors.centerIn: parent
                         visible: parent.inMonth
                         role: parent.isToday ? "bodyStrong" : "body"
-                        color: parent.isToday ? Theme.onAccent : parent.weekend ? Theme.textMuted : Theme.textSecondary
+                        color: parent.isToday ? Theme.accentInk : parent.weekend ? Theme.textMuted : Theme.textSecondary
                         text: parent.day
                     }
                 }

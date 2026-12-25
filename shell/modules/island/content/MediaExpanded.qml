@@ -230,7 +230,7 @@ Item {
             readonly property color base: Media.hasTint ? Media.tint : Theme.accent
             color: playArea.containsMouse ? Qt.lighter(base, 1.12) : base
             Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
-            LIcon { anchors.centerIn: parent; icon: Media.playing ? "pause" : "play_arrow"; fill: 1; color: Theme.onAccent; size: 20 }
+            LIcon { anchors.centerIn: parent; icon: Media.playing ? "pause" : "play_arrow"; fill: 1; color: Theme.accentInk; size: 20 }
             MouseArea { id: playArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Media.toggle() }
         }
         HoverTarget {

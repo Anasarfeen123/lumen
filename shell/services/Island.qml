@@ -65,6 +65,12 @@ Singleton {
     property bool criticalDismissed: false
     property bool mediaPlaying: false
     property bool mediaPresent: false
+    // The player quit: don't leave its card up with nothing in it
+    onMediaPresentChanged: {
+        if (mediaPresent) return;
+        queue = queue.filter(e => e.kind !== "nowPlaying");
+        if (active?.kind === "nowPlaying") advance();
+    }
 
     readonly property string persistentKind:
         (criticalBattery && !criticalDismissed) ? "critical"
@@ -80,12 +86,12 @@ Singleton {
         if (timelineOpen) return "timeline";
         const open = pinned || hovered;
         if (kind === "nowPlaying") return open ? "mediaExpanded" : "mediaCompact";
-        // Hovering the resting island: music you're playing, else what you're
-        // working on (Context), else a paused player, else date and time
+        // Opening the resting island: the player if there is one, playing or
+        // paused, whatever window has focus (a paused song must stay reachable
+        // from a terminal); else what you're working on, else date and time
         if (kind === "idle") return !open ? "idle"
-            : mediaPlaying ? "mediaExpanded"
-            : (Context.kind === "dev" || Context.kind === "game") ? "context"
-            : mediaPresent ? "mediaExpanded" : "idlePeek";
+            : mediaPresent ? "mediaExpanded"
+            : (Context.kind === "dev" || Context.kind === "game") ? "context" : "idlePeek";
         return kind;
     }
     readonly property bool expanded: ["mediaExpanded", "notification", "critical", "screenshot", "context", "device", "timeline", "message", "halo"].includes(variant)

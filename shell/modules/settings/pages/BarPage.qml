@@ -40,8 +40,8 @@ Page {
         }
         SetRow {
             icon: "folder_special"
-            title: "Folder portals"
-            description: "Shortcuts to your folders beside the workspaces"
+            title: "Folders in the bar"
+            description: "Your pinned folders, beside the workspaces"
             LSwitch { checked: Persist.data.folderPortals ?? false; onToggled: Persist.data.folderPortals = !checked }
         }
         SetRow {
@@ -95,20 +95,40 @@ Page {
     }
 
     Group {
-        title: "Control centre toggles (up to four)"
-        Repeater {
-            // a fixed order: rows must not move under the pointer as you pick
-            model: Object.keys(QuickToggles.all).filter(id => QuickToggles.isAvailable(id))
-            SetRow {
-                id: toggleRow
-                required property string modelData
-                readonly property bool on: QuickToggles.chosen.includes(modelData)
-                icon: QuickToggles.all[modelData].glyph
-                title: QuickToggles.all[modelData].name
-                LSwitch {
-                    checked: toggleRow.on
-                    enabled: toggleRow.on || QuickToggles.chosen.length < QuickToggles.limit
-                    onToggled: QuickToggles.choose(toggleRow.modelData, !checked)
+        title: "Control centre"
+        SetRow {
+            icon: "toggle_on"
+            title: "Quick toggles"
+            description: QuickToggles.chosen.length + " of " + QuickToggles.limit
+        }
+        Flow {
+            width: parent.width
+            spacing: Theme.space.s2
+            leftPadding: 52; rightPadding: Theme.space.s4; bottomPadding: Theme.space.s4
+            Repeater {
+                // a fixed order: pills must not move under the pointer as you pick
+                model: Object.keys(QuickToggles.all).filter(id => QuickToggles.isAvailable(id))
+                HoverTarget {
+                    id: pill
+                    required property string modelData
+                    readonly property bool on: QuickToggles.chosen.includes(modelData)
+                    width: pillRow.implicitWidth + Theme.space.s3 * 2; height: 34
+                    enabled: on || QuickToggles.chosen.length < QuickToggles.limit
+                    opacity: enabled ? 1 : 0.45
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: QuickToggles.all[modelData].name
+                    Accessible.checked: on
+                    function flip() { if (enabled) QuickToggles.choose(modelData, !on); }
+                    onClicked: flip()
+                    Keys.onReturnPressed: flip()
+                    Keys.onSpacePressed: flip()
+                    Rectangle { anchors.fill: parent; radius: height / 2; z: -1
+                                color: pill.on ? Theme.withAlpha(Theme.accent, 0.18) : "transparent"
+                                border.width: 1; border.color: pill.activeFocus ? Theme.accent : pill.on ? Theme.withAlpha(Theme.accent, 0.5) : Theme.border }
+                    Row { id: pillRow; anchors.centerIn: parent; spacing: 6
+                          LIcon { icon: QuickToggles.all[pill.modelData].glyph; size: 16; color: pill.on ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+                          LText { text: QuickToggles.all[pill.modelData].name; anchors.verticalCenter: parent.verticalCenter } }
                 }
             }
         }

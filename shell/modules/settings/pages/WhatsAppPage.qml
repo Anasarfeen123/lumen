@@ -98,13 +98,7 @@ Page {
     // ── Focus modes: which chats may interrupt ──
     Group {
         title: "Chats that can reach you in Focus"
-        visible: page.cfg.enabled
-        SetRow {
-            visible: page.knownChats.length === 0
-            icon: "info"
-            title: "No chats yet"
-            description: "They appear here once one of their messages arrives"
-        }
+        visible: page.cfg.enabled && page.knownChats.length > 0
         Repeater {
             model: page.knownChats.length ? Focus.modes.filter(m => m.id !== "off") : []
             delegate: SetRow {
@@ -161,11 +155,6 @@ Page {
     Group {
         title: "Contacts"
         visible: page.cfg.enabled
-        SetRow {
-            icon: "contacts"
-            title: "Why numbers?"
-            description: "With a number, Lumen opens their chat directly. Only names and numbers are stored."
-        }
         Repeater {
             model: page.cfg.contacts ?? []
             delegate: SetRow {

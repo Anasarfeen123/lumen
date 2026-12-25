@@ -67,7 +67,8 @@ Singleton {
     readonly property color accent: evening ? Qt.tint(hex("accent", "52d1e9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent", "52d1e9")
     readonly property color accentHover: evening ? Qt.tint(hex("accent_hover", "64e2f9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent_hover", "64e2f9")
     readonly property real glow: evening ? 0.6 : 1          // multiply decorative glows by this
-    readonly property color onAccent: hex("on_accent", "0b181b")
+    // (not "onAccent": QML takes a bound on… name for a signal handler and it stays black)
+    readonly property color accentInk: hex("on_accent", "0b181b")
     readonly property color success: hex("success", "71d790")
     readonly property color warning: hex("warning", "f1c961")
     readonly property color error: hex("error", "f66d67")

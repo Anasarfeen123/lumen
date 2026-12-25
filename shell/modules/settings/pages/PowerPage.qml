@@ -39,8 +39,7 @@ Page {
         }
         SetRow {
             icon: "battery_change"
-            title: "On battery"
-            description: "Goes easy on the battery until you plug in again"
+            title: "Save power when unplugged"
             LSwitch { checked: Persist.data.batteryAware ?? true; onToggled: Persist.data.batteryAware = !checked }
         }
         SetRow {

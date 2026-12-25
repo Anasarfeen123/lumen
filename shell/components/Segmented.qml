@@ -47,7 +47,7 @@ Item {
                     anchors.centerIn: parent
                     role: "bodyStrong"
                     text: modelData.label
-                    color: index === root.index ? Theme.onAccent : Theme.textSecondary
+                    color: index === root.index ? Theme.accentInk : Theme.textSecondary
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.picked(modelData.id) }
             }

@@ -44,7 +44,7 @@ Singleton {
 
     // Every page: its tab's name, and what finds it in search
     readonly property var pages: [
-        { id: "appearance", icon: "palette",             label: "Theme",               keys: "theme dark light accent colour transparency glass blur motion clock 12 24 icons sounds pointer cursor mouse arrow size hide find desktop widgets login screen wallpaper music bars" },
+        { id: "appearance", icon: "palette",             label: "Theme",               keys: "theme dark light accent colour transparency glass blur motion clock 12 24 icons sounds desktop widgets login screen wallpaper music bars" },
         { id: "wallpaper", icon: "wallpaper",           label: "Wallpaper",           keys: "background picture shuffle match accent" },
         { id: "bar", icon: "top_panel_open",      label: "Bar & Island",        keys: "island date workspace hot corners" },
         { id: "windows", icon: "select_window",       label: "Windows",             keys: "gaps corners rounding border animation speed focus follows mouse" },
@@ -61,7 +61,7 @@ Singleton {
         { id: "display", icon: "brightness_6",        label: "Display",             keys: "brightness night light warmth" },
         { id: "sound", icon: "volume_up",           label: "Sound",               keys: "volume output input microphone speaker headphones music lyrics" },
         { id: "keyboard", icon: "keyboard",            label: "Keyboard & Gestures", keys: "shortcuts keybinds cheatsheet touchpad gestures corners" },
-        { id: "mouse", icon: "mouse",               label: "Mouse & touchpad",    keys: "mouse touchpad pointer speed acceleration tap click natural scrolling scroll speed palm typing repeat delay rate keyboard layout language gestures left handed" },
+        { id: "mouse", icon: "mouse",               label: "Mouse & touchpad",    keys: "mouse touchpad cursor arrow size hide find shake style pointer speed acceleration tap click natural scrolling scroll speed palm typing repeat delay rate keyboard layout language gestures left handed" },
         { id: "power", icon: "battery_charging_80", label: "Power",               keys: "battery saver performance idle sleep suspend lock timeout screen off charge limit health" },
         { id: "notifications", icon: "notifications",       label: "Notifications",       keys: "focus do not disturb dnd banners mute apps sound history" },
         { id: "lock", icon: "lock",                label: "Lock screen",         keys: "widgets password unlock" },

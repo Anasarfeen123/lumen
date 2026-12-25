@@ -433,8 +433,8 @@ FloatingWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: nb.implicitWidth + 32; height: 36; radius: height / 2; color: Theme.accent
                     Row { id: nb; anchors.centerIn: parent; spacing: 6
-                          LIcon { icon: "add"; size: 16; color: Theme.onAccent; anchors.verticalCenter: parent.verticalCenter }
-                          LText { role: "bodyStrong"; color: Theme.onAccent; text: "New note"; anchors.verticalCenter: parent.verticalCenter } }
+                          LIcon { icon: "add"; size: 16; color: Theme.accentInk; anchors.verticalCenter: parent.verticalCenter }
+                          LText { role: "bodyStrong"; color: Theme.accentInk; text: "New note"; anchors.verticalCenter: parent.verticalCenter } }
                     HoverTarget { anchors.fill: parent; radius: height / 2; onClicked: Notes.create("") }
                 }
             }

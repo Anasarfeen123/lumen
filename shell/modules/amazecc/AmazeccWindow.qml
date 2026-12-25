@@ -144,8 +144,8 @@ FloatingWindow {
                     onClicked: Amazecc.hasLogin ? win.syncNow() : SettingsState.launch("amazecc")
                     Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.accent }
                     Row { id: goRow; anchors.centerIn: parent; spacing: 6
-                          LIcon { icon: Amazecc.hasLogin ? "sync" : "settings"; size: 17; color: Theme.onAccent; anchors.verticalCenter: parent.verticalCenter }
-                          LText { role: "bodyStrong"; color: Theme.onAccent; text: Amazecc.hasLogin ? "Sync now" : "Open Settings → AmazeCC"; anchors.verticalCenter: parent.verticalCenter } }
+                          LIcon { icon: Amazecc.hasLogin ? "sync" : "settings"; size: 17; color: Theme.accentInk; anchors.verticalCenter: parent.verticalCenter }
+                          LText { role: "bodyStrong"; color: Theme.accentInk; text: Amazecc.hasLogin ? "Sync now" : "Open Settings → AmazeCC"; anchors.verticalCenter: parent.verticalCenter } }
                 }
             }
 
