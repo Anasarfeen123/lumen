@@ -358,18 +358,13 @@ PanelWindow {
                 font.features: ({ "tnum": 1 })
                 text: win.items.length ? (view.currentIndex + 1) + " / " + win.items.length : ""
             }
-            LText {
-                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                role: "caption"; color: Theme.textMuted
-                text: "← → move · Enter set · Tab category"
-            }
         }
 
         LText {
             anchors.centerIn: view
             visible: win.items.length === 0
             color: Theme.textMuted
-            text: "Put pictures in ~/Pictures/Wallpapers — sub-folders become categories"
+            text: "Put pictures in ~/Pictures/Wallpapers"
         }
     }
 

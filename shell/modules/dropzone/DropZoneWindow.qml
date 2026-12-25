@@ -146,20 +146,8 @@ PanelWindow {
                     width: parent.width
                     spacing: Theme.space.s3
                     bottomPadding: Theme.space.s1
-                    Rectangle {
-                        width: 36; height: 36; radius: height / 2
-                        color: Theme.withAlpha(Theme.accent, 0.16)
-                        border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.35)
-                        LIcon { anchors.centerIn: parent; icon: DropZone.dragging ? "move_to_inbox" : "inventory_2"; fill: 1; color: Theme.accent }
-                        SequentialAnimation on scale {
-                            running: DropZone.dragging && !Theme.reducedMotion
-                            loops: Animation.Infinite; alwaysRunToEnd: true
-                            NumberAnimation { to: 1.08; duration: 520; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 1.0; duration: 520; easing.type: Easing.InOutSine }
-                        }
-                    }
                     Column {
-                        width: parent.width - 36 - Theme.space.s3
+                        width: parent.width
                         anchors.verticalCenter: parent.verticalCenter
                         LText { role: "heading"; text: DropZone.dragging ? "Drop here" : "Shelf" }
                         LText {
@@ -174,7 +162,7 @@ PanelWindow {
                 DropTarget {
                     width: parent.width
                     visible: DropZone.phone !== null
-                    icon: "send_to_mobile"; label: "Send to " + (DropZone.phone?.name ?? "phone"); sub: "Through KDE Connect"
+                    icon: "send_to_mobile"; label: "Send to " + (DropZone.phone?.name ?? "phone")
                     usable: DropZone.subject.length > 0
                     onActivated: p => DropZone.run("send", p)
                     onContainsDragChanged: win.track(containsDrag)
@@ -182,14 +170,14 @@ PanelWindow {
                 DropTarget {
                     width: parent.width
                     visible: WhatsApp.enabled && WhatsApp.available
-                    icon: "forum"; label: "Send to WhatsApp"; sub: "Pick a chat, then paste it there"
+                    icon: "forum"; label: "Send to WhatsApp"
                     usable: DropZone.subject.length > 0
                     onActivated: p => { const paths = (p && p.length) ? p : DropZone.subject; DropZone.hide(); Inbox.share("", paths); }
                     onContainsDragChanged: win.track(containsDrag)
                 }
                 DropTarget {
                     width: parent.width
-                    icon: "content_copy"; label: "Copy"; sub: "Paste it into a folder or a chat"
+                    icon: "content_copy"; label: "Copy"
                     usable: DropZone.subject.length > 0
                     onActivated: p => DropZone.run("copy", p)
                     onContainsDragChanged: win.track(containsDrag)
@@ -198,14 +186,14 @@ PanelWindow {
                 DropTarget {
                     width: parent.width
                     visible: Ai.provider !== "off"
-                    icon: "auto_awesome"; label: "Ask Halo"; sub: Ai.local ? "Summarize or ask about it, on this computer" : "Summarize or ask about it (sent to Claude)"
+                    icon: "auto_awesome"; label: "Ask Halo"
                     usable: DropZone.subject.length > 0
                     onActivated: p => { const paths = (p && p.length) ? p : DropZone.subject; DropZone.hide(); Ai.askAboutFiles(paths, paths.every(f => /\.pdf$/i.test(f)) ? "pdf" : ""); }
                     onContainsDragChanged: win.track(containsDrag)
                 }
                 DropTarget {
                     width: parent.width
-                    icon: "folder_zip"; label: "Compress"; sub: "A .zip next to it"
+                    icon: "folder_zip"; label: "Compress"
                     usable: DropZone.subject.length > 0
                     onActivated: p => DropZone.run("compress", p)
                     onContainsDragChanged: win.track(containsDrag)
@@ -213,14 +201,14 @@ PanelWindow {
                 DropTarget {
                     width: parent.width
                     visible: DropZone.dragging
-                    icon: "inventory_2"; label: "Keep on shelf"; sub: "Park it at the edge, drag it out later"
+                    icon: "inventory_2"; label: "Keep on shelf"
                     onActivated: p => DropZone.run("shelve", p)
                     onContainsDragChanged: win.track(containsDrag)
                 }
 
                 DropTarget {
                     width: parent.width
-                    icon: "folder_open"; label: "Folders & file queue"; sub: "Browse folders, collect files, track jobs"
+                    icon: "folder_open"; label: "Open in Folders"
                     onActivated: p => { if (p && p.length) DropZone.run("shelve", p); DropZone.hide(); DesktopTools.show("folders", "right"); }
                     onContainsDragChanged: win.track(containsDrag)
                 }
@@ -271,7 +259,7 @@ PanelWindow {
                 Item {
                     visible: DropZone.shelf.length > 0
                     width: parent.width; height: 22
-                    LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted; text: "On the shelf · drag out to use" }
+                    LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted; text: "Drag out to use" }
                     HoverTarget {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         width: clearLbl.implicitWidth + 14; height: 22

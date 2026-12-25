@@ -132,11 +132,7 @@ PanelWindow {
             LText { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: Theme.size.panelTitle; font.weight: Font.DemiBold; text: "Welcome to Lumen" }
             LText {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.textSecondary; font.pixelSize: Theme.size.heading
-                text: "A calm desktop that's capable underneath: an island that tells you what just happened, a Ribbon, Halo the assistant, and your phone, all in one design."
-            }
-            LText {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: Theme.textMuted
-                text: "Takes a minute. Everything here can be changed later in Settings."
+                text: "Four quick choices. You can change all of them later in Settings."
             }
         }
     }
@@ -146,7 +142,7 @@ PanelWindow {
         id: lookC
         Column {
             spacing: Theme.space.s4
-            StepHead { icon: "palette"; title: "Pick a look"; sub: "It changes as you click. Your wallpaper can choose the accent for you." }
+            StepHead { icon: "palette"; title: "Pick a look"; sub: "It changes as you click." }
             Row {
                 spacing: Theme.space.s3
                 Repeater {
@@ -211,7 +207,7 @@ PanelWindow {
         id: phoneC
         Column {
             spacing: Theme.space.s4
-            StepHead { icon: "phonelink"; title: "Your phone, part of the desktop"; sub: "Lumen Link: its battery in the island, calls, files and clipboard both ways — through KDE Connect." }
+            StepHead { icon: "phonelink"; title: "Connect your phone"; sub: "See its battery and calls here, and send files both ways." }
             // Linked
             Rectangle {
                 visible: Link.connected
@@ -255,8 +251,8 @@ PanelWindow {
                 spacing: Theme.space.s2
                 Repeater {
                     model: [
-                        { n: "1", t: "Install KDE Connect on your phone", d: "Play Store, F-Droid or the App Store" },
-                        { n: "2", t: "Put both on the same network", d: "Same Wi-Fi — or, on hostel and campus Wi-Fi, turn on Bluetooth tethering on the phone" },
+                        { n: "1", t: "Install KDE Connect on your phone", d: "From the Play Store, F-Droid or the App Store" },
+                        { n: "2", t: "Put both on the same network", d: "The same Wi-Fi. If that's blocked, use Bluetooth tethering" },
                         { n: "3", t: "Accept the pairing", d: "Open the app, pick this computer, and accept here" },
                     ]
                     delegate: Row {
@@ -271,7 +267,7 @@ PanelWindow {
                     }
                 }
                 Item { width: 1; height: Theme.space.s2 }
-                Pill { text: "Open Lumen Link settings"; icon: "open_in_new"; onClicked: SettingsState.launch("phone") }
+                Pill { text: "Phone settings"; icon: "open_in_new"; onClicked: SettingsState.launch("phone") }
             }
             LText { visible: !Link.available; width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textMuted
                     text: "KDE Connect isn't installed on this computer yet (Fedora: sudo dnf install kdeconnectd). You can skip this and come back." }
@@ -283,13 +279,13 @@ PanelWindow {
         id: haloC
         Column {
             spacing: Theme.space.s4
-            StepHead { icon: "auto_awesome"; title: "Halo, your assistant"; sub: "Explains what you select, reads your screen, checks your system, drafts messages. Nothing is sent until you press Enter." }
+            StepHead { icon: "auto_awesome"; title: "Halo, your assistant"; sub: "Explains what you select and answers questions about your screen." }
             Choice {
                 icon: "shield_lock"
-                title: "On this computer" + (Ai.status.ollama ? "" : " (needs Ollama)")
+                title: "On this computer"
                 sub: Ai.status.ollama
-                    ? ((Ai.status.ollamaModels ?? []).length ? "Private and free · " + Ai.status.ollamaModels.join(", ") : "Ollama is running — download a model in Settings → Halo")
-                    : "Install Ollama (Fedora: sudo dnf install ollama), then pick a model in Settings → Halo"
+                    ? ((Ai.status.ollamaModels ?? []).length ? "Private and free · " + Ai.status.ollamaModels.join(", ") : "Needs a model: Settings, Halo")
+                    : "Private and free. Install Ollama first"
                 on: Ai.provider === "ollama"
                 onPicked: {
                     if (Ai.status.ollama && (Ai.status.ollamaModels ?? []).length) { Persist.data.aiProvider = "ollama"; Persist.data.aiModel = "auto"; Ai.refreshStatus(); }
@@ -299,14 +295,14 @@ PanelWindow {
             Choice {
                 icon: "cloud"
                 title: "Claude, with your own key"
-                sub: "Most capable; your question goes to Anthropic. Add the key in Settings → Halo"
+                sub: "More capable. Your questions go to Anthropic"
                 on: Ai.provider === "anthropic"
                 onPicked: { Persist.data.aiProvider = "anthropic"; SettingsState.launch("ai"); }
             }
             Choice {
                 icon: "do_not_disturb_on"
                 title: "Not now"
-                sub: "Halo stays off. Super+Shift+Space asks again whenever you like"
+                sub: "Turn it on later in Settings"
                 on: Ai.provider === "off"
                 onPicked: Persist.data.aiProvider = "off"
             }
@@ -318,14 +314,14 @@ PanelWindow {
         id: keysC
         Column {
             spacing: Theme.space.s3
-            StepHead { icon: "keyboard"; title: "Five keys to start with"; sub: "Everything else is in the cheatsheet — the last one here." }
+            StepHead { icon: "keyboard"; title: "Five keys to start with"; sub: "" }
             Repeater {
                 model: [
-                    { k: ["Super"], tap: true, t: "Search", d: "Apps, windows, maths and ₹, commands, settings" },
+                    { k: ["Super"], tap: true, t: "Search", d: "Apps, windows, settings and sums" },
                     { k: ["Super", "A"], t: "Control centre", d: "Wi-Fi, Bluetooth, toggles, volume, your phone" },
                     { k: ["Super", "Shift", "Space"], t: "Halo", d: "Ask about anything you've selected" },
-                    { k: ["Alt", "Tab"], t: "Switch windows", d: "Live previews, in the order you used them" },
-                    { k: ["Super", "/"], t: "Every shortcut", d: "The full cheatsheet" },
+                    { k: ["Alt", "Tab"], t: "Switch windows", d: "In the order you used them" },
+                    { k: ["Super", "/"], t: "Every shortcut", d: "The full list" },
                 ]
                 delegate: Item {
                     id: keyRow
@@ -350,9 +346,7 @@ PanelWindow {
                             delegate: Rectangle {
                                 required property string modelData
                                 height: 30; width: Math.max(30, capLbl.implicitWidth + 18); radius: Theme.radius.xs
-                                color: Theme.withAlpha(Theme.text, 0.07)
-                                border.width: 1; border.color: Theme.border
-                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3; radius: Theme.radius.xs; color: Theme.withAlpha(Theme.scrim, 0.25) }
+                                color: Theme.withAlpha(Theme.text, 0.08)
                                 LText { id: capLbl; anchors.centerIn: parent; role: "bodyStrong"; text: modelData }
                             }
                         }
@@ -377,10 +371,9 @@ PanelWindow {
         spacing: Theme.space.s1
         Row {
             spacing: Theme.space.s2
-            LIcon { icon: parent.parent.icon; size: 22; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
             LText { font.pixelSize: Theme.size.title; font.weight: Font.DemiBold; text: parent.parent.title; anchors.verticalCenter: parent.verticalCenter }
         }
-        LText { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: parent.sub }
+        LText { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: parent.sub }
     }
     component Pill: HoverTarget {
         id: pill

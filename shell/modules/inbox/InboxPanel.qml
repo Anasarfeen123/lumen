@@ -116,14 +116,13 @@ PanelWindow {
                         onClicked: { win.stage = "list"; Qt.callLater(() => filter.forceActiveFocus()); }
                         LIcon { anchors.centerIn: parent; icon: "arrow_back"; size: 18; color: Theme.textMuted }
                     }
-                    LIcon { icon: "forum"; size: 20; fill: 1; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
                     LText { role: "heading"; anchors.verticalCenter: parent.verticalCenter
                             text: win.stage !== "list" ? (win.target?.title ?? "")
                                 : Inbox.shareFiles.length ? "Send " + (Inbox.shareFiles.length === 1 ? Inbox.shareFiles[0].replace(/.*\//, "") : Inbox.shareFiles.length + " files") + " to…"
                                 : Inbox.shareText ? "Send to…" : "Messages"
                             width: Math.min(implicitWidth, 300); elide: Text.ElideMiddle }
                     LText { role: "caption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
-                            text: win.stage === "list" ? ("WhatsApp" + (Inbox.unreadTotal ? " · " + Inbox.unreadTotal + " unread" : "")) : "WhatsApp" }
+                            text: win.stage === "list" && Inbox.unreadTotal ? Inbox.unreadTotal + " unread" : "" }
                 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -178,7 +177,7 @@ PanelWindow {
                 LText {
                     visible: win.rows.length === 0
                     width: parent.width; wrapMode: Text.Wrap; color: Theme.textMuted
-                    text: "No messages since Lumen started. Chats appear here as their messages arrive, and so do names from your contact book (Settings → WhatsApp)."
+                    text: filter.text ? "No chat with that name" : "No new messages"
                 }
                 // Every chat, scrolling past seven; the selection stays in view
                 ListView {
@@ -314,7 +313,8 @@ PanelWindow {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 role: "caption"; color: Theme.textMuted; font.pixelSize: Theme.size.caption
-                text: win.stage === "list" ? (Inbox.shareFiles.length ? "↑↓ choose · Enter opens the chat, then paste with Ctrl+V · Esc close" : "↑↓ choose · Enter reply · Esc close") : "Enter to continue · Shift+Enter new line · Esc back"
+                visible: text !== ""
+                text: win.stage === "list" && Inbox.shareFiles.length ? "Pick a chat, then paste with Ctrl+V" : ""
             }
         }
     }

@@ -102,8 +102,7 @@ GlassSurface {
                 readonly property bool on: Clipboard.filter === modelData.id
                 width: cl.implicitWidth + 20; height: 26
                 Rectangle { anchors.fill: parent; radius: height / 2; z: -1
-                            color: on ? Theme.withAlpha(Theme.accent, 0.18) : "transparent"
-                            border.width: 1; border.color: on ? Theme.withAlpha(Theme.accent, 0.5) : Theme.border }
+                            color: on ? Theme.withAlpha(Theme.accent, 0.16) : "transparent" }
                 LText { id: cl; anchors.centerIn: parent; role: "caption"; color: on ? Theme.accent : Theme.textSecondary; text: modelData.label }
                 onClicked: Clipboard.filter = modelData.id
             }
@@ -184,8 +183,7 @@ GlassSurface {
             Rectangle {
                 anchors.centerIn: parent
                 width: 46; height: 46; radius: Theme.radius.md
-                color: ec.sel ? Theme.withAlpha(Theme.accent, 0.22) : ema.containsMouse ? Theme.withAlpha(Theme.text, 0.08) : "transparent"
-                border.width: ec.sel ? 1 : 0; border.color: Theme.withAlpha(Theme.accent, 0.6)
+                color: ec.sel ? Theme.withAlpha(Theme.text, 0.12) : ema.containsMouse ? Theme.withAlpha(Theme.text, 0.08) : "transparent"
             }
             Text {
                 anchors.centerIn: parent
@@ -211,8 +209,6 @@ GlassSurface {
         spacing: Theme.space.s2
         Text { anchors.verticalCenter: parent.verticalCenter; text: Search.results[egrid.currentIndex]?.emoji ?? ""; font.pixelSize: 18 }
         LText { anchors.verticalCenter: parent.verticalCenter; text: Search.results[egrid.currentIndex]?.title ?? ""; color: Theme.textSecondary }
-        Item { width: 1; height: 1 }
-        LText { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted; text: "↵ insert · arrows to move" }
     }
 
     // clicking elsewhere closes the menu

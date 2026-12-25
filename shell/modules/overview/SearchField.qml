@@ -45,9 +45,9 @@ GlassSurface {
             role: "heading"
             font.weight: Font.Normal
             color: Theme.textMuted
-            text: ({ clipboard: "Search clipboard  ·  ↵ paste  Ctrl+↵ plain  ⇧↵ open link  Alt+P pin",
+            text: ({ clipboard: "Search clipboard",
                      emoji: "Search emoji" })[Overview.mode]
-                  ?? "Search apps, windows and actions   ·   = calculate   > run   ? web"
+                  ?? "Search apps, windows and actions"
         }
     }
 }

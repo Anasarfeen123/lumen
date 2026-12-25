@@ -183,7 +183,7 @@ PanelWindow {
                 color: win.confirming !== "" ? Theme.textSecondary : Theme.textMuted
                 text: win.confirming !== ""
                       ? "Press Enter again to confirm · Esc to cancel"
-                      : win.uptime + "  ·  ←/→ to move · Enter to choose · Esc to cancel"
+                      : win.uptime
             }
         }
     }

@@ -2,17 +2,8 @@
 // (`hyprctl binds -j`): every bind in hypr/keybinds.lua carries a
 // "Section: Label" description, so the sheet can never drift from reality.
 //
-//   ╭────────────────────────────────────────────────────────────╮
-//   │ Keyboard & gestures                          [⌕ Filter   ] │
-//   │ ┌──────────────┐  ┌─ Apps ────────────┐ ┌─ Windows ──────┐ │
-//   │ │ ▣ All     143│  │ Terminal  Super ⏎ │ │ Close  Super Q │ │
-//   │ │ EVERYDAY     │  │ …                 │ │ …              │ │
-//   │ │ ▢ Apps     14│  └───────────────────┘ └────────────────┘ │
-//   │ │ ▢ Halo      7│                                           │
-//   │ │ CREATE …     │                                           │
-//   ╰────────────────────────────────────────────────────────────╯
-// The rail groups sections into families; "All" shows every section as cards
-// in two balanced columns, one section shows just it, larger.
+// The rail lists the sections; "All" shows every one in two balanced columns,
+// one section shows just it.
 // Type to filter (all sections) · ↑/↓ or Tab: section · Esc clears, then closes.
 import QtQuick
 import Quickshell
@@ -128,20 +119,7 @@ PanelWindow {
             id: head
             anchors { top: parent.top; left: parent.left; right: parent.right; margins: Theme.space.s5 }
             height: 36
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.space.s3
-                Rectangle {
-                    width: 34; height: 34; radius: Theme.radius.sm
-                    color: Theme.withAlpha(Theme.accent, 0.16)
-                    LIcon { anchors.centerIn: parent; icon: "keyboard"; size: 20; color: Theme.accent }
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    LText { role: "title"; text: "Keyboard & gestures" }
-                    LText { role: "caption"; color: Theme.textMuted; text: win.total + " shortcuts · Super+/ any time" }
-                }
-            }
+            LText { anchors.verticalCenter: parent.verticalCenter; leftPadding: Theme.space.s2; role: "title"; text: "Shortcuts" }
 
             Rectangle {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -164,7 +142,7 @@ PanelWindow {
                     Keys.onDownPressed: win.step(1)
                     Keys.onTabPressed: win.step(1)
                     Keys.onBacktabPressed: win.step(-1)
-                    LText { visible: parent.text === ""; color: Theme.textMuted; text: "Filter — try “screenshot” or “Alt”"; anchors.verticalCenter: parent.verticalCenter }
+                    LText { visible: parent.text === ""; color: Theme.textMuted; text: "Search"; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
@@ -189,11 +167,6 @@ PanelWindow {
                         required property var modelData
                         width: railCol.width
                         spacing: 2
-                        LText {
-                            leftPadding: Theme.space.s3; topPadding: Theme.space.s3; bottomPadding: 2
-                            role: "caption"; font.weight: Font.DemiBold; color: Theme.textMuted
-                            text: modelData.title
-                        }
                         Repeater {
                             model: modelData.sections
                             delegate: RailItem {
@@ -273,13 +246,10 @@ PanelWindow {
         highlighted: on
         opacity: count > 0 ? 1 : 0.4
         onClicked: { win.chosen = title; input.forceActiveFocus(); }
-        Rectangle { visible: ri.on; anchors { left: parent.left; verticalCenter: parent.verticalCenter } width: 3; height: 18; radius: 2; color: Theme.accent }
         LIcon { id: riIcon; anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                 icon: ri.icon; size: Theme.size.iconSmall; fill: ri.on ? 1 : 0; color: ri.on ? Theme.accent : Theme.textSecondary }
-        LText { anchors { left: riIcon.right; leftMargin: Theme.space.s3; right: riCount.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+        LText { anchors { left: riIcon.right; leftMargin: Theme.space.s3; right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                 role: ri.on ? "bodyStrong" : "body"; color: ri.on ? Theme.text : Theme.textSecondary; text: ri.label; elide: Text.ElideRight }
-        LText { id: riCount; anchors { right: parent.right; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                role: "caption"; color: Theme.textMuted; text: ri.count; font.features: ({ "tnum": 1 }) }
     }
 
     component Card: Column {
@@ -288,20 +258,10 @@ PanelWindow {
         property bool big: false
         width: parent.width
         spacing: Theme.space.s2
-        Row {
-            spacing: Theme.space.s2
-            leftPadding: Theme.space.s1
-            LIcon { icon: win.iconFor(card.section.title); size: 15; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "caption"; color: Theme.textMuted; text: card.section.title; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-            LText { role: "caption"; color: Theme.textMuted; text: "· " + card.section.binds.length; anchors.verticalCenter: parent.verticalCenter }
-        }
-        Rectangle {
+        LText { leftPadding: Theme.space.s2; role: "bodyStrong"; color: Theme.textSecondary; text: card.section.title }
+        Item {
             width: parent.width
             height: rows.implicitHeight
-            radius: Theme.radius.md
-            color: Theme.withAlpha(Theme.surfaceElevated, 0.6)
-            border.width: 1
-            border.color: Theme.border
             // one section on its own: its rows in two columns when there are many
             Grid {
                 id: rows
@@ -313,14 +273,9 @@ PanelWindow {
                         required property var modelData
                         required property int index
                         width: rows.width / rows.columns
-                        height: card.big ? 42 : 36
-                        Rectangle {
-                            visible: index >= rows.columns
-                            anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: Theme.space.s4; rightMargin: Theme.space.s4 }
-                            height: 1; color: Theme.border
-                        }
+                        height: card.big ? 40 : 34
                         LText {
-                            anchors { left: parent.left; leftMargin: Theme.space.s4; right: caps.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
+                            anchors { left: parent.left; leftMargin: Theme.space.s2; right: caps.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                             role: "body"; color: Theme.text; text: modelData.desc; elide: Text.ElideRight
                         }
                         Row {
@@ -340,23 +295,14 @@ PanelWindow {
 
     component KeyCap: Rectangle {
         property alias text: capText.text
-        readonly property bool isMod: /^(Super|Ctrl|Alt|Shift)$/.test(capText.text)
         width: Math.max(24, capText.implicitWidth + 12)
         height: 23
         radius: Theme.radius.xs
-        color: isMod ? Theme.withAlpha(Theme.accent, 0.12) : Theme.surfaceElevated
-        border.width: 1
-        border.color: isMod ? Theme.withAlpha(Theme.accent, 0.35) : Theme.borderStrong
-        Rectangle {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
-            height: 2; radius: 1
-            color: Theme.withAlpha(Theme.scrim, 0.25)
-        }
+        color: Theme.withAlpha(Theme.text, 0.08)
         Text {
             id: capText
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -1
-            color: parent.isMod ? Theme.accent : Theme.text
+            color: Theme.text
             font.family: Theme.fontUi
             font.pixelSize: Theme.size.caption
             font.variableAxes: ({ "wght": 650, "ROND": 60 })
