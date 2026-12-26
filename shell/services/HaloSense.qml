@@ -363,7 +363,7 @@ Singleton {
     }
     readonly property string canDo: "You can't change this computer yourself, but you can offer one action as a button. Only if the user wants something done on the computer, finish with one last line: DO: followed by exactly one of: "
         + "volume N | brightness N | open APP | dark theme | light theme | turn on night light | turn off night light | turn on do not disturb | turn off do not disturb | timer N min | play SONG | pause music | take a screenshot. Never write DO: for ordinary questions. Never say you did it.\n"
-        + "Example: \"this room is gloomy, I can barely read the display\" -> \"A brighter screen should help.\\nDO: brightness 90\". \"put on something calm\" -> \"Something calm it is.\\nDO: play calm piano\". \"what is a kernel?\" -> just the answer."
+        + "Example: \"this room is gloomy, I can barely read the display\" -> \"A brighter screen should help.\nDO: brightness 90\". \"put on something calm\" -> \"Something calm it is.\nDO: play calm piano\". \"what is a kernel?\" -> just the answer."
     // the last line only, so an answer that happens to contain "Do:" is left alone
     readonly property var offered: /(?:^|\n)\s*[*`]*DO:\s*[*`]*\s*([^\n]+?)[\s*`.]*$/i
     function clean(text) { return text.replace(/(?:^|\n)\s*[*`]*DO:[^\n]*\s*$/i, "").replace(/\s+$/, ""); }
