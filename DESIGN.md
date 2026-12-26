@@ -292,6 +292,12 @@ overshoot    0.34, 1.36, 0.64, 1.00   Hyprland-only approximation of the spring 
 - The highlight behind a selected row slides to the next one (`shell/components/Glide.qml`): the side
   lists of Settings, Tools, Monitor and AmazeCC, and search results (quicker there, about 150 ms, so
   it keeps up with held arrow keys). Scrolling and filtering move it at once.
+- Power menu: the actions rise one after another, and the choice slides between them. Lock screen: the
+  password pill closes round the spinner while it checks and opens again if it was wrong; what it shows
+  never overlaps (the old goes at once, the new fades in after 60 ms). Clear all: notifications leave
+  45 ms apart, and dismissing one lets the rest close the gap.
+- Nothing on the bar moves for as long as something runs in the background (an agent, a build): a
+  turning ring there would redraw the screen all day. It may turn in a list you opened.
 - Workspace previews rise one after another when search opens, and slide aside when one is added.
 - Tools and Monitor pages use the same transition as the sidebar's, below.
 - Sidebar page changes use `shell/components/PageTransition.qml`: fade out (60 ms), swap at zero

@@ -151,6 +151,9 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 ## Terminal and editor
 
+- **Claude and Codex in the bar:** a ring while one works; a dot and its name when it finished or asks you something, whichever workspace it's on. Click it, or press `Super+Y`, to go there. Several: click for the list. Nothing to set up, and nothing is read from your conversations.
+- **A project in one window:** `work shop` in search opens Neovim, Claude and the dev server together, and it comes back after a restart. [How it works](EDITOR.md#a-project-in-one-window)
+- **Agents on their own copies:** `Ctrl+Alt+W` starts Claude on a git worktree, so two agents can't overwrite each other.
 - **Projects from search:** type a project's name, or `claude lumen`, `codex lumen`, `nvim lumen`, `zed lumen`, `term lumen` to start that program there. The one you worked in last comes first. Right-click (or the Menu key) lists them all.
 - **Servers and containers from search:** `ports` shows what you have running and in which project; Enter opens it in the browser. `kill 3000` ends whatever holds that port, after a second Enter. `podman` (or `docker`) lists containers with logs, shell, start and stop. `ssh` lists the hosts in your SSH config.
 - **Neovim that works like Zed**, only inside Lumen: Zed's keys, One Dark, panels, autosave, language servers fetched when needed. Your own Neovim config stays as it is. [Keys and details](EDITOR.md)

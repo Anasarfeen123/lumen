@@ -110,8 +110,19 @@ PanelWindow {
 
             Row {
                 id: tiles
+                // the choice slides from tile to tile, and turns red when it asks "sure?"
+                Glide {
+                    parent: tiles.parent.parent
+                    target: tileList.count > 0 ? tileList.itemAt(win.selected) : null
+                    radius: Theme.radius.lg
+                    color: win.confirming !== "" ? Theme.withAlpha(Theme.error, 0.14) : Theme.withAlpha(Theme.text, 0.06)
+                    border.width: win.confirming !== "" ? 1 : 0
+                    border.color: Theme.withAlpha(Theme.error, 0.6)
+                    Behavior on color { ColorAnimation { duration: Theme.motion.normal } }
+                }
                 spacing: Theme.space.s2
                 Repeater {
+                    id: tileList
                     model: Session.actions
                     delegate: HoverTarget {
                         id: tile
@@ -130,14 +141,6 @@ PanelWindow {
                         onClicked: win.choose(index)
                         onPositionChanged: m => { if (win.pointerMoved(mapToItem(null, m.x, m.y)) && win.selected !== index) { win.selected = index; win.confirming = ""; } }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.radius.lg
-                            color: tile.isConfirming ? Theme.withAlpha(Theme.error, 0.14) : tile.isSelected ? Theme.withAlpha(Theme.text, 0.06) : "transparent"
-                            border.width: tile.isConfirming ? 1 : 0
-                            border.color: Theme.withAlpha(Theme.error, 0.6)
-                            Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
-                        }
                         // its letter: press it to choose
                         LText {
                             anchors { top: parent.top; right: parent.right; margins: 8 }
@@ -148,6 +151,8 @@ PanelWindow {
                         Column {
                             anchors.centerIn: parent
                             spacing: Theme.space.s2
+                            // on opening they rise one after another
+                            transform: Translate { y: (1 - panel.unfold) * (10 + tile.index * 12) }
                             // the icon in a round well: filled with the accent when chosen — red for the ones that end your session
                             Rectangle {
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -157,12 +162,13 @@ PanelWindow {
                                 border.color: Theme.border
                                 scale: tile.pressed ? 0.92 : tile.isSelected ? 1.06 : 1
                                 Behavior on color { ColorAnimation { duration: Theme.motion.normal } }
-                                Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack } }
+                                Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                                 LIcon {
                                     anchors.centerIn: parent
                                     icon: tile.modelData.icon
                                     size: 26
                                     fill: tile.isSelected ? 1 : 0
+                                    Behavior on color { ColorAnimation { duration: Theme.motion.normal } }
                                     color: tile.isSelected || tile.isConfirming ? (tile.risky ? Theme.onMedia : Theme.accentInk) : Theme.textSecondary
                                 }
                             }

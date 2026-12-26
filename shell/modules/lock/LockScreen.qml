@@ -36,5 +36,6 @@ Scope {
         target: "lockTest"
         enabled: Quickshell.env("LUMEN_DEV") === "1" && !!Quickshell.env("LUMEN_NESTED")
         function unlock(): void { if (Lock.locked) Lock.succeed(); }
+        function look(status: string): void { if (Lock.locked) Lock.status = status; }     // looks only: nothing is checked
     }
 }

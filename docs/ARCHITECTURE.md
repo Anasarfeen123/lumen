@@ -24,6 +24,7 @@ theme/tokens.toml ──► theme/build.py ──► generated/  (tokens.json, h
 | `shell/services/` | About 50 singletons with no UI: Audio, Network, Bluetooth, Notifications, Island, Focus, Planner, Weather, Ai, Updates, Clipboard, Switcher, Sun… |
 | `shell/modules/` | The UI: `bar`, `island`, `sidebar`, `planner`, `overview`, `switcher`, `lock`, `settings`, `ai`, `polkit`, `cheatsheet`, `session`, `wallpaper`, `corners`, `background` |
 | `bin/` | `lumen` (preferences CLI), `lumen-session` (starts Hyprland, picks GPUs), `lumen-startup`, `lumen-shell-ipc`, `lumen-dgpu`, `lumen-launch` |
+| `shell/components/OnDemand.qml` | Windows you open now and then are built when first wanted and dropped 90 s after closing. New rarely used windows go in one |
 | `nvim/`, `kitty/` | The editor and terminal, used only inside Lumen ([EDITOR.md](EDITOR.md)) |
 | `scripts/` | Screenshot, OCR, recording, wallpaper, updates, AI, idle, music, and the pkexec root helpers |
 | `systemd/` | `lumen-session.target`, which starts the portals |

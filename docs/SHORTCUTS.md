@@ -136,6 +136,7 @@
 |---|---|
 | <kbd>Super</kbd> + <kbd>N</kbd> | Notifications |
 | <kbd>Super</kbd> + <kbd>A</kbd> | Control centre |
+| <kbd>Super</kbd> + <kbd>Y</kbd> | Go to the Claude or Codex that wants you |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> | Planner |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Do Not Disturb |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd> | Next Focus mode |

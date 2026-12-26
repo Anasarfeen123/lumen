@@ -77,7 +77,7 @@ Item {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 visible: Notifications.count > 0
                 width: clearRow.implicitWidth + Theme.space.s3 * 2; height: 30
-                onClicked: Notifications.clearAll()
+                onClicked: root.sweep()
                 Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: 1; border.color: Theme.border }
                 Row {
                     id: clearRow
@@ -89,6 +89,16 @@ Item {
             }
         }
     }
+
+    // Clear all: they leave one after another, top first, then the list is emptied
+    signal sweeping()
+    property bool clearing: false
+    function sweep() {
+        if (clearing) return;
+        if (Theme.reducedMotion) { Notifications.clearAll(); return; }
+        clearing = true; sweeping(); swept.start();
+    }
+    Timer { id: swept; interval: 260 + Math.min(root.groups.length - 1, 6) * 45; onTriggered: { Notifications.clearAll(); root.clearing = false; } }
 
     // ── groups ──
     Flickable {
@@ -108,21 +118,28 @@ Item {
                 delegate: Item {
                     id: group
                     required property var modelData
+                    required property int index
                     readonly property var items: modelData.items
                     readonly property bool collapsible: items.length > 2
                     readonly property bool open: !collapsible || root.expanded[modelData.app] === true
                     readonly property var shown: open ? items : items.slice(0, 2)
                     width: stack.width
-                    height: card.height + (collapsible && !open ? 10 : 0)
+                    height: leaving ? closing : card.height + (collapsible && !open ? 10 : 0)
+                    property bool leaving: false
+                    property real closing: 0
+                    function leave(wait) { if (leaving) return; closing = height; leaving = true; rest.duration = wait; groupLeave.start(); }
+                    Connections { target: root; function onSweeping() { group.leave(Math.min(group.index, 6) * 45); } }
 
-                    // Dismiss the whole app: the card slides away, then goes
+                    // Dismiss the whole app: the card slides away, the ones below close the gap, then it goes
                     SequentialAnimation {
                         id: groupLeave
+                        PauseAnimation { id: rest; duration: 0 }
                         ParallelAnimation {
                             NumberAnimation { target: group; property: "x"; to: group.width; duration: Theme.reducedMotion ? 0 : 240; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveAccelerate }
                             NumberAnimation { target: group; property: "opacity"; to: 0; duration: Theme.reducedMotion ? 0 : 220 }
                         }
-                        ScriptAction { script: Notifications.dismissApp(group.modelData.app) }
+                        NumberAnimation { target: group; property: "closing"; to: -stack.spacing; duration: Theme.reducedMotion || root.clearing ? 0 : 200; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard }
+                        ScriptAction { script: if (!root.clearing) Notifications.dismissApp(group.modelData.app) }
                     }
 
                     // Stacked sheets peeking out below a collapsed group
@@ -201,7 +218,7 @@ Item {
                                     }
                                     HoverTarget {
                                         width: 26; height: 26
-                                        onClicked: groupLeave.start()
+                                        onClicked: group.leave(0)
                                         LIcon { anchors.centerIn: parent; icon: "close"; size: 16; color: Theme.textMuted }
                                     }
                                 }

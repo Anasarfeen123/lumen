@@ -7,6 +7,26 @@ and removing the `env NVIM_APPNAME` line from `kitty/kitty.conf` makes it the de
 It needs Neovim 0.12 or newer. The first start downloads its plugins. Opening a file in a new
 language downloads that language's server, as Zed does; ones you already have are used as they are.
 
+## A project in one window
+
+`lumen work shop` (or `work shop` in search, or Ctrl+Alt+O then Alt+W in the terminal) opens the
+project with Neovim, Claude beside the code, and its dev server in a second tab. If it's already
+open, you go to it.
+
+- The server's command comes from the project (`dev` or `start` in package.json, or Django's
+  manage.py). It runs the project's own code, so the first time you're asked, and can change it;
+  after that it starts by itself, until the project's scripts change.
+- After a restart, *Reopen what you had open?* brings the whole window back: your files, the server,
+  and Claude in the conversation it was in.
+
+## Agents that don't get in each other's way
+
+Ctrl+Alt+W starts Claude on a copy of the project, on its own branch (a git worktree); with Shift,
+Codex. In search: `copy shop`. The copy starts from your last commit, without uncommitted changes or
+ignored files such as `node_modules` and `.env`. Claude asks what to do with the copy when you leave.
+Codex's is in `.copies` beside your projects: it's removed if nothing changed, otherwise you're
+shown how to merge or drop it.
+
 ## Neovim
 
 `nvim .`, or `nvim` in a project, brings back the files you had open, with the project panel on the
@@ -59,8 +79,9 @@ Lumen's `kitty/kitty.conf` adds to your `~/.config/kitty/kitty.conf`.
 | Keys | |
 |---|---|
 | Ctrl+Alt+C · Ctrl+Alt+X | Claude · Codex beside you, in this folder (with Shift: in a tab) |
+| Ctrl+Alt+W | Claude on its own copy of the project (with Shift: Codex) |
 | Ctrl+Alt+E | This folder in Neovim |
-| Ctrl+Alt+O | Choose a project: Enter for a shell, Alt+N Neovim, Alt+C Claude, Alt+X Codex |
+| Ctrl+Alt+O | Choose a project: Enter for a shell, Alt+W everything, Alt+N Neovim, Alt+C Claude, Alt+X Codex |
 | Ctrl+Shift+P · Ctrl+Shift+F | Every command, with its key · find in the output |
 | Ctrl+C | Copies if text is selected, otherwise interrupts |
 | Ctrl+Shift+Enter · \\ · - | Split · to the right · below |
@@ -78,4 +99,5 @@ A command that ran over
 20 seconds sends a notification if you're looking elsewhere. While Neovim is in a window, Zed's
 shortcuts go to it instead of kitty.
 
-Programs in the terminal can ask kitty for one thing only: changing the margin round their own text.
+Programs in the terminal can ask kitty for two things only: changing the margin round their own text,
+and bringing a tab or split to the front (how the bar takes you to an agent).
