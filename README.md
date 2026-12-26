@@ -16,7 +16,7 @@ Extremely capable underneath. Extremely simple on the surface.
 
 <br>
 
-<img src="docs/showcase/img/01-desktop.jpg" alt="The Lumen desktop: a floating glass bar with the Dynamic Island in the middle, over tiled btop, fastfetch and Kate windows">
+<img src="docs/showcase/img/01-desktop.jpg" alt="The Lumen desktop: a floating glass bar with the Dynamic Island in the middle, over Neovim and a terminal">
 
 </div>
 
@@ -57,7 +57,7 @@ Tap <kbd>Super</kbd> to search apps and windows, do maths, run commands or start
 <td><img src="docs/showcase/img/03-overview.jpg" alt="Overview and search"></td>
 </tr>
 <tr>
-<td><img src="docs/showcase/img/19-halo.jpg" alt="Lumen Halo explaining an error, with commands you can copy or run"></td>
+<td><img src="docs/showcase/img/19-halo.jpg" alt="Lumen Halo, ready for a question"></td>
 <td valign="top">
 
 ### Lumen Halo
@@ -94,11 +94,10 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="docs/showcase/img/05-notifications.jpg" alt="Notifications"><br>Notifications | <img src="docs/showcase/img/06-planner.jpg" alt="Planner"><br>Planner | <img src="docs/showcase/img/08-switcher.jpg" alt="Alt+Tab"><br>Alt+Tab |
-| <img src="docs/showcase/img/18-settings-appearance.jpg" alt="Settings"><br>Settings | <img src="docs/showcase/img/14-wallpapers.jpg" alt="Wallpapers"><br>Wallpapers | <img src="docs/showcase/img/11-cheatsheet.jpg" alt="Cheatsheet"><br>Every shortcut (<kbd>Super</kbd>+<kbd>/</kbd>) |
-| <img src="docs/showcase/img/16-focus-modes.jpg" alt="Focus"><br>Focus modes | <img src="docs/showcase/img/15-password-prompt.jpg" alt="Admin prompt"><br>Admin prompt | <img src="docs/showcase/img/18-settings-updates.jpg" alt="Updates"><br>Updates |
-| <img src="docs/showcase/img/20-device-card.jpg" alt="A display announced by the island"><br>Device alerts | <img src="docs/showcase/img/21-control-wifi.jpg" alt="Wi-Fi list"><br>Wi-Fi & Bluetooth | <img src="docs/showcase/img/23-dolphin.jpg" alt="Dolphin in Lumen colours"><br>Your apps match |
-| <img src="docs/showcase/img/32-whatsapp-island.jpg" alt="WhatsApp in the island"><br>WhatsApp | <img src="docs/showcase/img/26-drop-zone.jpg" alt="Drop Zone"><br>Drop Zone | <img src="docs/showcase/img/29-halo-whatsapp.jpg" alt="Halo drafting a WhatsApp message"><br>Halo + WhatsApp |
+| <img src="docs/showcase/img/05-notifications.jpg" alt="Notifications grouped by app"><br>Notifications | <img src="docs/showcase/img/06-planner.jpg" alt="Planner with agenda and to-dos"><br>Planner | <img src="docs/showcase/img/08-switcher.jpg" alt="Alt+Tab with live previews"><br>Alt+Tab |
+| <img src="docs/showcase/img/18-settings-appearance.jpg" alt="Settings, Appearance page"><br>Settings | <img src="docs/showcase/img/14-wallpapers.jpg" alt="Wallpaper picker"><br>Wallpapers | <img src="docs/showcase/img/11-cheatsheet.jpg" alt="Searchable list of shortcuts"><br>Every shortcut (<kbd>Super</kbd>+<kbd>/</kbd>) |
+| <img src="docs/showcase/img/36-snap-layouts.jpg" alt="Six window layouts to choose from"><br>Snap layouts (<kbd>Super</kbd>+<kbd>K</kbd>) | <img src="docs/showcase/img/12-power-menu.jpg" alt="Power menu"><br>Power menu | <img src="docs/showcase/img/15-password-prompt.jpg" alt="Administrator password prompt"><br>Admin prompt |
+| <img src="docs/showcase/img/20-device-card.jpg" alt="A display announced by the island"><br>Device alerts | <img src="docs/showcase/img/32-whatsapp-island.jpg" alt="A WhatsApp message in the island"><br>WhatsApp | <img src="docs/showcase/img/26-drop-zone.jpg" alt="Drop Zone at the right edge"><br>Drop Zone |
 
 More in the [feature guide](docs/FEATURES.md) and the [showcase page](https://anasarfeen123.github.io/lumen/showcase/).
 
@@ -139,7 +138,7 @@ Inside any Wayland desktop, `bin/lumen-session` runs Lumen in a window, so nothi
 | <kbd>Super</kbd>+<kbd>L</kbd> · <kbd>Super</kbd>+<kbd>I</kbd> | Lock · Settings |
 | <kbd>Super</kbd>+<kbd>/</kbd> | Every shortcut |
 
-All 115 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
+All 128 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
 
 ## Documentation
 
