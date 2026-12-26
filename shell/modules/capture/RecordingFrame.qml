@@ -7,6 +7,8 @@ import qs.services
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     readonly property rect area: Capture.recorded
     readonly property bool showing: Island.recording && Capture.recordingWanted && area.width > 0
                                     && area.x + area.width / 2 >= screen.x && area.x + area.width / 2 < screen.x + screen.width

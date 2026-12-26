@@ -1,23 +1,39 @@
-// A window, one per monitor, that is only built when it's first wanted and dropped again a while
-// after it closes. For the ones you open now and then: together they'd hold tens of megabytes
-// from login on. What must appear at once (search, capture, the switcher) isn't in one of these.
+// A window, one per monitor, that isn't built with the bar at login. Two kinds:
+//   by default  built when it's first wanted and dropped a while after it closes: for the ones you
+//               open now and then, which together would hold tens of megabytes
+//   ready: true built just after the bar is up and kept: for what must open at once (search,
+//               capture, the switcher, the password prompt)
+// It's named by file, not by type: naming the type, or importing its folder, makes Quickshell read
+// it before anything is drawn.
 import QtQuick
 import Quickshell
 
 Scope {
     id: root
-    required property bool wanted
-    required property Component window          // its root has `required property var modelData`
+    property bool wanted: false
+    required property string file               // from shell/; its root has `required property var modelData`
+    property bool ready: false
     property int linger: 90000
     property bool built: false
+    property Component part: null
 
     onWantedChanged: check()
     Component.onCompleted: check()
-    function check() { if (wanted) { rest.stop(); built = true; } else if (built) rest.restart(); }
+    function check() { if (wanted) { rest.stop(); build(); } else if (built && !ready) rest.restart(); }
+    function build() {
+        if (!part) {
+            part = Qt.createComponent(Qt.resolvedUrl("../" + file), wanted ? Component.PreferSynchronous : Component.Asynchronous);
+            part.statusChanged.connect(failed);
+            failed();
+        }
+        built = true;
+    }
+    function failed() { if (part.status === Component.Error) console.error(part.errorString()); }
     Timer { id: rest; interval: root.linger; onTriggered: root.built = false }
+    Timer { running: root.ready && !root.built; interval: 250; onTriggered: root.build() }
 
     Variants {
-        model: root.built ? Quickshell.screens : []
-        delegate: root.window
+        model: root.built && root.part?.status === Component.Ready ? Quickshell.screens : []
+        delegate: root.part
     }
 }

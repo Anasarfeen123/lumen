@@ -24,7 +24,7 @@ theme/tokens.toml ──► theme/build.py ──► generated/  (tokens.json, h
 | `shell/services/` | About 50 singletons with no UI: Audio, Network, Bluetooth, Notifications, Island, Focus, Planner, Weather, Ai, Updates, Clipboard, Switcher, Sun… |
 | `shell/modules/` | The UI: `bar`, `island`, `sidebar`, `planner`, `overview`, `switcher`, `lock`, `settings`, `ai`, `polkit`, `cheatsheet`, `session`, `wallpaper`, `corners`, `background` |
 | `bin/` | `lumen` (preferences CLI), `lumen-session` (starts Hyprland, picks GPUs), `lumen-startup`, `lumen-shell-ipc`, `lumen-dgpu`, `lumen-launch` |
-| `shell/components/OnDemand.qml` | Windows you open now and then are built when first wanted and dropped 90 s after closing. New rarely used windows go in one |
+| `shell/components/OnDemand.qml` | How `shell.qml` names every window that isn't visible at login. By default it's built when first wanted and dropped 90 s after closing; with `ready: true` it's built just after the bar and kept. Quickshell spends about 2 ms on every file in every folder `shell.qml` imports before it draws anything, so import a folder there only if a window needs its other files (`tests/test_on_demand.py` checks) |
 | `nvim/`, `kitty/` | The editor and terminal, used only inside Lumen ([EDITOR.md](EDITOR.md)) |
 | `scripts/` | Screenshot, OCR, recording, wallpaper, updates, AI, idle, music, and the pkexec root helpers |
 | `systemd/` | `lumen-session.target`, which starts the portals |

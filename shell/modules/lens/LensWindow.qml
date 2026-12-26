@@ -20,6 +20,8 @@ import "../ai/markdown.js" as Md
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property bool showing: Lens.open && (monitor?.name ?? screen?.name ?? "") === Lens.screen
 

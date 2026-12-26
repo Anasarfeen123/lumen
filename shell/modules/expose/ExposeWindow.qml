@@ -11,6 +11,8 @@ import qs.services
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property bool showing: Expose.open && (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? "")
     visible: showing || fade.running

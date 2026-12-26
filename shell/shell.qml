@@ -15,28 +15,17 @@ import qs.modules.island
 import qs.modules.overview
 import qs.modules.sidebar
 import qs.modules.session
+import qs.modules.launchers
 import qs.modules.background
 import qs.modules.lock
 import qs.modules.corners
-import qs.modules.wallpaper
-import qs.modules.cheatsheet
-import qs.modules.settings
-import qs.modules.polkit
-import qs.modules.switcher
-import qs.modules.planner
-import qs.modules.ai
-import qs.modules.dropzone
-import qs.modules.inbox
-import qs.modules.welcome
-import qs.modules.lens
-import qs.modules.capture
-import qs.modules.pip
-import qs.modules.findmy
-import qs.modules.snap
-import qs.modules.captions
-import qs.modules.expose
 import qs.modules.widgets
 import qs.modules.pointer
+// Only so windows named by file below find the parts in their folder. Every folder named here is read
+// before the bar appears (about 2 ms a file), so a window that is one file stays off this list.
+import qs.modules.capture
+import qs.modules.dropzone
+import qs.modules.planner
 import qs.modules.tools
 
 ShellRoot {
@@ -132,27 +121,9 @@ ShellRoot {
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: SidebarWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: CheatsheetState.open
-        window: Cheatsheet {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: Wallpapers.open
-        window: WallpaperPicker {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; wanted: Sidebar.open; file: "modules/sidebar/SidebarWindow.qml" }
+    OnDemand { wanted: CheatsheetState.open; file: "modules/cheatsheet/Cheatsheet.qml" }
+    OnDemand { wanted: Wallpapers.open; file: "modules/wallpaper/WallpaperPicker.qml" }
     Variants {
         model: Quickshell.screens
         delegate: HotCorners {
@@ -167,171 +138,39 @@ ShellRoot {
             screen: modelData
         }
     }
-    OnDemand {
-        wanted: Session.menuOpen
-        window: PowerMenu {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { wanted: Session.menuOpen; file: "modules/session/PowerMenu.qml" }
     // Left sidebar: weather, agenda, to-dos, notes
-    OnDemand {
-        wanted: Planner.open
-        window: PlannerWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { wanted: Planner.open; file: "modules/planner/PlannerWindow.qml" }
     // First-run welcome (services/Welcome.qml): shown once, on the focused monitor
-    OnDemand {
-        wanted: Welcome.open
-        window: WelcomeWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { wanted: Welcome.open; file: "modules/welcome/WelcomeWindow.qml" }
     // Desktop tools: captures, folder portals, jobs, storage, colours and meetings
-    OnDemand {
-        wanted: DesktopTools.open
-        window: ToolsWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { wanted: DesktopTools.open; file: "modules/tools/ToolsWindow.qml" }
     // Drop Zone: drag files to the right edge for Send to phone, Copy, Compress…
-    Variants {
-        model: Quickshell.screens
-        delegate: DropZoneWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; file: "modules/dropzone/DropZoneWindow.qml" }
     // Messages (Lumen Inbox): quick reply, Super+Shift+W
-    OnDemand {
-        wanted: Inbox.panelOpen
-        window: InboxPanel {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { wanted: Inbox.panelOpen; file: "modules/inbox/InboxPanel.qml" }
     // Lumen Halo (AI)
-    Variants {
-        model: Quickshell.screens
-        delegate: AiPanel {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; wanted: Ai.open; file: "modules/ai/AiPanel.qml" }
     // Talking with Halo (Super+Alt+H)
-    Variants {
-        model: Quickshell.screens
-        delegate: VoiceSheet {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; wanted: Converse.open; file: "modules/ai/VoiceSheet.qml" }
     // Circle to search (Super+Z)
-    Variants {
-        model: Quickshell.screens
-        delegate: LensWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; wanted: Lens.open; file: "modules/lens/LensWindow.qml" }
     // Pictures and recordings of the screen
-    Variants {
-        model: Quickshell.screens
-        delegate: CaptureWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    Variants {
-        model: Quickshell.screens
-        delegate: RecordingFrame {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: Markup.active
-        window: MarkupWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: DrawState.open
-        window: DrawOverlay {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: Pip.videoShown
-        window: VideoPip {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: MusicApp.pipVisible
-        window: MusicPip {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: FindMy.ringing
-        window: RingOverlay {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: SnapLayouts.open
-        window: SnapWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: Captions.on
-        window: CaptionsOverlay {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    OnDemand {
-        wanted: Expose.open
-        window: ExposeWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; file: "modules/capture/CaptureWindow.qml" }
+    OnDemand { ready: true; file: "modules/capture/RecordingFrame.qml" }
+    OnDemand { wanted: Markup.active; file: "modules/capture/MarkupWindow.qml" }
+    OnDemand { wanted: DrawState.open; file: "modules/lens/DrawOverlay.qml" }
+    OnDemand { wanted: Pip.videoShown; file: "modules/pip/VideoPip.qml" }
+    OnDemand { wanted: MusicApp.pipVisible; file: "modules/pip/MusicPip.qml" }
+    OnDemand { wanted: FindMy.ringing; file: "modules/findmy/RingOverlay.qml" }
+    OnDemand { wanted: SnapLayouts.open; file: "modules/snap/SnapWindow.qml" }
+    OnDemand { wanted: Captions.on; file: "modules/captions/CaptionsOverlay.qml" }
+    OnDemand { wanted: Expose.open; file: "modules/expose/ExposeWindow.qml" }
     // Alt+Tab window switcher
-    Variants {
-        model: Quickshell.screens
-        delegate: SwitcherWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; wanted: Switcher.open; file: "modules/switcher/SwitcherWindow.qml" }
     // Admin password prompt (Lumen's polkit agent)
-    Variants {
-        model: Quickshell.screens
-        delegate: PolkitPrompt {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    Variants {
-        model: Quickshell.screens
-        delegate: OverviewWindow {
-            required property var modelData
-            screen: modelData
-        }
-    }
+    OnDemand { ready: true; file: "modules/polkit/PolkitPrompt.qml" }
+    OnDemand { ready: true; wanted: Overview.open; file: "modules/overview/OverviewWindow.qml" }
 
     // Dev only (LUMEN_DEV): what the shell thinks the screens are, and how many
     // bars it built. A second screen is where duplicated or missing bars show

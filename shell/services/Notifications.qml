@@ -124,6 +124,7 @@ Singleton {
             hasActions: n.actions.some(a => a.identifier !== "default"),
             canReply: n.hasInlineReply,
             chatKey: "", privateMsg: false,
+            file: n.hints?.["x-lumen-kind"] === "screenshot" ? (n.hints?.["x-lumen-file"] ?? "") : "",   // a picture to open
         };
 
         const l = Object.assign({}, live);
@@ -299,7 +300,7 @@ Singleton {
         const entry = {
             nid: -((Date.now() % 1e9) * 100 + (++mirrorSeq % 100)), appName: app, icon, summary: d[3] || "", body: d[4] || "",
             urgency: hint("urgency") ?? NotificationUrgency.Normal, time: Date.now(),
-            hasActions: false, canReply: false, chatKey: "", privateMsg: false,
+            hasActions: false, canReply: false, chatKey: "", privateMsg: false, file: "",
         };
         const photo = hint("image-path") || hint("image_path") || "";
         if (claimByInbox(entry, hint("desktop-entry") ?? "", photo.startsWith("/") ? "file://" + photo : photo, entry.nid)) { if (hint("transient") !== true) insertGrouped(entry); return; }
@@ -337,6 +338,7 @@ Singleton {
         const def = n?.actions.find(a => a.identifier === "default");
         if (def) { def.invoke(); if (!n.resident) dismiss(nid); return; }
         const i = indexOf(nid);
+        if (i >= 0 && history.get(i).file) { DesktopTools.inspectScreenshot(history.get(i).file); return; }
         const app = (n?.desktopEntry || (i >= 0 ? history.get(i).appName : "")).toLowerCase();
         const win = Hyprland.toplevels.values.find(t => (t.lastIpcObject?.class ?? "").toLowerCase().includes(app));
         if (win) Hypr.focusWindow(win.lastIpcObject?.address ?? "0x" + win.address);
@@ -441,7 +443,7 @@ Singleton {
                 const e = history.get(i);
                 if (e.privateMsg) continue;         // messages (Lumen Inbox) never go to disk
                 items.push({ nid: e.nid, appName: e.appName, icon: e.icon, summary: e.summary, body: e.body,
-                             urgency: e.urgency, time: e.time });
+                             urgency: e.urgency, time: e.time, file: e.file });
             }
             Quickshell.execDetached(["mkdir", "-p", root.stateDir]);
             store.setText(JSON.stringify({ dnd: root.dnd, items }));
@@ -470,7 +472,7 @@ Singleton {
                 if (root.isClient) history.clear();
                 for (const e of (d.items ?? []))
                     if (root.indexOf(e.nid) < 0)
-                        history.append(Object.assign({ hasActions: false, canReply: false, chatKey: "", privateMsg: false }, e,
+                        history.append(Object.assign({ hasActions: false, canReply: false, chatKey: "", privateMsg: false, file: "" }, e,
                                                      // saved before theme icons went through the index
                                                      (e.icon ?? "").startsWith("image://icon/") ? { icon: Apps.iconNamed(decodeURIComponent(e.icon.slice(13)).replace(/\?.*$/, ""), "dialog-information") } : {}));
             } catch (err) {

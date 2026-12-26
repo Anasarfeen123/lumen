@@ -51,7 +51,9 @@ Singleton {
         if (matchAccent) quantizer.source = "file://" + path;
     }
 
+    property bool shuffleNext: false        // asked before the list was read (it's read when first needed)
     function random() {
+        if (items.length === 0) { shuffleNext = true; refresh(); return; }
         const pool = items.filter(i => i.path !== current);
         if (pool.length > 0) apply(pool[Math.floor(Math.random() * pool.length)].path);
     }
@@ -76,6 +78,7 @@ Singleton {
                     if (tab > 0) out.push({ category: line.slice(0, tab), path: line.slice(tab + 1) });
                 }
                 root.items = out;
+                if (root.shuffleNext) { root.shuffleNext = false; if (out.length > 0) root.random(); }
                 if (!thumber.running) thumber.running = true;
             }
         }

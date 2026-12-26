@@ -10,6 +10,8 @@ import qs.services
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property bool showing: DesktopTools.open && !Lock.locked && (Quickshell.screens.length <= 1 || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? ""))
     visible: panel.retained

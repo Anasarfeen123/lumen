@@ -13,6 +13,8 @@ import qs.services
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property bool showing: Markup.active && (Quickshell.screens.length <= 1 || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? ""))
     property real fade: showing ? 1 : 0

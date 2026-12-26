@@ -85,9 +85,7 @@ wl-copy --type image/png < "$file"
 # Island confirmation (thumbnail; click opens the file)
 "${LUMEN_ROOT:-$HOME/.config/lumen}/bin/lumen-shell-ipc" island screenshot "$file" >/dev/null 2>&1 || true
 
-# Non-blocking: open the file if the notification's action is clicked.
-(
-    action=$(notify-send -a Screenshot -i "$file" -h string:x-lumen-kind:screenshot \
-        -A open=Open "Screenshot copied" "${file##*/}" 2>/dev/null) || exit 0
-    [ "$action" = open ] && "${LUMEN_ROOT:-$HOME/.config/lumen}/bin/lumen-shell-ipc" tools screenshot "$file"
-) >/dev/null 2>&1 &
+# Into the history. The shell opens the file when it's clicked (services/Notifications.qml), so
+# nothing has to stay behind waiting for an answer.
+notify-send -a Screenshot -i "$file" -h string:x-lumen-kind:screenshot -h "string:x-lumen-file:$file" \
+    "Screenshot copied" "${file##*/}" >/dev/null 2>&1 || true

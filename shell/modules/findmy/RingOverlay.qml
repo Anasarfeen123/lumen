@@ -11,6 +11,8 @@ import qs.services
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     visible: FindMy.ringing
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"

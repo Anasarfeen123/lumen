@@ -16,6 +16,8 @@ import qs.services
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
 
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property string monName: monitor?.name ?? ""

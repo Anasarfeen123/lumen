@@ -22,6 +22,8 @@ import "markdown.js" as Md
 
 PanelWindow {
     id: win
+    required property var modelData          // its monitor (components/OnDemand.qml)
+    screen: modelData
     // Colours for answers (solid: Qt rich text ignores alpha in CSS colours)
     readonly property var mdColors: ({
         accent: Theme.accent.toString(), muted: Theme.textMuted.toString(), mono: Theme.fontMono,
