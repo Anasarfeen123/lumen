@@ -836,7 +836,10 @@ The assistant is a panel under the island, not a window: it belongs to the deskt
 - **Nothing is read until you turn it on; nothing is sent until you press Enter.** Context is a row
   of chips (Selection, Clipboard, Screen, Window, System, Project).
 - **Skills are slash commands**, so the empty prompt stays calm and power is one `/` away.
-- **Answers are for doing**: Copy, Insert into the app you came from, Save to notes, Retry; shell
+- **An answer is text on the panel**, never a box; only things Halo did or asks (cards, code) have an edge. Its
+  actions (Copy, Read aloud, Insert into the app you came from, Save to notes, Try again) are icons under the last
+  answer, and on an older one when you point at it. The panel never grows past 82% of the screen: the conversation
+  gives way to the skills list and attachments. Shell
   code blocks can run in a terminal only after a second press, and risky ones say so.
 - **Local first**: with Ollama, "Automatic" answers with the smallest text model (it fits in video
   memory, so it's fast) and a vision model only when a screenshot is attached.
@@ -857,13 +860,14 @@ is doing (listening, thinking, speaking) is one icon and a word. Rules:
   screen time, weather), built on this computer; a model sees them only when you press Summarise.
 - **Doing beats chatting.** "dark mode on", "volume 40", "remind me at 9 to…" are done by Lumen
   directly, no model; destructive things (shut down, log out) always ask first.
-- **Talking feels like a phone assistant.** A sheet rises from the bottom; only the ring round the mic button
-  moves with your voice; what you said is
-  large, the answer under it with what to do next; after an answer it listens for a follow-up
+- **Talking feels like a phone assistant.** A sheet rises from the bottom with one large thing on it: your words
+  while you speak, then the answer, with the question small above it. The round button says the rest: bars that move
+  with your voice or Halo's, a turning arc while it thinks. After an answer it can listen for a follow-up
   ("thanks" ends it). Typing works the same. Typed questions get quiet answers; spoken ones are
   spoken back.
-- **Voice is offline and on request.** Push-to-talk (Super+Alt+H), whisper.cpp to hear, Piper or
-  espeak-ng to speak. There is no wake word: nothing listens until you ask.
+- **Voice is offline and on request.** Push-to-talk (Super+Alt+H), whisper.cpp to hear, Kokoro
+  (else Piper, else espeak-ng) to speak. The voice stays loaded while you talk (`scripts/halo-speak.py`) and says each
+  sentence as soon as it is written, so it starts within half a second; long answers end with "The rest is on screen". There is no wake word: nothing listens until you ask.
 - **College sense.** Next class, attendance, "can I skip Friday", marks, FAT targets and exams are
   answered from AmazeCC at once, no model needed; class reminders say when attendance is on the line.
 - **It remembers only what you tell it to** ("remember that…"), shows all of it in Settings, and

@@ -115,15 +115,26 @@ Page {
             }
         }
         SetRow {
+            visible: Voice.status.tts === "kokoro"
+            icon: "person"
+            title: "Voice"
+            Segmented {
+                width: 320
+                options: [{ id: "af_heart", label: "Heart" }, { id: "am_michael", label: "Michael" }, { id: "bf_emma", label: "Emma" }, { id: "bm_george", label: "George" }]
+                current: Voice.voiceName
+                onPicked: id => { Persist.data.haloVoiceName = id; Voice.say("Hi, this is how I sound.", true); }
+            }
+        }
+        SetRow {
             icon: "graphic_eq"
             title: "How it sounds"
-            description: Voice.status.tts === "piper" ? "" : "Natural voice sets up Piper in a terminal (about 150 MB, no sudo)"
+            description: Voice.status.tts === "kokoro" ? "" : "Natural voice downloads about 200 MB in a terminal (no sudo), then works offline"
             Row {
                 spacing: 8
                 LSlider { width: 120; anchors.verticalCenter: parent.verticalCenter; icon: "speed"
                           value: ((Persist.data.haloVoiceRate ?? 1) - 0.7) / 0.7
                           onMoved: v => Persist.data.haloVoiceRate = Math.round((0.7 + v * 0.7) * 20) / 20 }
-                Button { visible: Voice.status.tts !== "piper"; text: "Natural voice"; icon: "graphic_eq"; primary: true
+                Button { visible: Voice.status.tts !== "kokoro"; text: "Natural voice"; icon: "graphic_eq"; primary: true
                          onActivated: Quickshell.execDetached(["kitty", "--title", "Halo · natural voice", "--hold", Theme.lumenRoot + "/scripts/halo-voice-setup.sh"]) }
                 Button { text: Voice.speaking ? "Stop" : "Test"; icon: Voice.speaking ? "stop" : "play_arrow"; enabled: Voice.canSpeak
                          onActivated: Voice.speaking ? Voice.stop() : Voice.say(Halo.greeting() + " This is how I sound.", true) }

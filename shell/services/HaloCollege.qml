@@ -70,7 +70,8 @@ Singleton {
             return libraryCard((m[1] ?? m[2]).trim());
         const collegey = /\b(class(es)?|lecture|lab|attendance|bunk|skip|marks?|grades?|fat|cat|exams?|timetable|semester|revision|study plan|c?gpa|sgpa|proctor|circulars?|fees?|library|dues?|faculty|ods?|on duty|free|free time|free slots?|gaps?)\b/.test(l);
         if (!collegey) return null;
-        if (!on) return needsSetup();
+        // not set up: only for what can't be about anything else ("free up disk space", "the cat command")
+        if (!on) return /\b(attendance|bunk|timetable|c?gpa|sgpa|proctor|next (class|lecture|exam)|my (class(es)?|marks|grades|exams?|semester)|classes (today|tomorrow|on))\b/.test(l) ? needsSetup() : null;
         if (/\b(study|revision) (plan|schedule|timetable)\b|^plan (my )?(study|studies|revision|exam prep)|^(make|build|create) (me )?a (study|revision) (plan|schedule)/.test(l)) return studyPlanCard();
         if (/\bbunk budget\b|^how many (classes )?can i (bunk|skip|miss)( this week)?$/.test(l)) return budgetCard();
         const ex = Amazecc.extra ?? {};

@@ -26,7 +26,7 @@ Singleton {
     property string typed: ""
 
     function show() {
-        if (!open) { turns = []; open = true; Ai.prepare(); }
+        if (!open) { turns = []; open = true; Ai.prepare(); Voice.wake(); }
         if (Voice.canListen) Voice.listen();
     }
     function openWith(text) { if (!open) { turns = []; open = true; Ai.prepare(); } say(text); }
@@ -34,7 +34,7 @@ Singleton {
         open = false;
         followUp = false;
         Voice.cancel();
-        Voice.stop();
+        Voice.stop(); Voice.following = false;
     }
     function toggle() { if (open && !Voice.listening) close(); else show(); }
 
@@ -58,6 +58,7 @@ Singleton {
         text = String(text ?? "").trim();
         if (!text) return;
         followUp = false;
+        Voice.stop(); Voice.following = false;
         turns = turns.concat([{ you: text, answer: "", card: null, state: "thinking" }]).slice(-8);
         const l = text.toLowerCase().replace(/[.!?]+$/, "");
         if (/^(stop|cancel|never ?mind|that'?s all|that'?s it|no thanks|thanks?( you| a lot)?( halo)?|bye|goodbye|see you|ok(ay)? thanks?)$/.test(l)) {
@@ -89,7 +90,8 @@ Singleton {
     // a plain answer (the model, or a few words of Halo's)
     function reply(text, quick) {
         update(t => { t.answer = text; t.state = "done"; });
-        afterAnswer(text, quick);
+        if (Voice.following) { Voice.follow(text, true); if (!quick && byVoice) listenAfter.restart(); }
+        else afterAnswer(text, quick);
     }
     // Halo's own action that didn't say anything: "Done."
     Timer { id: settleTimer; interval: 900; onTriggered: if (root.last?.state === "thinking" && !Ai.busy) root.reply("Done.") }
@@ -97,6 +99,13 @@ Singleton {
 
     // the model's answer (Halo.answered → here while the sheet is open)
     function answered(answer) { reply(answer); }
+    // … and already spoken while it's being written
+    Connections {
+        target: Ai
+        function onStreamTextChanged() {
+            if (root.open && root.last?.state === "thinking" && Ai.streamText && Voice.may(root.byVoice)) Voice.follow(Ai.streamText);
+        }
+    }
     // ── after an answer: speak it, then listen for a follow-up ──
     function afterAnswer(spoken, quick) {
         if (!open) return;

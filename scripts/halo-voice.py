@@ -12,13 +12,8 @@
   halo-voice.py transcribe <audio file>   a long recording (a lecture) → text on stdout
   halo-voice.py captions                  live captions of what's playing (the speakers, not the
                                           mic): {"caption": text} every few seconds until SIGTERM
-  halo-voice.py say <rate> <voice-hint> <text>
-        Speaks the text and exits when done (SIGTERM stops it). Prints
-        {"env": [0–1 …], "step": 40} (loudness per 40 ms, for the lips) and
-        {"play": true} the moment playback starts.
-        Piper (scripts/halo-voice-setup.sh: its own environment in ~/.local/share/lumen/piper,
-        voices in ~/.local/share/lumen/voices/) if present, else espeak-ng.
-        voice-hint: "uk" (a British voice, for Jarvis) or "us".
+  halo-voice.py speaker                   Halo's mouth (scripts/halo-speak.py): stays loaded and
+                                          speaks what it's given, a sentence at a time
 
 Ears: ffmpeg (from the microphone through PipeWire) + whisper.cpp (whisper-cli,
 and whisper-server for live words, built into ~/.local/bin: Fedora's package
@@ -100,13 +95,11 @@ def best_on_discrete(pref):
         os.environ["HALO_VOICE_GPU"] = "discrete"
 
 
-def piper_voice(hint=""):
-    """A Piper voice: British for "uk" (Jarvis), American otherwise, else any."""
+def piper_voice():
+    """A Piper voice, if there is one."""
     # only complete voices: the model and its .json (a download in progress has no .json yet)
     v = sorted(x for x in glob.glob(DATA + "/voices/*.onnx") if os.path.exists(x + ".json"))
-    want = "en_GB" if hint == "uk" else "en_US"
-    pick = [x for x in v if os.path.basename(x).startswith(want)]
-    return (pick or v or [""])[0]
+    return (v or [""])[0]
 
 
 def piper_python():
@@ -121,14 +114,17 @@ def piper_python():
     return ""
 
 
-def has_piper():
-    return bool(piper_voice() and piper_python())
+def tts():
+    """What speaks: kokoro (most natural) | piper | espeak | "" (nothing installed)."""
+    py = piper_python()
+    if py and os.path.exists(DATA + "/kokoro/model.onnx") and glob.glob(DATA + "/kokoro/voices/*.bin"):
+        return "kokoro"
+    return "piper" if py and piper_voice() else "espeak" if shutil.which("espeak-ng") else ""
 
 
 def cmd_status():
-    tts = "piper" if has_piper() else "espeak" if shutil.which("espeak-ng") else ""
     b, m = stt_bin(), stt_model()
-    out({"tts": tts, "voice": piper_voice(), "stt": bool(b and m and shutil.which("ffmpeg")),
+    out({"tts": tts(), "stt": bool(b and m and shutil.which("ffmpeg")),
          "sttBin": b, "model": m, "ffmpeg": bool(shutil.which("ffmpeg")), "server": bool(server_bin()),
          "models": [k for k in MODELS if stt_model(k) and re.search(MODELS[k], stt_model(k))]})
 
@@ -525,76 +521,10 @@ def _rm(p):
 
 # ── speaking ────────────────────────────────────────────────────────────────
 
-def envelope(wav, step_ms):
-    """Loudness per step, 0–1 (16-bit mono or stereo wav)."""
-    import array
-    import wave
-    try:
-        with wave.open(wav) as w:
-            rate, ch, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
-            if width != 2:
-                return []
-            data = array.array("h", w.readframes(w.getnframes()))
-    except (OSError, wave.Error, EOFError):
-        return []
-    n = max(1, rate * step_ms // 1000) * ch
-    vals = []
-    for i in range(0, len(data), n):
-        chunk = data[i:i + n]
-        if not chunk:
-            break
-        vals.append((sum(x * x for x in chunk[::4]) / max(1, len(chunk[::4]))) ** 0.5)
-    peak = max(vals) if vals else 0
-    if peak <= 0:
-        return [0] * len(vals)
-    # a little compression: quiet syllables still move the lips
-    return [round(min(1.0, (v / peak) ** 0.6), 2) for v in vals]
-
-
-def cmd_say(rate, hint, text):
-    text = text.strip()[:1200]
-    if not text:
-        return
-    os.makedirs(RUN, mode=0o700, exist_ok=True)
-    wav = os.path.join(RUN, "say-%d.wav" % os.getpid())
-    procs = []
-
-    def bye(*_):
-        for p in procs:
-            try:
-                p.kill()
-            except OSError:
-                pass
-        _rm(wav)
-        sys.exit(0)
-    signal.signal(signal.SIGTERM, bye)
-    signal.signal(signal.SIGINT, bye)
-    try:
-        rate = max(0.6, min(1.6, float(rate)))
-    except ValueError:
-        rate = 1.0
-    py = piper_python() if piper_voice() else ""
-    if py:
-        p = subprocess.Popen([py, "-m", "piper", "-m", piper_voice(hint), "-f", wav, "--length-scale", "%.2f" % (1 / rate)],
-                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, preexec_fn=die_with_parent)
-        procs.append(p)
-        p.communicate(text)
-    elif shutil.which("espeak-ng"):
-        voice = "en-gb-x-rp" if hint == "uk" else "en-us"
-        p = subprocess.Popen(["espeak-ng", "-v", voice, "-s", str(int(168 * rate)), "-p", "42", "-w", wav, text],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=die_with_parent)
-        procs.append(p)
-        p.wait()
-    else:
-        return
-    if os.path.exists(wav):
-        # The mouth: how loud each 40 ms is, so Halo's lips move with the words
-        out({"env": envelope(wav, 40), "step": 40})
-        p = subprocess.Popen(["pw-play", "--volume", "0.8", wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=die_with_parent)
-        out({"play": True})
-        procs.append(p)
-        p.wait()
-    _rm(wav)
+def cmd_speaker():
+    """Become scripts/halo-speak.py, run by the Python that has Piper's packages."""
+    py = piper_python() or sys.executable
+    os.execv(py, [py, os.path.join(os.path.dirname(os.path.realpath(__file__)), "halo-speak.py")])
 
 
 def cmd_transcribe(path):
@@ -679,8 +609,8 @@ def main():
         cmd_captions(a[1:])
     elif a[0] == "transcribe" and len(a) >= 2:
         cmd_transcribe(a[1])
-    elif a[0] == "say" and len(a) >= 4:
-        cmd_say(a[1], a[2], " ".join(a[3:]))
+    elif a[0] == "speaker":
+        cmd_speaker()
     else:
         print(__doc__)
         sys.exit(2)

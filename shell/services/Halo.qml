@@ -535,7 +535,37 @@ Singleton {
         if (/^read (this|that|it|the selection|my selection|what i selected|my clipboard|the clipboard)( to me| aloud| out loud)?$/.test(lower))
             return { glyph: "record_voice_over", title: "Reading it", own: () => root.readAloud(/clipboard/.test(lower)) };
 
+        // ── to-dos, notes, the calendar, the web ──
+        if (/^(?:show (?:me )?|what'?s on |what are )?my (?:to-?dos?|to-?do list)$|^to-?dos?$/.test(lower))
+            return { glyph: "checklist", title: "Your to-dos", own: () => {
+                const open = Planner.todos.filter(t => !t.done);
+                root.say({ key: "todos", icon: "checklist", title: open.length ? open.length + (open.length === 1 ? " thing to do" : " things to do") : "Nothing to do", text: open.slice(0, 10).map(t => "• " + t.text).join("\n"), level: "asked", duration: 12000 });
+            } };
+        if ((m = /^(?:add |put )(.+?) (?:to|on|in) (?:my |the )?(?:to-?dos?|to-?do list)$/i.exec(q)) || (m = /^(?:add (?:a |to )?)?(?:new )?to-?do:? (.+)$/i.exec(q)))
+            return { glyph: "add_task", title: "Added to your to-dos: " + m[1], plain: true, run: () => Planner.addTodo(m[1]) };
+        if ((m = /^(?:note:|note that|(?:take|make|add) a note:?(?: that)?) (.+)$/i.exec(q)))
+            return { glyph: "note_add", title: "Noted: " + m[1], plain: true, run: () => Planner.setNotes((Planner.notes ? Planner.notes.replace(/\s*$/, "") + "\n" : "") + m[1] + "\n") };
+        if ((m = /^(?:add|create|schedule|new) (?:an? )?(?:new )?(?:event|meeting|appointment):? (.+)$/i.exec(q)) || (m = /^(?:add|put) (.+) (?:to|on|in) (?:my |the )?(?:calendar|agenda)$/i.exec(q))) {
+            // "Concert on friday at 7pm" as well as "fri 7pm Concert"
+            const what = m[1].replace(/^(.+?)\s+(?:on\s+)?((?:today|tonight|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)(?:\s+(?:at\s+)?\d{1,2}(?::\d\d)?\s*(?:am|pm)?)?|(?:at\s+)?\d{1,2}(?::\d\d|(?::\d\d)?\s*(?:am|pm)))$/i, "$2 $1")
+                             .replace(/\bat\s+(?=\d)/i, "").replace(/^((?:[a-z]+\s+)?\d{1,2})(?=\s+\D)(?!\s*(?:am|pm))/i, "$1:00");
+            const e = Planner.parse(what);
+            if (!e || !(e.timed || e.dayGiven)) return { glyph: "event", title: "When is it?", own: () => root.say({ key: "fact", icon: "event", title: "When is it?", text: "Say the day first, like “add event fri 7pm Concert”.", level: "asked" }) };
+            return { glyph: "event", title: e.title + " · " + Planner.whenLabel(e.when, e.allDay), plain: true, run: () => Planner.addEvent(what) };
+        }
+        if (/^(?:show (?:me )?|what are )?my reminders$/.test(lower))
+            return { glyph: "alarm", title: "Your reminders", own: () => root.say({ key: "fact", icon: "alarm", title: root.reminders.length ? "Your reminders" : "No reminders", level: "asked", duration: 12000,
+                                                                                   text: root.reminders.map(r => "• " + root.whenText(r.at) + ", " + r.text).join("\n") }) };
+        if ((m = /^(?:search the web for|search online for|google|web search:?) (.+)$/i.exec(q)))
+            return { glyph: "travel_explore", title: "Searching the web for " + m[1], plain: true, run: () => root.webSearch(m[1]) };
+
         // ── files ──
+        if ((m = /^(?:open|show)(?: me)? (?:my |the )?(downloads?|documents?|pictures?|photos|music|videos?|desktop|home)(?: folder| directory)?$/.exec(lower))) {
+            const f = m[1].replace(/^photos$/, "pictures").replace(/s?$/, "");
+            const dir = ({ download: "DOWNLOAD", document: "DOCUMENTS", picture: "PICTURES", music: "MUSIC", video: "VIDEOS", desktop: "DESKTOP" })[f];
+            return { glyph: "folder_open", title: "Opening " + (dir ? m[1][0].toUpperCase() + m[1].slice(1) : "your home folder"), plain: true,
+                     run: () => Quickshell.execDetached(["sh", "-c", 'xdg-open "$([ -n "$1" ] && xdg-user-dir "$1" || echo "$HOME")"', "sh", dir ?? ""]) };
+        }
         if ((m = /^(?:find|search for|look for|open|where(?:'s| is)) (?:my |the )?(?:file |document |pdf |notes? )?(.+?\.(?:pdf|docx?|pptx?|xlsx?|txt|md|png|jpe?g|zip|mp4|mp3|csv|py|c|cpp|java|js))$/i.exec(q))
             ?? (m = /^(?:find|search for|look for) (?:my |the )?(?:file|files|document|pdf|notes?) (?:called |named |about )?(.+)$/i.exec(q)))
             return { glyph: "search", title: "Looking for " + m[1], own: () => root.findFile(m[1]) };
@@ -551,7 +581,7 @@ Singleton {
                 const t = text.trim();
                 if (!t) { root.say({ key: "fact", icon: "record_voice_over", title: "Nothing to read", text: "Select some text first (or copy it and say “read my clipboard”).", level: "asked" }); return; }
                 if (!Voice.canSpeak) { root.say({ key: "fact", icon: "volume_off", title: "I can't speak yet", text: "Install espeak-ng (sudo dnf install espeak-ng).", level: "asked" }); return; }
-                Voice.say(t, true);
+                Voice.say(t, true, true);
             }
         }
     }

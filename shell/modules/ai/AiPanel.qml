@@ -1,7 +1,8 @@
 // Lumen Halo (Super+Shift+Space): drops from under the island.
-//   header        Halo · model (click to switch) · "On this computer" / "Claude"
+//   header        Halo · where answers come from (click to switch the model)
 //   empty state   a greeting and six skills to start from
-//   transcript    Markdown answers, streamed; each answer: Copy · Insert · Save to notes · Retry;
+//   transcript    Markdown answers, streamed, as plain text on the panel; the last one shows
+//                 Copy · Read aloud · Insert · Save to notes · Try again, older ones when pointed at;
 //                 code blocks: Copy · Run (asks first; risky commands say so)
 //   context       Selection · Clipboard · Screen · Window · System · Project
 //   prompt        "/" lists skills (↑/↓, Tab or Enter picks) · ↑ recalls what you asked
@@ -77,7 +78,7 @@ PanelWindow {
         id: halo
         x: panel.x - win.ringW; y: panel.y - win.ringW
         width: panel.width + win.ringW * 2; height: panel.height + win.ringW * 2
-        opacity: panel.opacity * (Ai.busy ? 1 : 0.35)
+        opacity: panel.opacity * (Ai.busy ? 1 : 0)
         scale: panel.scale
         transformOrigin: Item.Top
         Behavior on opacity { NumberAnimation { duration: Theme.motion.large } }
@@ -146,7 +147,6 @@ PanelWindow {
         // Leaving, it pulls back up into the island and is gone.
         readonly property real fullW: Math.max(1, Math.min(760, win.width - Theme.edgeGap * 2))
         property real fullH: Math.min(content.implicitHeight + Theme.space.s4 * 2, win.height * 0.82)
-        Behavior on fullH { enabled: panel.grow >= 1; NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
         readonly property real startW: Math.max(120, Island.shapeWidth)
         readonly property real startH: Theme.island.height
         readonly property real startY: Island.shapeY
@@ -221,18 +221,10 @@ PanelWindow {
                             id: modelRow
                             anchors.centerIn: parent
                             spacing: 4
-                            LText { role: "caption"; color: Theme.textSecondary; text: Ai.smart ? "Smart" + (Ai.routed ? " · " + Ai.routed.label : "") : (Ai.auto ? "Auto · " : "") + Ai.model.replace(/:latest$/, ""); anchors.verticalCenter: parent.verticalCenter }
+                            LIcon { icon: Ai.local ? "shield_lock" : Ai.smart ? "alt_route" : "cloud"; size: 14; fill: 1; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                            LText { role: "caption"; color: Theme.textSecondary; text: Ai.smart ? "Smart" + (Ai.routed ? " · " + Ai.routed.label : "") : Ai.local ? (Ai.modelLoaded || !Ai.busy ? "On this computer" : "Loading the model…") : Ai.providerLabel; anchors.verticalCenter: parent.verticalCenter }
                             LIcon { icon: "expand_more"; size: 14; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                         }
-                    }
-                    // Where answers come from
-                    Row {
-                        visible: Ai.provider !== "off"
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
-                        LIcon { icon: Ai.local ? "shield_lock" : Ai.smart ? "alt_route" : "cloud"; size: 14; fill: 1; color: Ai.local ? Theme.success : Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                        LText { role: "caption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
-                                text: Ai.local ? (Ai.modelLoaded ? "On this computer" : "On this computer · loading model…") : Ai.smart ? "Free models and this computer" : Ai.providerLabel + " · your key" }
                     }
                 }
                 Row {
@@ -246,7 +238,7 @@ PanelWindow {
 
             // ── Not set up ──
             Item {
-                visible: !Ai.configured
+                visible: !Ai.configured && Ai.messages.length === 0
                 width: parent.width
                 height: setupCol.implicitHeight + Theme.space.s2
                 Column {
@@ -373,14 +365,26 @@ PanelWindow {
                 id: transcript
                 visible: Ai.messages.length > 0
                 width: parent.width
-                height: Math.min(contentHeight, win.height * 0.82 - 250)
+                // what the rest leaves (the skills list and attachments push it, never the panel's edge)
+                readonly property real others: {
+                    let h = 0;
+                    for (const c of content.children) if (c !== transcript && c.visible && c.height > 0) h += c.height + content.spacing;
+                    return h;
+                }
+                height: Math.min(contentHeight, Math.max(80, win.height * 0.82 - Theme.space.s4 * 2 - others))
+                // grows smoothly, and the panel with it (so the prompt is never cut off on the way)
+                Behavior on height { enabled: panel.grow >= 1 && !palette.visible && !Theme.reducedMotion
+                                     NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
                 clip: true
-                spacing: Theme.space.s3
+                spacing: Theme.space.s4
+                cacheBuffer: 6000                 // built ahead, so its length is known and the end is really the end
                 model: Ai.messages
                 boundsBehavior: Flickable.StopAtBounds
-                onCountChanged: Qt.callLater(glideToEnd)
+                property bool stick: true         // at the end, and staying there until you scroll up
+                onCountChanged: { stick = true; Qt.callLater(glideToEnd); }
+                onMovementEnded: stick = atYEnd
                 // Follow the answer as it grows — gliding, never jumping (once per batch, not per token)
-                Connections { target: Ai; function onStreamTextChanged() { if (!transcript.moving) transcript.glideToEnd(); } }
+                Connections { target: Ai; function onStreamTextChanged() { if (transcript.stick && !transcript.moving) transcript.glideToEnd(); } }
                 function glideToEnd() {
                     const to = Math.max(originY, originY + contentHeight - height);
                     if (Theme.reducedMotion) { positionViewAtEnd(); return; }
@@ -388,23 +392,25 @@ PanelWindow {
                     glide.to = to;
                     glide.restart();
                 }
-                NumberAnimation { id: glide; target: transcript; property: "contentY"; duration: 340; easing.type: Easing.OutCubic }
+                // (the list only knows its real length once it's there: settle on it at the end)
+                NumberAnimation { id: glide; target: transcript; property: "contentY"; duration: 340; easing.type: Easing.OutCubic
+                                  onFinished: if (transcript.stick) transcript.positionViewAtEnd() }
                 onMovingChanged: if (moving) glide.stop()
                 // an answer that shrinks when its Markdown settles: don't stay past the end
-                onContentHeightChanged: if (!moving && contentY > originY + Math.max(0, contentHeight - height) + 1) glideToEnd()
-                onHeightChanged: if (!moving && contentY > originY + Math.max(0, contentHeight - height) + 1) glideToEnd()
+                onContentHeightChanged: if (!moving && stick) glideToEnd(); else if (!moving && contentY > originY + Math.max(0, contentHeight - height) + 1) glideToEnd()
+                onHeightChanged: if (!moving && stick) { glide.stop(); Qt.callLater(positionViewAtEnd); } else if (!moving && contentY > originY + Math.max(0, contentHeight - height) + 1) glideToEnd()
                 QQC.ScrollBar.vertical: QQC.ScrollBar { policy: transcript.contentHeight > transcript.height ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff }
                 // Scrolled up while it writes: a way back to the latest
                 HoverTarget {
                     parent: transcript
                     z: 10
-                    readonly property bool want: !transcript.atYEnd && transcript.contentHeight > transcript.height + 40
+                    readonly property bool want: !transcript.stick && !transcript.atYEnd && transcript.contentHeight > transcript.height + 40
                     opacity: want ? 1 : 0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
                     width: jumpRow.implicitWidth + 22; height: 28
-                    onClicked: transcript.glideToEnd()
+                    onClicked: { transcript.stick = true; transcript.glideToEnd(); }
                     Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.surfaceElevated; border.width: 1; border.color: Theme.border }
                     Row { id: jumpRow; anchors.centerIn: parent; spacing: 4
                           LIcon { icon: "arrow_downward"; size: 14; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
@@ -507,18 +513,15 @@ PanelWindow {
                         Rectangle {
                             visible: !msg.modelData.renames && msg.modelData.kind !== "wa" && msg.modelData.kind !== "act" && msg.modelData.kind !== "term"
                             width: parent.width
-                            radius: Theme.radius.md
-                            color: Theme.withAlpha(Theme.surfaceElevated, 0.7)
-                            border.width: 1; border.color: Theme.border
+                            color: "transparent"
                             readonly property Item shown: waiting.visible ? waiting : msg.live ? liveAnswer : answer
-                            height: visible ? Math.max(40, shown.implicitHeight + Theme.space.s3 * 2) : 0
+                            height: visible ? shown.implicitHeight : 0
                             Behavior on height { enabled: msg.live; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
                             // The finished answer: text, with code blocks as cards (Copy / Run)
                             Column {
                                 id: answer
-                                x: Theme.space.s3; y: Theme.space.s3
-                                width: parent.width - Theme.space.s3 * 2
-                                spacing: 2
+                                width: parent.width
+                                spacing: 8
                                 visible: !msg.live && msg.modelData.text !== ""
                                 Repeater {
                                     model: msg.live || msg.mine ? [] : Md.segments(msg.modelData.text)
@@ -551,8 +554,7 @@ PanelWindow {
                             Text {
                                 id: liveAnswer
                                 visible: msg.live && Ai.streamText !== ""
-                                x: Theme.space.s3; y: Theme.space.s3
-                                width: parent.width - Theme.space.s3 * 2
+                                width: parent.width
                                 wrapMode: Text.Wrap
                                 textFormat: Text.RichText
                                 text: msg.live ? Md.toHtml(Ai.streamText, win.mdColors) + '<span style="color:' + win.mdColors.accent + ';">▍</span>' : ""
@@ -565,8 +567,7 @@ PanelWindow {
                             Column {
                                 id: waiting
                                 visible: msg.live ? Ai.streamText === "" : msg.modelData.text === ""
-                                x: Theme.space.s3; y: Theme.space.s3
-                                width: parent.width - Theme.space.s3 * 2
+                                width: parent.width
                                 spacing: 8
                                 Row {
                                     spacing: Theme.space.s2
@@ -616,7 +617,7 @@ PanelWindow {
                             height: visible ? actCol.implicitHeight + Theme.space.s3 * 2 : 0
                             radius: Theme.radius.md
                             color: Theme.withAlpha(Theme.surfaceElevated, 0.7)
-                            border.width: 1; border.color: asking ? Theme.withAlpha(tone, 0.4) : Theme.border
+                            border.width: 1; border.color: Theme.border
                             Rectangle {
                                 id: actTile
                                 x: Theme.space.s3; y: Theme.space.s3
@@ -699,19 +700,16 @@ PanelWindow {
                                 }
                             }
                         }
-                        // Answer actions
-                        Row {
-                            visible: msg.modelData.text !== "" && !msg.live
-                            spacing: 4
-                            ActionPill { icon: copied.running ? "check" : "content_copy"; text: copied.running ? "Copied" : "Copy"; onClicked: { Ai.copy(msg.modelData.text); copied.restart(); } Timer { id: copied; interval: 1400 } }
-                            ActionPill { icon: "keyboard_return"; text: "Insert"; onClicked: Ai.insert(msg.blocks.length === 1 && msg.modelData.text.trim().startsWith("```") ? msg.blocks[0].code : msg.modelData.text) }
-                            ActionPill { icon: "note_add"; text: "Save to notes"; onClicked: Ai.saveToNotes(msg.modelData.text) }
-                            ActionPill { visible: Voice.canSpeak; icon: Voice.speaking && msg.last ? "stop" : "volume_up"; text: Voice.speaking && msg.last ? "Stop" : "Read aloud"
-                                         onClicked: Voice.speaking ? Voice.stop() : Voice.say(msg.modelData.text, true) }
-                            ActionPill { visible: msg.last; icon: "refresh"; text: "Retry"; onClicked: Ai.retry() }
-                            LText { visible: msg.last; role: "caption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
-                                    text: "  " + (msg.modelData.via || Ai.model.replace(/:latest$/, "")) + (Ai.speed > 0 ? " · " + Ai.speed + " tokens/s" : "") }
-                        }
+                        // What you can do with it: under the last answer, always
+                        AnswerActions { visible: msg.last && msg.modelData.text !== "" && !msg.live; m: msg }
+                    }
+                    // … and over the end of an older one, when you point at it
+                    Rectangle {
+                        visible: !msg.mine && !msg.last && msg.modelData.text !== "" && msgHover.hovered
+                        anchors { right: parent.right; bottom: parent.bottom; bottomMargin: -10 }
+                        width: older.width + 8; height: 34; radius: height / 2
+                        color: Theme.surfaceElevated; border.width: 1; border.color: Theme.border
+                        AnswerActions { id: older; anchors.centerIn: parent; m: msg }
                     }
                 }
             }
@@ -813,7 +811,7 @@ PanelWindow {
                 onMatchesChanged: current = 0
                 visible: matches.length > 0 && prompt.activeFocus
                 width: parent.width
-                height: visible ? paletteList.contentHeight + 8 : 0
+                height: visible ? Math.min(6, matches.length) * 34 + 8 : 0
                 radius: Theme.radius.md
                 color: Theme.withAlpha(Theme.surfaceElevated, 0.9)
                 border.width: 1; border.color: Theme.border
@@ -826,7 +824,11 @@ PanelWindow {
                 ListView {
                     id: paletteList
                     anchors { fill: parent; margins: 4 }
-                    interactive: false
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    currentIndex: palette.current
+                    highlightMoveDuration: 0
+                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
                     model: palette.matches
                     delegate: HoverTarget {
                         id: prow
@@ -839,7 +841,7 @@ PanelWindow {
                         Row {
                             anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                             spacing: Theme.space.s3
-                            LIcon { icon: prow.modelData.icon; size: 16; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                            LIcon { icon: prow.modelData.icon; size: 16; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                             LText { role: "bodyStrong"; text: "/" + prow.modelData.id; anchors.verticalCenter: parent.verticalCenter }
                             LText { role: "caption"; color: Theme.textMuted; text: prow.modelData.hint; anchors.verticalCenter: parent.verticalCenter }
                         }
@@ -1076,6 +1078,40 @@ PanelWindow {
         return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago";
     }
 
+    component AnswerActions: Row {
+        id: aa
+        property var m
+        spacing: 2
+        IconAction { icon: copied.running ? "check" : "content_copy"; text: copied.running ? "Copied" : "Copy"; onClicked: { Ai.copy(aa.m.modelData.text); copied.restart(); } Timer { id: copied; interval: 1400 } }
+        IconAction { visible: Voice.canSpeak; icon: Voice.speaking && aa.m.last ? "stop" : "volume_up"; text: Voice.speaking && aa.m.last ? "Stop" : "Read aloud"
+                     onClicked: Voice.speaking ? Voice.stop() : Voice.say(aa.m.modelData.text, true, true) }
+        IconAction { icon: "keyboard_return"; text: "Insert where you were typing"
+                     onClicked: Ai.insert(aa.m.blocks.length === 1 && aa.m.modelData.text.trim().startsWith("```") ? aa.m.blocks[0].code : aa.m.modelData.text) }
+        IconAction { icon: "note_add"; text: "Save to notes"; onClicked: Ai.saveToNotes(aa.m.modelData.text) }
+        IconAction { visible: aa.m.last; icon: "refresh"; text: "Try again"; onClicked: Ai.retry() }
+    }
+    // A small icon that says what it does when you point at it
+    component IconAction: HoverTarget {
+        id: ia
+        property string icon
+        property string text
+        width: 30; height: 30; radius: width / 2
+        activeFocusOnTab: true
+        highlighted: activeFocus
+        Accessible.role: Accessible.Button
+        Accessible.name: text
+        Keys.onReturnPressed: clicked(null)
+        Keys.onSpacePressed: clicked(null)
+        LIcon { anchors.centerIn: parent; icon: ia.icon; size: 16; color: ia.containsMouse || ia.activeFocus ? Theme.text : Theme.textMuted }
+        Rectangle {
+            visible: ia.containsMouse
+            z: 20
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 2 }
+            width: iaTip.implicitWidth + 14; height: 22; radius: Theme.radius.sm
+            color: Theme.surfaceElevated; border.width: 1; border.color: Theme.border
+            LText { id: iaTip; anchors.centerIn: parent; role: "caption"; text: ia.text }
+        }
+    }
     component HeadButton: HoverTarget {
         property string icon
         width: 28; height: 28

@@ -202,6 +202,37 @@ Singleton {
           prompt: a => "Quiz me" + (a ? " on " + a : " on the material above") + ". Ask ONE short question at a time (mix recall, why and apply questions), then wait for my answer. "
                      + "When I answer, say right or not quite in one line with the key point, then ask the next. After 5 questions give my score and the topics to revise. Start with question 1 now." },
         { id: "eli5",      icon: "child_care",       label: "Simply",        hint: "Explain it like I'm new to this",         prompt: a => "Explain this simply, as to someone new to the topic, with an everyday analogy." + (a ? " " + a : "") },
+        { id: "email",     icon: "mail",             label: "Write an email", hint: "/email <who it's for and what to say>",  prompt: a => "Write a short, natural email: " + a + "\nReply with a subject line, then the email, nothing else." },
+        { id: "shorter",   icon: "compress",         label: "Shorter",       hint: "Same meaning, fewer words",               prompt: a => "Make this much shorter and keep the meaning. Reply with only the text." + (a ? "\n\n" + a : "") },
+        { id: "expand",    icon: "expand",           label: "Expand",        hint: "Turn rough notes into full text",         prompt: a => "Turn these rough notes into clear, complete text. Don't add facts that aren't there." + (a ? "\n\n" + a : "") },
+        { id: "actions",   icon: "checklist",        label: "Action items",  hint: "Who has to do what, from a text",         prompt: a => "List the action items in this: what, who and by when if it says. If there are none, say so." + (a ? "\n\n" + a : "") },
+        { id: "table",     icon: "table",            label: "Table",         hint: "Put it in a table",                       prompt: a => "Put this in a Markdown table with sensible columns. Reply with only the table." + (a ? "\n\n" + a : "") },
+        { id: "ideas",     icon: "emoji_objects",    label: "Ideas",         hint: "/ideas <what for>",                       prompt: a => "Give me 8 varied, concrete ideas for " + a + ". One line each." },
+        { id: "plan",      icon: "route",            label: "Plan",          hint: "/plan <what you want to get done>",       prompt: a => "Make a short, realistic step-by-step plan for: " + a + ". Order the steps, give each a rough time, and say what to do first." },
+        { id: "proscons",  icon: "balance",          label: "Pros and cons", hint: "/proscons <a decision>",                  prompt: a => "Give the strongest pros and cons of: " + a + ". At most 4 each, then one line on what decides it." },
+        { id: "compare",   icon: "compare_arrows",   label: "Compare",       hint: "/compare <this> vs <that>",               prompt: a => "Compare " + a + " in a short table of what actually differs, then say who should pick which." },
+        { id: "error",     icon: "bug_report",       label: "Explain an error", hint: "The error you selected or copied",     ctx: ["clipboard"], prompt: a => "Explain this error: the likely cause in one or two sentences, then the exact fix, step by step." + (a ? " Context: " + a : "") },
+        { id: "tests",     icon: "science",          label: "Write tests",   hint: "For the code you selected or copied",     ctx: ["clipboard"], prompt: a => "Write tests for this code in its usual test framework: the normal case, the edges and one failure." + (a ? " " + a : "") },
+        { id: "regex",     icon: "regular_expression", label: "Regex",       hint: "/regex <what to match>",                  prompt: a => "Write a regular expression that matches: " + a + ". Give it in a code block, explain each part briefly, and show two matches and one non-match." },
+        { id: "pr",        icon: "merge",            label: "Pull request",  hint: "Title and description from your diff",    ctx: ["project"], prompt: a => "Write a pull request title and description for this diff: what changed, why, and how to test it." + (a ? " Context: " + a : "") },
+        // done by Halo itself: at once, no model. own: the words it would understand from you
+        { id: "remind",    icon: "alarm",            label: "Remind me",     hint: "/remind <in 20 min to stretch>",          own: a => "remind me " + a.replace(/^(\d+\s*(?:s|m|h|sec|min|hour)\w*)\b/i, "in $1").replace(/^(\d{1,2}(?::\d\d)?\s*(?:am|pm))\b/i, "at $1") },
+        { id: "timer",     icon: "timer",            label: "Timer",         hint: "/timer <10 min>",                         own: a => "timer " + a },
+        { id: "todo",      icon: "add_task",         label: "To-do",         hint: "Add one, or see your list",               own: a => a ? "to-do: " + a : "my to-dos" },
+        { id: "note",      icon: "note_add",         label: "Note",          hint: "/note <text>",                            own: a => "note: " + a },
+        { id: "event",     icon: "event",            label: "Event",         hint: "/event <fri 7pm Concert>",                own: a => "add event " + a },
+        { id: "calc",      icon: "calculate",        label: "Work out",      hint: "/calc <18% of 2499, 5 miles in km>",      own: a => a },
+        { id: "find",      icon: "search",           label: "Find a file",   hint: "/find <part of its name>",                own: a => "find file " + a },
+        { id: "open",      icon: "open_in_new",      label: "Open",          hint: "/open <an app or folder>",                own: a => "open " + a },
+        { id: "web",       icon: "travel_explore",   label: "Search the web", hint: "/web <what to look for>",                own: a => "google " + a },
+        { id: "weather",   icon: "partly_cloudy_day", label: "Weather",      hint: "Now and today",                           own: () => "weather" },
+        { id: "today",     icon: "wb_sunny",         label: "Brief me",      hint: "Your day at a glance",                    own: () => "brief me" },
+        { id: "missed",    icon: "inbox",            label: "What did I miss?", hint: "Messages and notifications",           own: () => "what did I miss" },
+        { id: "battery",   icon: "battery_status_good", label: "Battery",    hint: "What's using it",                         own: () => "what's using my battery" },
+        { id: "tidy",      icon: "cleaning_services", label: "Tidy Downloads", hint: "Sorts files into folders, asks first", own: () => "clean up downloads" },
+        { id: "read",      icon: "record_voice_over", label: "Read aloud",   hint: "Reads what you selected",                 own: () => "read the selection" },
+        { id: "remember",  icon: "bookmark_add",     label: "Remember",      hint: "/remember <something about you>",         own: a => "remember that " + a },
+        { id: "clear",     icon: "add_comment",      label: "New chat",      hint: "Starts over",                             own: () => "" },
     ]
     function skillFor(text) {
         const m = text.match(/^\/(\w+)\s*([\s\S]*)$/);
@@ -213,7 +244,14 @@ Singleton {
         const m = text.match(/^\/(\w*)$/);
         if (!m) return [];
         const q = m[1].toLowerCase();
-        return skills.filter(s => s.id.startsWith(q) || s.label.toLowerCase().startsWith(q));
+        const usable = skills.filter(s => s.own || configured);       // without a model, what Halo does itself
+        // "/": the ones you used last come first. "/tr": names first, then words in the label or the hint
+        if (!q) {
+            const used = history.map(h => skillFor(h)?.skill.id).filter(x => x).reverse().filter((x, i, a) => a.indexOf(x) === i).slice(0, 4);
+            return used.map(id => usable.find(s => s.id === id)).filter(s => s).concat(usable.filter(s => !used.includes(s.id)));
+        }
+        const rank = s => s.id.startsWith(q) ? 0 : (" " + s.label.toLowerCase()).includes(" " + q) ? 1 : q.length > 2 && (" " + s.hint.toLowerCase()).includes(" " + q) ? 2 : 9;
+        return usable.filter(s => rank(s) < 9).sort((a, b) => rank(a) - rank(b));
     }
 
     // ── context chips ──
@@ -441,6 +479,23 @@ Singleton {
             messages = messages.concat([{ role: "assistant", kind: "term", text: "", termId: id }]);
             return;
         }
+        // "/remind 20 min tea": what Halo does itself, no model
+        const own = skillFor(raw);
+        if (own?.skill.own) {
+            if (own.skill.id === "clear") { clear(); return; }
+            const needs = own.skill.hint.startsWith("/") && !own.arg, say = own.skill.own(own.arg);
+            error = "";
+            history = history.filter(h => h !== raw).concat([raw]).slice(-30);
+            messages = messages.concat([{ role: "user", text: raw, shown: raw, local: true }]);
+            if (needs || !Halo.can(say)) note({ icon: own.skill.icon, title: needs ? own.skill.label : "I couldn't make that out", text: "Like this: " + own.skill.hint.replace(/[<>]/g, "") });
+            else Halo.handle(say, "panel");
+            return;
+        }
+        // a slip of the fingers ("/sumarize"), not a path ("/etc/fstab …")
+        if (!own && /^\/[a-z]+(\s|$)/i.test(raw) && !/^\/(etc|usr|home|var|tmp|opt|boot|dev|proc|sys|run|root|mnt|media|srv|bin|sbin|lib)\b/.test(raw)) {
+            error = "There's no " + raw.split(/\s/)[0] + ". Type / to see what there is.";
+            return;
+        }
         // Not sure yet what's set up (just started): wait for that, then decide
         if (!statusKnown && provider !== "off") { queued = raw; refreshStatus(); return; }
         if (whatsappDraft(raw)) return;
@@ -592,7 +647,7 @@ Singleton {
         // the time as of this question (models don't know it, and `system` is built once)
         const now = new Date();
         const req = { provider: c.provider, model: c.model,
-                      system: system + "\nIt is now " + Qt.formatDate(now, "dddd d MMMM yyyy") + ", " + Qt.formatTime(now, Theme.timeFormatFull)
+                      system: system + (Converse.open ? "\nThis is a spoken conversation: answer in one to three short sentences, the way you would say it. No lists, headings, code or Markdown unless asked for." : "") + "\nIt is now " + Qt.formatDate(now, "dddd d MMMM yyyy") + ", " + Qt.formatTime(now, Theme.timeFormatFull)
                               + " (" + Qt.formatDateTime(now, "t") + ", the user's local time).",
                       messages: askHistory.map(m => Object.assign({ role: m.role, text: m.image && !sees ? m.text + "\n\n(A picture was attached here; this model can't see it.)" : m.text },
                                                                   m.image && sees ? { image: m.image } : {})) };

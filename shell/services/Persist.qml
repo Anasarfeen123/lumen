@@ -133,6 +133,7 @@ Singleton {
             property string haloCharacter: "friendly"   // "calm" | "friendly" | "jarvis"
             property string haloChattiness: "helpful"   // "silent" | "helpful" | "companion"
             property string haloVoice: "off"      // spoken replies: "off" | "on" | "headphones"
+            property string haloVoiceName: ""     // which Kokoro voice ("" = by character)
             property real haloVoiceRate: 1.0
             property bool haloDoctor: false       // experimental, opt-in: the watchful doctor: hogs, drain, heat, disk, crashes
             property var haloDoctorIgnore: []     // apps it never mentions

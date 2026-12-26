@@ -25,6 +25,10 @@ Singleton {
     property bool money: false
     function normalise(q) {
         let e = q.replace(/^=\s*/, "").replace(/(\d(?:\.\d+)?)\s*%\s+of\s+/gi, "$1% * ");   // "15% of 240" → "15% * 240"
+        // "5 miles in km" → "to km": qalc takes "in" for inches. "72 f to c" → degrees, not farads
+        e = e.replace(/(\S)\s+in\s+(\S+)\s*$/i, "$1 to $2")
+             .replace(/(\d)\s*°?\s*(?:f|fahrenheit)(?=\s+to\s+°?(?:c|celsius|k|kelvin)\s*$)/i, "$1 °F").replace(/(\d)\s*°?\s*(?:c|celsius)(?=\s+to\s+°?(?:f|fahrenheit|k|kelvin)\s*$)/i, "$1 °C")
+             .replace(/(°[CF]\s+to)\s+°?(?:(c)|(f)|k)[a-z]*\s*$/i, (_, a, c, f) => a + (c ? " °C" : f ? " °F" : " K"));
         e = e.replace(/(\d(?:\.\d+)?)\s*(lakhs?|lacs?)\b/gi, "($1*100000 INR)")
              .replace(/(\d(?:\.\d+)?)\s*(crores?|cr)\b/gi, "($1*10000000 INR)")
              .replace(/₹\s*/g, "INR ")

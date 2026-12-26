@@ -135,7 +135,7 @@ Singleton {
         day.setHours(h, min, 0, 0);
         // "9:30 Standup" typed at 10:00 means tomorrow
         if (timed && !dayGiven && day.getTime() < now.getTime()) day.setDate(day.getDate() + 1);
-        return { title, when: day.getTime(), timed, allDay: !timed };
+        return { title, when: day.getTime(), timed, dayGiven, allDay: !timed };
     }
 
     function whenLabel(ms, allDay) {

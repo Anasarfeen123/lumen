@@ -9,6 +9,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.theme
+import "speech.js" as Speech
 
 Singleton {
     id: root
@@ -119,71 +120,98 @@ Singleton {
         const v = Persist.data.haloVoice ?? "off";
         return v === "on" || (v === "headphones" && headphones);
     }
-    readonly property bool speaking: mouthProc.running
-    // Written shorthand, said the way a person would say it
-    function spoken(t) {
-        const unit = (n, one, many) => n + " " + (Number(n) === 1 ? one : many);
-        return t.replace(/(\d+)\s*h\s*(\d+)\s*m(in)?\b/g, (_, h, m) => unit(h, "hour", "hours") + " " + unit(m, "minute", "minutes"))
-                .replace(/(\d+(?:\.\d+)?)\s*h\b/g, (_, h) => unit(h, "hour", "hours"))
-                .replace(/(\d+)\s*min\b/g, (_, m) => unit(m, "minute", "minutes"))
-                .replace(/(\d+)\s*s\b/g, (_, x) => unit(x, "second", "seconds"))
-                .replace(/(\d+(?:\.\d+)?)\s*GB\b/g, "$1 gigabytes").replace(/(\d+(?:\.\d+)?)\s*MB\b/g, "$1 megabytes")
-                .replace(/(\d+)\s*°\s*C\b/g, "$1 degrees").replace(/(\d+)\s*°/g, "$1 degrees")
-                .replace(/(\d+)\s*%/g, "$1 percent")
-                .replace(/\s+[·•|]\s+/g, ", ").replace(/\s+[—–]\s+/g, ", ").replace(/…/g, ".")
-                .replace(/\bWi-?Fi\b/gi, "Wi-Fi").replace(/\be\.g\./gi, "for example").replace(/\bi\.e\./gi, "that is")
-                .replace(/\bvs\.?\s/gi, "versus ").replace(/&/g, " and ").replace(/\s+/g, " ");
-    }
-    // Markdown, code and links don't read well aloud: the first few sentences, plain
-    function speakable(t) {
-        t = (t ?? "").replace(/```[\s\S]*?```/g, " (there's code on screen) ").replace(/`([^`]*)`/g, "$1")
-                     .replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-                     .replace(/^#+\s*/gm, "").replace(/[*_~>|#]/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/https?:\/\/\S+/g, "a link")
-                     .replace(/\s+/g, " ").trim();
-        const s = t.match(/[^.!?]+[.!?]+/g) ?? [t];
-        let outText = "";
-        for (const x of s) { if ((outText + x).length > 320 && outText) break; outText += x; }
-        return outText.trim();
-    }
+    property bool speaking: false       // from the first word asked for until the last one is heard
     // Your name, said the way you spelled it for the voice (Settings → Halo → Names)
     function sayName(t) {
         const as = (Persist.data.haloSayName ?? "").trim(), name = Halo.you.trim();
         if (!as || !name || !t) return t;
         return t.replace(new RegExp("\\b" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi"), as);
     }
-    function say(text, force) {
-        if (!(wanted || force) || !canSpeak || Meeting.live || Audio.muted) return;
-        const t = sayName(spoken(speakable(text)));
-        if (!t) return;
-        mouthProc.running = false;
-        mouth = 0;                       // closed until the words start
-        mouthProc.command = [script, "say", String(Persist.data.haloVoiceRate ?? 1), Halo.character === "jarvis" ? "uk" : "us", t];
-        mouthProc.running = true;
+    function speakable(t) { return Speech.sentences(Speech.plain(t), 320).list.join(" "); }     // the first few sentences, plain
+    readonly property string voiceName: Persist.data.haloVoiceName || (Halo.character === "jarvis" ? "bm_george" : "af_heart")
+    function may(force) { return (wanted || force) && canSpeak && !Meeting.live && !Audio.muted; }
+
+    // Say something: the first few sentences, or all of it ("Read aloud")
+    function say(text, force, all) {
+        if (!may(force)) return;
+        const s = Speech.sentences(Speech.plain(text), all ? 6000 : 700);
+        if (!s.list.length) return;
+        if (following) given = -1;
+        begin();
+        for (const x of s.list) part(x);
+        if (s.more) part("The rest is on screen.");
+        send({ end: turn });
     }
-    function stop() { if (mouthProc.running) mouthProc.running = false; }
-    // Lip-sync: the script sends the loudness of every 40 ms of speech, then
-    // says when playback starts; the voice sheet follows it (-1 = not speaking)
-    property real mouth: -1
+    // An answer while it's still being written: each sentence as soon as it's whole.
+    // follow(so far) again and again, then follow(everything, true)
+    property bool following: false
+    property int taken: 0               // how much of the answer has been given to the voice
+    property int given: 0
+    function follow(full, finished) {
+        if (!following) { if (finished) return; following = true; taken = 0; given = 0; }
+        const to = finished ? full.length : Speech.ready(full, taken);
+        if (to > taken && given >= 0) {
+            if (!speaking) begin();
+            for (const x of Speech.sentences(Speech.plain(full.slice(taken, to)), 6000).list) {
+                if (given > 700) { part("The rest is on screen."); given = -1; break; }
+                part(x); given += x.length;
+            }
+            taken = to;
+        }
+        if (finished) { following = false; if (speaking) send({ end: turn }); }
+    }
+    function stop() {
+        if (following) given = -1;      // stopped halfway: the rest of this answer stays quiet too
+        hush();
+    }
+    function hush() {
+        if (!speaking) return;
+        speaking = false; quiet();
+        turn++;
+        send({ stop: true });
+    }
+
+    // The voice stays loaded while you talk with Halo, and a minute after
+    property int turn: 0
+    property var waiting: []            // said before it was ready
+    property bool mouthReady: false
+    function wake() { mouthRest.restart(); if (canSpeak) mouthProc.running = true; }
+    function begin() { hush(); turn++; speaking = true; wake(); }
+    function part(t) { const x = sayName(Speech.spoken(t)); if (x) send({ say: x, id: turn, rate: Persist.data.haloVoiceRate ?? 1, voice: voiceName }); }
+    function send(o) {
+        if (mouthProc.running && mouthReady) mouthProc.write(JSON.stringify(o) + "\n");
+        else if (o.stop) waiting = [];
+        else waiting = waiting.concat([o]);
+    }
+    function quiet() { lips.stop(); mouth = 0; envelope = []; }
+    Timer { id: mouthRest; interval: 60000; onTriggered: if (root.speaking || Converse.open) restart(); else mouthProc.running = false; }
+    // How loud Halo is right now (0–1): the voice sheet moves with it
+    property real mouth: 0
     property var envelope: []
     property real playStart: 0
     Process {
         id: mouthProc
+        command: [root.script, "speaker"]
+        stdinEnabled: true
         stdout: SplitParser {
             onRead: line => {
                 let d; try { d = JSON.parse(line); } catch (e) { return; }
-                if (d.env) root.envelope = d.env;
-                else if (d.play) { root.playStart = Date.now(); lips.start(); }
+                if (d.ready) { root.mouthReady = true; const w = root.waiting; root.waiting = []; for (const o of w) root.send(o); }
+                else if (d.play === root.turn) { root.envelope = []; root.playStart = Date.now(); lips.start(); }
+                else if (d.env && lips.running) {
+                    const e = root.envelope.slice();
+                    while (e.length < Math.round(d.at / 0.04)) e.push(0);
+                    root.envelope = e.concat(d.env);
+                }
+                else if (d.done === root.turn) { root.speaking = false; root.quiet(); }
             }
         }
-        onExited: { lips.stop(); root.mouth = -1; root.envelope = []; }
+        onExited: { root.mouthReady = false; root.waiting = []; root.speaking = false; root.following = false; root.quiet(); }
     }
     Timer {
         id: lips
         interval: 40; repeat: true
-        onTriggered: {
-            const i = Math.floor((Date.now() - root.playStart) / 40);
-            root.mouth = i < root.envelope.length ? root.envelope[i] : 0;
-        }
+        onTriggered: root.mouth = root.envelope[Math.floor((Date.now() - root.playStart) / 40)] ?? 0
     }
 
     IpcHandler {
