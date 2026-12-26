@@ -79,22 +79,14 @@ PanelWindow {
         }
 
         // cover
-        Item {
-            id: cover
-            x: 12; y: 12; width: 84; height: 84
-            Image { id: art; anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(152, 152); asynchronous: true; visible: false }
-            Item { id: artMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: Theme.radius.md } }
-            Rectangle { anchors.fill: parent; radius: Theme.radius.md; color: Theme.withAlpha(Theme.text, 0.08)
-                        LIcon { anchors.centerIn: parent; visible: !Media.artUrl; icon: "music_note"; size: 30; color: Theme.textMuted } }
-            MultiEffect { anchors.fill: parent; source: art; maskEnabled: true; maskSource: artMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; visible: !!Media.artUrl }
-        }
+        Art { id: cover; x: 12; y: 12; size: 84; source: Media.artUrl }
 
         // what's playing
         Column {
             anchors { left: cover.right; leftMargin: 12; right: tools.left; rightMargin: 4; top: parent.top; topMargin: 12 }
             spacing: 1
-            LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; text: Media.title }
-            LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textSecondary; text: Media.artist || Media.playerName(win.player) }
+            SongText { width: parent.width; role: "bodyStrong"; text: Media.title }
+            SongText { width: parent.width; role: "caption"; color: Theme.textSecondary; text: Media.artist || Media.playerName(win.player); lag: 50 }
             LText { visible: win.lyric !== ""; width: parent.width; elide: Text.ElideRight; role: "caption"; color: track.ink; topPadding: 2; text: win.lyric }
         }
         // the full app · close

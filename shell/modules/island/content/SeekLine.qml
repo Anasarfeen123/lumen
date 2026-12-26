@@ -32,20 +32,25 @@ Item {
         readonly property real target: width * (root.length > 0 ? root.position / root.length : 0)
         property real played: 0
         onTargetChanged: {
-            // a second of music glides; a jump, a new song or your hand goes there at once
+            // a second of music glides; a jump or a new song sweeps there; your hand, at once
             const step = width / Math.max(1, root.length);
             glide.stop();
-            if (hand.pressed || Theme.reducedMotion || Math.abs(target - played) > step * 3) played = target;
-            else { glide.to = target; glide.start(); }
+            if (hand.pressed || dropped.running || Theme.reducedMotion || !root.live) { played = target; return; }
+            const far = Math.abs(target - played) > step * 3;
+            glide.duration = far ? Theme.motion.large * 1.6 : 1000;
+            glide.easing.type = far ? Easing.OutCubic : Easing.Linear;
+            glide.to = target; glide.start();
         }
         NumberAnimation { id: glide; target: track; property: "played"; duration: 1000 }
 
+        Timer { id: dropped; interval: 400 }
         Rectangle { x: track.played + 5; width: Math.max(0, track.width - x); height: track.height; radius: height / 2; color: root.rest }
         Canvas {
             id: wave
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, track.played) + 2; height: 14
             property color ink: root.ink
+            Behavior on ink { ColorAnimation { duration: Theme.motion.large * 1.5 } }
             property real amp: Media.playing && !Theme.reducedMotion && !hand.containsMouse && !hand.pressed ? 2 : 0
             Behavior on amp { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
             property real phase: 0
@@ -67,7 +72,7 @@ Item {
             }
         }
         Rectangle { x: Math.min(track.width - width, Math.max(0, track.played - width / 2 + 1)); anchors.verticalCenter: parent.verticalCenter
-                    width: 4; height: hand.pressed ? 16 : 12; radius: 2; color: root.ink; Behavior on height { NumberAnimation { duration: Theme.motion.micro } } }
+                    width: 4; height: hand.pressed ? 16 : 12; radius: 2; color: wave.ink; Behavior on height { NumberAnimation { duration: Theme.motion.micro } } }
         // the time you'd jump to
         Rectangle {
             visible: hand.containsMouse && !hand.pressed
@@ -86,7 +91,7 @@ Item {
             function frac(x) { return Math.max(0, Math.min(1, x / Math.max(1, track.width))); }
             onPressed: m => at = frac(m.x)
             onPositionChanged: m => { if (pressed) at = frac(m.x); }
-            onReleased: Media.seekTo(at)
+            onReleased: { dropped.restart(); Media.seekTo(at); }
         }
     }
 }

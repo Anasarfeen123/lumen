@@ -16,8 +16,8 @@ Item {
     Column {
         anchors { left: art.right; leftMargin: Theme.space.s3; right: controls.left; rightMargin: Theme.space.s2; verticalCenter: art.verticalCenter }
         spacing: 2
-        LText { width: parent.width; role: "bodyStrong"; text: Media.title; elide: Text.ElideRight; textFormat: Text.PlainText }
-        LText { width: parent.width; role: "panelCaption"; color: Theme.textSecondary; text: Media.artist; elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText }
+        SongText { width: parent.width; role: "bodyStrong"; text: Media.title }
+        SongText { width: parent.width; role: "panelCaption"; color: Theme.textSecondary; text: Media.artist; visible: text !== ""; lag: 50 }
     }
     Transport { id: controls; dot: 34; anchors { right: parent.right; verticalCenter: art.verticalCenter } }
     SeekLine { live: root.visible && Sidebar.open; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } }

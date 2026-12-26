@@ -26,8 +26,30 @@ Item {
     readonly property bool showLyrics: Lyrics.mode && Lyrics.available
     property string hint: ""
 
+    // As it opens the parts arrive one after another: cover, words, buttons, line
+    component Rise: Translate {
+        id: rise
+        property int step: 0
+        property Item of
+        property real by: 14
+        y: Theme.reducedMotion ? 0 : by
+        Component.onCompleted: if (!Theme.reducedMotion) { of.opacity = 0; come.start(); }
+        property SequentialAnimation come: SequentialAnimation {
+            PauseAnimation { duration: rise.step * 35 }
+            ParallelAnimation {
+                NumberAnimation { target: rise; property: "y"; to: 0; duration: Theme.motion.large * 1.2; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized }
+                NumberAnimation { target: rise.of; property: "opacity"; to: 1; duration: Theme.motion.normal }
+            }
+        }
+    }
+
     // ── the cover (click: the app · scroll: this player's volume) ──
-    Art { id: art; source: Media.artUrl; size: 72 }
+    Art {
+        id: art; source: Media.artUrl; size: 72; transform: Rise { of: art }
+        // sits back a little while paused
+        scale: Media.playing || Theme.reducedMotion ? 1 : 0.92
+        Behavior on scale { NumberAnimation { duration: Theme.motion.large * 1.4; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
+    }
     MouseArea {
         anchors.fill: art
         cursorShape: Qt.PointingHandCursor
@@ -40,14 +62,16 @@ Item {
         }
     }
     Column {
+        id: words
+        transform: Rise { of: words; step: 1 }
         anchors { left: art.right; leftMargin: Theme.space.s3; right: controls.left; rightMargin: Theme.space.s3; verticalCenter: art.verticalCenter }
         spacing: 2
-        LText { width: parent.width; role: "heading"; text: Media.title || "Nothing playing"; elide: Text.ElideRight; textFormat: Text.PlainText }
-        LText { width: parent.width; role: "body"; color: Theme.textSecondary; text: Media.artist; elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText }
-        LText { width: parent.width; role: "caption"; color: line.ink; elide: Text.ElideRight; textFormat: Text.PlainText
+        SongText { width: parent.width; role: "heading"; text: Media.title || "Nothing playing" }
+        SongText { width: parent.width; role: "body"; color: Theme.textSecondary; text: Media.artist; visible: text !== ""; lag: 50 }
+        SongText { width: parent.width; role: "caption"; color: line.ink
                 visible: !root.showLyrics && Lyrics.state === "synced" && text !== ""; text: Lyrics.current }
     }
-    Transport { id: controls; dot: 40; anchors { right: parent.right; verticalCenter: art.verticalCenter } }
+    Transport { id: controls; dot: 40; transform: Rise { of: controls; step: 2 } anchors { right: parent.right; verticalCenter: art.verticalCenter } }
 
     // ── Lyrics ──
     Item {
@@ -104,11 +128,12 @@ Item {
         LText { anchors.centerIn: parent; visible: Lyrics.state === "instrumental"; color: Theme.textSecondary; text: "Instrumental" }
     }
 
-    SeekLine { id: line; anchors { left: parent.left; right: parent.right; bottom: foot.top; bottomMargin: Theme.space.s2 } height: 16; timeInk: Theme.textSecondary }
+    SeekLine { id: line; transform: Rise { of: line; step: 3 } anchors { left: parent.left; right: parent.right; bottom: foot.top; bottomMargin: Theme.space.s2 } height: 16; timeInk: Theme.textSecondary }
 
     // ── the row underneath ──
     Item {
         id: foot
+        transform: Rise { of: foot; step: 4 }
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: 28
 

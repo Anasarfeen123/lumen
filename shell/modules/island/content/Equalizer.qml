@@ -6,6 +6,7 @@ import qs.theme
 Row {
     id: root
     spacing: 2
+    property color ink: Theme.accent
     height: 12
 
     Repeater {
@@ -15,7 +16,8 @@ Row {
             required property int index
             width: 2
             radius: 1
-            color: Theme.accent
+            color: root.ink
+            Behavior on color { ColorAnimation { duration: Theme.motion.large * 1.5 } }
             anchors.bottom: parent.bottom
             height: root.height * modelData
 

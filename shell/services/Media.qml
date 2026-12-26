@@ -114,8 +114,13 @@ Singleton {
             Island.system("bedtime", "Music stopped", "Sleep timer");
         }
     }
-    function next() { if (active?.canGoNext) active.next(); }
-    function previous() { if (active?.canGoPrevious) active.previous(); }
+    // which way the songs are going: 1 next, -1 previous (SongText, Transport)
+    property int heading: 1
+    signal skipped(int way)
+    onTitleChanged: headingBack.restart()
+    Timer { id: headingBack; interval: 1500; onTriggered: root.heading = 1 }
+    function next() { heading = 1; skipped(1); if (active?.canGoNext) active.next(); }
+    function previous() { heading = -1; skipped(-1); if (active?.canGoPrevious) active.previous(); }
     function seekTo(fraction) { if (canSeek) active.position = fraction * length; }
 
     function formatTime(sec) {

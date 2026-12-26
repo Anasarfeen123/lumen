@@ -12,20 +12,12 @@ ClippingRectangle {
     property bool active: false
     property real veil: 0.62
     color: "transparent"
-    opacity: active && pic.status === Image.Ready ? 1 : 0
+    opacity: active && pic.ready && Media.artUrl !== "" ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: Theme.motion.large } }
 
-    Image {
-        id: pic
-        width: 64; height: 64
-        source: Media.artUrl
-        sourceSize: Qt.size(6, 6)              // a handful of colours: no shape survives
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        retainWhileLoading: true
-        visible: false
-    }
+    Covers { id: pic; width: 64; height: 64; source: Media.artUrl; visible: false
+             resolution: Qt.size(6, 6) }             // a handful of colours: no shape survives
     MultiEffect {
         id: soft
         readonly property real side: Math.max(root.width, root.height) * 1.5       // past every edge: no rim
