@@ -111,7 +111,7 @@ cd ~/Projects/lumen
 ./install.sh             # guided: explains each step and asks before doing it
 ```
 
-- **Distributions:** Fedora 43+ (primary), Arch and derivatives, Debian / Ubuntu and derivatives, openSUSE Tumbleweed.
+- **Distributions:** Fedora 44+ (primary), Arch and derivatives, Debian / Ubuntu and derivatives, openSUSE Tumbleweed.
 - **Needs:** Hyprland **0.56 or newer** (Lumen's config is Lua) and Quickshell.
 - **How it installs:** packages come from your distribution's repositories. Fonts and the cursor are optional downloads from their official projects. Nothing is ever piped into a shell.
 - **Undo:** `./uninstall.sh` removes it and leaves your packages alone.

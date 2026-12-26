@@ -11,10 +11,12 @@ Singleton {
     id: root
 
     readonly property bool wifiEnabled: Networking.wifiEnabled
+    // Quickshell 0.3 renamed DeviceConnectionState to ConnectionState
+    readonly property var connectionStates: typeof ConnectionState !== "undefined" ? ConnectionState : DeviceConnectionState
     readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var active: wifiDevice?.networks?.values.find(n => n.connected) ?? null
     readonly property bool connected: active !== null
-    readonly property bool connecting: wifiDevice?.state === DeviceConnectionState.Connecting
+    readonly property bool connecting: wifiDevice?.state === connectionStates.Connecting
     readonly property string ssid: active?.name ?? ""
     // signalStrength is 0–1; normalise defensively in case a backend reports 0–100
     readonly property real strength: {

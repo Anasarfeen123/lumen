@@ -20,7 +20,7 @@ cd ~/Projects/lumen
 
 The installer works through six steps. Each one says what it's for and asks first:
 
-1. **Hyprland.** On Fedora, Hyprland isn't in the official repositories, so the installer offers the COPR that Hyprland's own install guide points to (`solopasha/hyprland`). On Arch and openSUSE it comes from the official repositories in the next step.
+1. **Hyprland.** On Fedora, Hyprland isn't in the official repositories, so the installer offers the COPR that Hyprland's own install guide points to (`lionheartp/Hyprland`). On Arch and openSUSE it comes from the official repositories in the next step.
 2. **Packages.** Everything else comes from your distribution's own repositories. The list shows why each package is needed. Anything your repositories don't have is listed separately, with what to do about it.
 3. **Fonts and cursor (optional).** Material Symbols (the icons) and Google Sans Flex (the UI font) come from Google's official repositories, and Bibata (the pointer) from its author's releases. These are font and image files only, downloaded over HTTPS and checked before use.
 4. **Link.** `~/.config/lumen` points to the folder you cloned, so `git pull` updates Lumen.
@@ -34,9 +34,9 @@ The installer works through six steps. Each one says what it's for and asks firs
 
 | Distribution | Hyprland | Quickshell | Notes |
 |---|---|---|---|
-| **Fedora 43+** | COPR `solopasha/hyprland` | Official repos | Primary platform; everything is tested here. |
-| **Arch, EndeavourOS, CachyOS, Manjaro** | `extra` | AUR (`quickshell` / `quickshell-git`) | Install AUR packages with your helper; read the PKGBUILD first. |
-| **Debian, Ubuntu, Mint, Pop!_OS** | Official repos, usually older than 0.56 | Not packaged; [build it](https://quickshell.org) | Check `Hyprland --version`; you may need a newer Hyprland. |
+| **Fedora 44+** | COPR `lionheartp/Hyprland` | Official repos | Primary platform; everything is tested here. |
+| **Arch, EndeavourOS, CachyOS, Manjaro** | `extra` | `extra` | |
+| **Debian, Ubuntu, Mint, Pop!_OS** | Debian 14 (Forky) and newer; Ubuntu is often older than 0.56 | Not packaged; [build it](https://quickshell.org) | Check `Hyprland --version`; you may need a newer Hyprland. |
 | **openSUSE Tumbleweed** | Official repos | Official repos, or build it | Leap's Hyprland is too old. |
 
 Other distributions work if you install the same programs yourself. The installer lists what it couldn't find and continues with the rest.
