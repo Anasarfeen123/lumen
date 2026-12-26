@@ -61,9 +61,9 @@ class NvimTest(unittest.TestCase):
 class KittyTest(unittest.TestCase):
     conf = (ROOT / 'kitty/kitty.conf').read_text()
 
-    def test_programs_can_only_change_the_margin(self):
+    def test_programs_can_only_change_the_margin_and_focus(self):
         self.assertIn('\nallow_remote_control password\n', self.conf)
-        self.assertEqual(re.findall(r'^remote_control_password (.*)$', self.conf, re.M), ['"" set-spacing'])
+        self.assertEqual(re.findall(r'^remote_control_password (.*)$', self.conf, re.M), ['"" set-spacing focus-window'])
 
     def test_scripts_exist(self):
         for name in re.findall(r'~/\.config/lumen/(scripts/\S+)', self.conf):

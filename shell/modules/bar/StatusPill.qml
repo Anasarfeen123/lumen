@@ -1,4 +1,5 @@
 // Right-hand status pill. Shows only what is useful right now (DESIGN.md §0):
+//   Claude and Codex       while one works or wants you (AgentsPill.qml)
 //   Wi-Fi                  always (it's the one you glance at)
 //   Bluetooth              only while a device is connected
 //   Speaker muted          only while muted (the mic: only on a call)
@@ -27,11 +28,12 @@ GlassSurface {
         anchors.centerIn: parent
         spacing: 0
 
+        AgentsPill { id: agents; window: root.window; anchors.verticalCenter: parent.verticalCenter }
         Tray { id: tray; window: root.window; anchors.verticalCenter: parent.verticalCenter }
 
         // Hairline between app tray and system status
         Rectangle {
-            visible: tray.visible
+            visible: tray.visible || agents.visible
             width: 1; height: 14
             color: Theme.border
             anchors.verticalCenter: parent.verticalCenter
