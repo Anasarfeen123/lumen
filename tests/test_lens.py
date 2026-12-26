@@ -93,6 +93,7 @@ class LensTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lens.translate('hi', 'en; rm')
 
+    @unittest.skipUnless(shutil.which('magick'), 'ImageMagick is not installed')
     def test_crop_clamps_to_screen_and_rejects_empty_selection(self):
         source = self.session / 'screen.png'
         subprocess.run(['magick', '-size', '120x80', 'xc:red', str(source)], check=True)
