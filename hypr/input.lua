@@ -42,7 +42,6 @@ hl.config({
 --   3 fingers, pinch out / in   fullscreen / float or tile the window
 --   4 fingers, left / right     previous / next workspace (follows your fingers)
 --   4 fingers, up / down        open / close the overview
---   4 fingers, pinch in / out   minimise the window / show minimised windows
 --   Alt + 3 fingers             resize the window under the fingers
 --   Super + 3 fingers, pinch    zoom the screen (magnifier)
 --   Super + 3 fingers, up/down  the scratchpad / the drop-down terminal
@@ -68,8 +67,6 @@ hl.gesture({ fingers = 3, direction = "pinchin", action = "float" })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 4, direction = "up", action = function() hl.dispatch(hl.dsp.global("lumen:overviewOpen")) end })
 hl.gesture({ fingers = 4, direction = "down", action = function() hl.dispatch(hl.dsp.global("lumen:overviewClose")) end })
-hl.gesture({ fingers = 4, direction = "pinchin", action = run(hl.dsp.window.move({ workspace = "special:minimized", follow = false })) })
-hl.gesture({ fingers = 4, direction = "pinchout", action = run(hl.dsp.workspace.toggle_special("minimized")) })
 hl.gesture({ fingers = 3, direction = "swipe", mods = "ALT", action = "resize" })
 hl.gesture({ fingers = 3, direction = "pinch", mods = "SUPER", action = "cursorZoom", zoom_level = 2 })
 hl.gesture({ fingers = 3, direction = "up", mods = "SUPER", action = "special", workspace_name = "scratch" })

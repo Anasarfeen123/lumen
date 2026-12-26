@@ -204,7 +204,6 @@
 | Top-right corner | Control centre |
 | 4 fingers ↑ / ↓ | Open / close the overview |
 | 4 fingers ← / → | Switch workspace (follows your fingers) |
-| 4 fingers pinch in / out | Minimise the window / show minimised windows |
 | 3 fingers drag | Move a window |
 | 3 fingers pinch out / in | Fullscreen / float or tile |
 | Alt + 3 fingers drag | Resize a window |
