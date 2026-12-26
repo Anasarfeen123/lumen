@@ -68,6 +68,11 @@ def contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
+def mix(a: str, b: str, part: float) -> str:
+    """`part` of b over a."""
+    return "".join(f"{round(int(a[i:i + 2], 16) * (1 - part) + int(b[i:i + 2], 16) * part):02x}" for i in (0, 2, 4))
+
+
 def alpha_hex(a: float) -> str:
     return f"{round(min(1.0, max(0.0, a)) * 255):02x}"
 
@@ -404,8 +409,8 @@ def emit_kitty(t: dict) -> str:
              f"cursor #{c['accent']}", f"cursor_text_color #{c['on_accent']}",
              f"selection_background #{c['accent']}", f"selection_foreground #{c['on_accent']}",
              f"url_color #{c['accent']}",
-             f"active_border_color #{c['accent']}", f"inactive_border_color #{c['surface_hover']}",
-             f"active_tab_background #{c['surface_hover']}", f"active_tab_foreground #{c['text']}",
+             f"active_border_color #{mix(c['bg'], c['text'], 0.3)}", f"inactive_border_color #{mix(c['bg'], c['text'], 0.12)}",
+             f"active_tab_background #{mix(c['bg'], c['text'], 0.14)}", f"active_tab_foreground #{c['text']}",
              f"inactive_tab_background #{c['bg']}", f"inactive_tab_foreground #{c['text_muted']}",
              "tab_bar_background none",
              f"mark1_background #{c['accent']}", f"mark1_foreground #{c['on_accent']}",

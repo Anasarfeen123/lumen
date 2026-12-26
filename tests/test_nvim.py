@@ -74,5 +74,30 @@ class KittyTest(unittest.TestCase):
         self.assertLessEqual({'ctrl+shift+p', 'ctrl+shift+e', 'ctrl+shift+f', 'ctrl+shift+g', 'ctrl+tab'}, passed)
 
 
+    def test_closing_asks_while_something_runs(self):
+        self.assertIn('\nconfirm_os_window_close -1\n', self.conf)
+
+    def test_config_has_no_mistakes(self):
+        if not shutil.which('kitty'):
+            self.skipTest('kitty is not installed')
+        with tempfile.TemporaryDirectory() as d:
+            own = Path(d) / 'kitty.conf'         # without the user's own file, which isn't ours to judge
+            own.write_text(re.sub(r'^include .*$', '', self.conf, flags=re.M))
+            code = ('import sys; from kitty.config import load_config; bad = []; '
+                    f'load_config({str(own)!r}, accumulate_bad_lines=bad); '
+                    'print([(b.number, b.line, str(b.exception)) for b in bad])')
+            r = subprocess.run(['kitty', '+runpy', code], capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), '[]', r.stderr)
+
+    def test_tab_names(self):
+        if not shutil.which('kitty'):
+            self.skipTest('kitty is not installed')
+        code = (f'import sys; sys.path.insert(0, {str(ROOT / "kitty")!r}); import tab_bar as t; '
+                'print([t.split_title(x) for x in ("\u2802 Fix it", "\u2733 Fix it", "npm run dev")], '
+                't.short("~/Projects/lumen/"), t.short("me@box: ~/a/b"), t.short("vim a/b c"))')
+        r = subprocess.run(['kitty', '+runpy', code], capture_output=True, text=True, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        self.assertEqual(r.stdout.strip(), "[('busy', 'Fix it'), ('', 'Fix it'), ('', 'npm run dev')] lumen b vim a/b c", r.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -155,7 +155,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Servers and containers from search:** `ports` shows what you have running and in which project; Enter opens it in the browser. `kill 3000` ends whatever holds that port, after a second Enter. `podman` (or `docker`) lists containers with logs, shell, start and stop. `ssh` lists the hosts in your SSH config.
 - **Neovim that works like Zed**, only inside Lumen: Zed's keys, One Dark, panels, autosave, language servers fetched when needed. Your own Neovim config stays as it is. [Keys and details](EDITOR.md)
 - **Claude Code and Codex built in:** a panel for each, send the selected lines, see Claude's edits as a diff, and files they change reload by themselves.
-- **kitty:** Claude or Codex in a split with one shortcut, tabs that show who's waiting for you, scrollback you can search, a notification when a long command ends.
+- **kitty:** Claude or Codex in a split with one shortcut, tabs that show which agent is working and which is waiting, a project chooser, a question before you close something that's running, scrollback you can search, a notification when a long command ends.
 
 ## Calm and focus
 

@@ -60,14 +60,21 @@ Lumen's `kitty/kitty.conf` adds to your `~/.config/kitty/kitty.conf`.
 |---|---|
 | Ctrl+Alt+C · Ctrl+Alt+X | Claude · Codex beside you, in this folder (with Shift: in a tab) |
 | Ctrl+Alt+E | This folder in Neovim |
+| Ctrl+Alt+O | Choose a project: Enter for a shell, Alt+N Neovim, Alt+C Claude, Alt+X Codex |
+| Ctrl+Shift+P · Ctrl+Shift+F | Every command, with its key · find in the output |
+| Ctrl+C | Copies if text is selected, otherwise interrupts |
 | Ctrl+Shift+Enter · \\ · - | Split · to the right · below |
-| Ctrl+Shift+arrows · Ctrl+Shift+Z | Move between splits · zoom one |
+| Ctrl+Shift+arrows · Ctrl+Shift+Z · Ctrl+Shift+W | Move between splits · zoom one · close it |
 | Ctrl+Shift+T · Ctrl+Tab | New tab in this folder · next tab |
 | Ctrl+Shift+H · Ctrl+Shift+G | Read the scrollback in Neovim · the last command's output |
 | Ctrl+Shift+PageUp/PageDown | Previous and next prompt |
 | Ctrl+Shift+O | Open a `file:line` from the output in Neovim |
 
-A dot on a tab means something there rang, such as an agent waiting for you. A command that ran over
+On a tab, a ring means Claude or Codex is working there and a dot that it's finished or something wants
+you. Closing a window asks first while a program is running in it. A file link in the output opens in
+Neovim when you click it. Only the first shell of a window shows the fastfetch greeting.
+
+A command that ran over
 20 seconds sends a notification if you're looking elsewhere. While Neovim is in a window, Zed's
 shortcuts go to it instead of kitty.
 

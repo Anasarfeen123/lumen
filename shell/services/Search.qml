@@ -145,7 +145,7 @@ Singleton {
     property var projects: []
     Process {
         id: projectScan
-        command: ["sh", "-c", 'for d in "$HOME"/Projects/*/ "$HOME"/projects/*/ "$HOME"/src/*/ "$HOME"/code/*/; do [ -d "$d" ] || continue; t=$(stat -c %Y "$d.git/index" 2>/dev/null || stat -c %Y "$d"); printf "%s %s\n" "$t" "${d%/}"; done 2>/dev/null | sort -rn | cut -d" " -f2-']
+        command: [Theme.lumenRoot + "/scripts/projects.sh"]
         stdout: StdioCollector { onStreamFinished: root.projects = text.split("\n").filter(Boolean) }
     }
     function openProject(dir) {
