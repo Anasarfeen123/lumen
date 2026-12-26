@@ -35,6 +35,45 @@ Scope {
               expect(Ai.model === "tiny:1b", "auto picks the smallest text model, got " + Ai.model);
               expect(Ai.visionModel === "seeing:4b", "auto knows the model that reads images");
           } },
+        { name: "Halo understands plain speech without a model", limit: 3000,
+          run: () => {
+              const does = q => { const it = Halo.intent(q); return it ? (it.ask ? "asks: " : "") + it.title : ""; };
+              const same = (q, re) => expect(re.test(does(q)), "“" + q + "” → " + (does(q) || "nothing"));
+              same("my eyes hurt", /Warmer/); same("i'm going to sleep", /Good night/); same("shut down", /^asks: Shut down/);
+              same("trun on do not distrub", /Do Not Disturb|Disturb/i); same("take a screenshot", /screenshot/i);
+              same("remind me to call mum tomorrow at 5", /tomorrow at (5:00 PM|17:00).* — call mum$/);
+              same("remind me in half an hour to check the oven", /in 30 min — check the oven/);
+              same("wake me in 20 minutes", /in 20 min/); same("stop notifications for an hour", /60 min/);
+              same("remind me to buy milk", /When/);
+              // the model's, whatever words they contain
+              for (const q of ["why is the sky blue", "write a poem about rain", "explain bright stars", "what do you think of dark mode", "make it louder than bombs lyrics meaning please", "start a fire"])
+                  expect(does(q) === "", "“" + q + "” belongs to the model, got " + does(q));
+              // follow-ups go with what was just done
+              expect(HaloSense.follow("a bit more") === null, "nothing to follow yet");
+              HaloSense.did("volume 40", "Volume at 40%");
+              same("a bit more", /Volume/); same("too much", /Volume/);
+              HaloSense.did("turn on night light", "Night light on");
+              same("turn it off", /Night light/);
+              same("when i say party, open the pod bay doors", /can't do that/);
+              Halo.intent("when I say study time, turn on do not disturb and timer 25 min").run();
+              // a model's offer: harmless things only, and never by itself
+              expect(HaloSense.offer("Sure.\nDO: timer 5 min")?.actions.length === 1, "an offer becomes a button");
+              for (const bad of ["DO: shut down", "DO: open foo; rm -rf ~", "DO: message Sam: hi", "DO: play SONG", "DO: open APP", "no action here"])
+                  expect(HaloSense.offer("x\n" + bad) === null, "never offered: " + bad);
+              expect(HaloSense.facts("what is the capital of France?") === "", "nothing about you goes along unless it's asked about");
+              expect(/no to-dos/.test(HaloSense.facts("what do I still have to do today?")), "your to-dos when you ask about them");
+              expect(HaloSense.mayDo("this room is so gloomy") && !HaloSense.mayDo("explain recursion") && !HaloSense.mayDo("will it last?"), "buttons only when you're telling it something");
+              expect(HaloSense.clean("Brighter helps.\nDO: brightness 90") === "Brighter helps.", "the line itself isn't shown");
+          },
+          done: () => HaloSense.phrases.length === 1,
+          check: () => {
+              expect(HaloSense.phrases[0].does.length === 2, "two things learned");
+              expect(/^Study time/.test(Halo.intent("Study time").title), "a taught phrase is known");
+          } },
+        { name: "a taught phrase can be forgotten", limit: 3000,
+          run: () => Halo.intent("forget the phrase study time").run(),
+          done: () => HaloSense.phrases.length === 0,
+          check: () => expect(!/^Study time/.test(Halo.intent("study time")?.title ?? ""), "it no longer means anything") },
         { name: "a question is answered", limit: 10000,
           run: () => { phases = []; Ai.send("What does the mock say?"); expect(Ai.busy, "busy while answering"); },
           done: () => !Ai.busy,

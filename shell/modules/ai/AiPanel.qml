@@ -557,7 +557,7 @@ PanelWindow {
                                 width: parent.width
                                 wrapMode: Text.Wrap
                                 textFormat: Text.RichText
-                                text: msg.live ? Md.toHtml(Ai.streamText, win.mdColors) + '<span style="color:' + win.mdColors.accent + ';">▍</span>' : ""
+                                text: msg.live ? Md.toHtml(HaloSense.clean(Ai.streamText), win.mdColors) + '<span style="color:' + win.mdColors.accent + ';">▍</span>' : ""
                                 color: Theme.text
                                 font.family: Theme.fontUi
                                 font.pixelSize: Theme.size.body

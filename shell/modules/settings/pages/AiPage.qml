@@ -168,26 +168,24 @@ Page {
             icon: "graphic_eq"
             title: "Recognition"
             readonly property var have: Voice.status.models ?? []
-            readonly property string pick: Persist.data.haloStt ?? "balanced"
-            description: pick === "fast" ? "Quickest, but mishears names and accents"
-                       : pick === "best" ? "Most accurate; wakes the discrete GPU while you talk"
-                       : "Accurate for most accents, and quick"
+            readonly property string pick: Persist.data.haloEars ?? "auto"
+            readonly property bool best: have.includes("parakeet")
+            description: pick === "fast" ? "Smallest, but mishears names and accents"
+                       : pick === "balanced" ? "Whisper small: little memory, fair with accents"
+                       : best ? "Parakeet: best with accents and noise; 1.3 GB of memory while you talk"
+                       : "Parakeet makes about half the mistakes (660 MB download)"
             Row {
                 spacing: 8
                 Segmented {
                     width: 280
-                    options: [{ id: "fast", label: "Fast" }, { id: "balanced", label: "Balanced" }, { id: "best", label: "Best" }]
-                    current: Persist.data.haloStt ?? "balanced"
-                    onPicked: id => Persist.data.haloStt = id
+                    options: [{ id: "auto", label: "Accurate" }, { id: "balanced", label: "Light" }, { id: "fast", label: "Lightest" }]
+                    current: Persist.data.haloEars ?? "auto"
+                    onPicked: id => Persist.data.haloEars = id
                 }
                 Button {
-                    visible: (Voice.status.models ?? []).indexOf(Persist.data.haloStt ?? "balanced") < 0
-                    text: "Copy command"; icon: "content_copy"
-                    onActivated: {
-                        const f = { fast: "ggml-base.en.bin", balanced: "ggml-small.en-q5_1.bin", best: "ggml-large-v3-turbo-q5_0.bin" }[Persist.data.haloStt ?? "balanced"];
-                        Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "sh",
-                            "curl -L -o ~/.local/share/lumen/whisper/" + f + " https://huggingface.co/ggerganov/whisper.cpp/resolve/main/" + f + "\n"]);
-                    }
+                    visible: (Persist.data.haloEars ?? "auto") === "auto" && !(Voice.status.models ?? []).includes("parakeet")
+                    text: "Get it"; icon: "download"
+                    onActivated: Quickshell.execDetached(["kitty", "--hold", Theme.lumenRoot + "/scripts/halo-voice-setup.sh", "ears"])
                 }
             }
         }

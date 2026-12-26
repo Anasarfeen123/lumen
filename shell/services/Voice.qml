@@ -35,7 +35,7 @@ Singleton {
     // which model, and the words you're likely to say (as a sentence, which
     // whisper follows better than a list) so names and college terms come out right;
     // a change applies from the next conversation (the server starts fresh then)
-    readonly property string sttModel: Persist.data.haloStt ?? "balanced"
+    readonly property string sttModel: Persist.data.haloEars ?? "auto"
     readonly property string sttPrompt: (Halo.you || "I") + " asked " + Halo.name + " on Lumen"
         + (HaloCollege.on ? " to open AmazeCC and check the CGPA, attendance, OD and the FAT and CAT dates at VIT." : " for help.")
     Process {
@@ -84,7 +84,7 @@ Singleton {
     function toggle() { if (listening) stopListening(); else listen(); }
     Process {
         id: ear
-        command: [root.script, "listen", "--max", "20", "--mic", root.micPref, "--model", root.sttModel, "--prompt", root.sttPrompt]
+        command: [root.script, "listen", "--max", "45", "--mic", root.micPref, "--model", root.sttModel, "--prompt", root.sttPrompt]
         stdout: SplitParser {
             onRead: line => {
                 let d; try { d = JSON.parse(line); } catch (e) { return; }

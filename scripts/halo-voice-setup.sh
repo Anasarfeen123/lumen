@@ -17,6 +17,9 @@
 #
 #   halo-voice-setup.sh            the whole thing
 #   halo-voice-setup.sh kokoro     just Kokoro (needs Piper's environment)
+#   halo-voice-setup.sh ears       better listening: Parakeet v2 by NVIDIA (CC-BY-4.0, English), 660 MB from
+#                                  https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
+#                                  into ~/.local/share/lumen/parakeet, and sherpa-onnx from PyPI to run it
 #   halo-voice-setup.sh voice <name>   just one more voice (e.g. en_GB-alan-medium)
 set -eu
 
@@ -68,6 +71,37 @@ fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478 onnx/model_quan
 EOF
 }
 
+# Parakeet TDT 0.6B v2, one fixed revision, checked after downloading
+PREV=c71fb9dd741f3f98f5149db796c59affd29341f3
+get_ears() {
+    ears=$DATA/parakeet
+    mkdir -p "$ears"
+    [ -x "$VENV/bin/python" ] || run python3 -m venv "$VENV"
+    run "$VENV/bin/python" -m pip install --quiet "sherpa-onnx==2.0.4" numpy || return 1
+    base=https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/resolve/$PREV
+    while read -r sum f; do
+        [ -n "$sum" ] || continue
+        if printf '%s  %s\n' "$sum" "$ears/$f" | sha256sum -c --status 2>/dev/null; then continue; fi
+        run curl -fL --progress-bar -o "$ears/$f.part" "$base/$f" || return 1
+        printf '%s  %s\n' "$sum" "$ears/$f.part" | sha256sum -c --status || { rm -f "$ears/$f.part"; echo "$f didn't arrive intact; run this again."; return 1; }
+        mv "$ears/$f.part" "$ears/$f"
+    done <<EOF
+928beda4b0aeebed5f577a60d7047a798228073fc3d32782ed3e7526f5760353 encoder.int8.onnx
+4d097bae3bac5c96018d5293ba39f1b657296102b142affda40378f38b020f41 decoder.int8.onnx
+77a29f3e5ac7d37074e0af465391b80f314015d5b97f0f90c6c7767f1d56f428 joiner.int8.onnx
+ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d tokens.txt
+EOF
+}
+
+if [ "${1:-}" = ears ]; then
+    bold "Better listening for Halo"
+    echo "Downloads Parakeet (660 MB) into $DATA/parakeet. It runs on the processor, only on this computer,"
+    echo "and uses about 1.3 GB of memory while you talk."
+    dim "To undo: rm -rf \"$DATA/parakeet\""
+    ask "Go ahead?" || { echo "Nothing changed."; exit 0; }
+    get_ears && bold "Done. Halo listens with Parakeet from the next time you talk."
+    exit
+fi
 if [ "${1:-}" = kokoro ]; then
     get_kokoro; exit
 fi

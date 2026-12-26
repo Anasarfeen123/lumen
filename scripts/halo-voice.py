@@ -85,6 +85,21 @@ def stt_model(pref=""):
     return sorted(cands, key=rank)[0] if cands else ""
 
 
+def parakeet():
+    """(python, folder) for Parakeet (scripts/halo-hear.py), if it's all there."""
+    folder, py = DATA + "/parakeet", DATA + "/piper/bin/python"
+    if not all(os.path.exists(folder + "/" + f) for f in ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")):
+        return None
+    if not glob.glob(DATA + "/piper/lib*/python3*/site-packages/sherpa_onnx/__init__.py"):
+        return None
+    return (py, folder) if os.access(py, os.X_OK) else None
+
+
+def wants_parakeet(pref):
+    """"auto" takes it when it's there; the whisper choices stay whisper."""
+    return parakeet() if pref in ("", "auto", "parakeet") else None
+
+
 def model_arg(args):
     return "--model" in args and args[args.index("--model") + 1] or ""
 
@@ -123,10 +138,10 @@ def tts():
 
 
 def cmd_status():
-    b, m = stt_bin(), stt_model()
-    out({"tts": tts(), "stt": bool(b and m and shutil.which("ffmpeg")),
-         "sttBin": b, "model": m, "ffmpeg": bool(shutil.which("ffmpeg")), "server": bool(server_bin()),
-         "models": [k for k in MODELS if stt_model(k) and re.search(MODELS[k], stt_model(k))]})
+    b, m, p = stt_bin(), stt_model(), parakeet()
+    out({"tts": tts(), "stt": bool((p or (b and m)) and shutil.which("ffmpeg")),
+         "sttBin": b, "model": m, "ffmpeg": bool(shutil.which("ffmpeg")), "server": bool(p or server_bin()),
+         "models": (["parakeet"] if p else []) + [k for k in MODELS if stt_model(k) and re.search(MODELS[k], stt_model(k))]})
 
 
 # ── listening ───────────────────────────────────────────────────────────────
@@ -207,8 +222,8 @@ SERVER_FILE = os.path.join(RUN, "server")
 def cmd_serve(args=()):
     pref = model_arg(args)
     best_on_discrete(pref)
-    sb, model = server_bin(), stt_model(pref)
-    if not sb or not model:
+    sb, model, para = server_bin(), stt_model(pref), wants_parakeet(pref)
+    if not para and (not sb or not model):
         out({"error": "no-server"})
         return
     import socket
@@ -217,9 +232,12 @@ def cmd_serve(args=()):
         port = s.getsockname()[1]
     os.makedirs(RUN, mode=0o700, exist_ok=True)
     prompt = "--prompt" in args and args[args.index("--prompt") + 1] or ""
-    p = subprocess.Popen([sb, "-m", model, "--host", "127.0.0.1", "--port", str(port), "-t", threads(), "-l", "en",
-                          *(["--prompt", prompt] if prompt else [])],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=gpu_env(), preexec_fn=die_with_parent)
+    if para:
+        cmd = [para[0], os.path.join(os.path.dirname(os.path.realpath(__file__)), "halo-hear.py"), para[1], str(port), threads()]
+    else:
+        cmd = [sb, "-m", model, "--host", "127.0.0.1", "--port", str(port), "-t", threads(), "-l", "en",
+               *(["--prompt", prompt] if prompt else [])]
+    p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=gpu_env(), preexec_fn=die_with_parent)
 
     def bye(*_):
         try:
@@ -277,7 +295,28 @@ def wav_bytes(pcm):
 
 def clean(text):
     text = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", text)       # [BLANK_AUDIO], (music)…
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"(^|[\s,])(?:um+|uh+|erm+|hmm+)\b[,.]?(?=\s|$)", r"\1", text, flags=re.I)      # thinking noises
+    text = re.sub(r"\s+", " ", text).strip(" ,")
+    text = re.sub(r"\b(remind me) to+[.,]? (\w)", lambda m: m[1] + " to " + m[2].lower(), text, flags=re.I)     # a pause after "to" sounds like "too."
+    # names it can't know, the way they sound
+    for heard, name in NAMES:
+        text = re.sub(heard, name, text, flags=re.I)
+    return text[:1].upper() + text[1:]
+
+
+NAMES = [(r"\b(?:a ?may['’]?s|a ?maze|amaz(?:e|ing)) ?(?:cc|c\.? ?c\.?|see ?see|cece)(?![a-z])", "AmazeCC"), (r"^(hey|hi|okay|ok),? (?:hallow?|hello|hey ?lo|halo)\b", r"\1 Halo"),
+         (r"\bzap ?fast\b", "ZapFast"), (r"\bwhat'?s ?app\b", "WhatsApp"), (r"\blib(?:re|ra|er) ?wolf\b", "LibreWolf"), (r"\bc\.? ?g\.? ?p\.? ?a\b\.?", "CGPA")]
+
+
+def pause_for(text):
+    """How long a silence ends your turn, from the words so far: longer when the
+    sentence is plainly unfinished ("remind me to…"), shorter when it's whole."""
+    t = re.sub(r"[^a-z' ]", "", (text or "").lower()).strip()
+    if not t:
+        return 0.8
+    if re.search(r"(?:^| )(?:to|and|or|but|the|a|an|my|for|with|of|in|on|at|from|about|that|because|so|is|are|if|when|then|please|can you|could you|remind me(?: too?| two)?|tell me|open|play|send|set|turn|call|message|like|um|uh)$", t):
+        return 1.8
+    return 0.8 if len(t.split()) > 2 else 1.0
 
 
 def louder(pcm):
@@ -328,7 +367,7 @@ def is_muted(source):
 
 
 def cmd_listen(args):
-    maxs = 20.0
+    maxs = 45.0
     lang = "en"
     if "--max" in args:
         maxs = float(args[args.index("--max") + 1])
@@ -339,7 +378,8 @@ def cmd_listen(args):
     b, model = stt_bin(), stt_model(pref)
     PROMPT["text"] = "--prompt" in args and args[args.index("--prompt") + 1] or ""
     test = os.environ.get("HALO_VOICE_TEST", "")      # development: an ffmpeg lavfi source instead of the mic
-    if (not b or not model) and not test:
+    para = wants_parakeet(pref)
+    if not para and (not b or not model) and not test:
         out({"error": "no-stt"})
         return
     fake = test and not os.environ.get("HALO_VOICE_TEST_STT")   # …and with _STT=1, really transcribed
@@ -375,17 +415,17 @@ def cmd_listen(args):
     RATE, CHUNK = 16000, 1024                     # 64 ms per loudness reading
     pcm = bytearray()
     lock = threading.Lock()
-    partial = {"busy": False, "at": 0.0, "text": ""}
+    partial = {"busy": False, "at": 0.0, "text": "", "upto": 0.0}      # upto: how much of the recording "text" covers
 
     def say(obj):
         with lock:
             out(obj)
 
-    def live_words(clip):
+    def live_words(clip, upto=0.0):
         port = server_port()
         text = ask_server(port, clip, timeout=10) if port else None
         if text and not stop["why"]:
-            partial["text"] = text
+            partial.update(text=text, upto=upto)
             say({"partial": text})
         partial["busy"] = False
 
@@ -457,7 +497,12 @@ def cmd_listen(args):
             if speech_at is not None:
                 if db < floor + 7:
                     quiet_since = quiet_since if quiet_since is not None else t
-                    if t - quiet_since >= 0.7 and t - speech_at > 0.6:
+                    # a pause: hear all of it now. That tells whether you're done, and is the answer if you are
+                    if t - quiet_since >= 0.25 and partial["at"] < quiet_since + 0.2 and not partial["busy"] and not fake and server_port():
+                        partial.update(busy=True, at=t)
+                        start = int(max(0.0, min(speech_at - 0.4, t0)) * RATE) * 2
+                        threading.Thread(target=live_words, args=(bytes(pcm[start:]), t), daemon=True).start()
+                    if t - quiet_since >= pause_for(partial["text"]) and t - speech_at > 0.6:
                         break
                 else:
                     quiet_since = None
@@ -465,7 +510,7 @@ def cmd_listen(args):
                 if not partial["busy"] and t - partial["at"] >= 0.8 and t - speech_at >= 0.6 and not fake:
                     partial.update(busy=True, at=t)
                     start = int(max(0.0, min(speech_at - 0.4, t0)) * RATE) * 2
-                    threading.Thread(target=live_words, args=(bytes(pcm[start:]),), daemon=True).start()
+                    threading.Thread(target=live_words, args=(bytes(pcm[start:]), t), daemon=True).start()
             elif t - t0 > 7.0:
                 stop["why"] = "nothing"
                 break
@@ -494,7 +539,19 @@ def cmd_listen(args):
     # that the detector only noticed late are still in it
     clip = bytes(pcm[int(max(0.0, min(speech_at - 0.4, t0)) * RATE) * 2:])
     port = server_port()
-    text = ask_server(port, clip) if port else None
+    if para and not port:                         # still loading: worth the short wait
+        until = time.time() + 12
+        while not port and time.time() < until:
+            time.sleep(0.1)
+            port = server_port()
+    # already heard in full during the pause at the end: no need to do it twice
+    if stop_why == "" and quiet_since is not None and partial["text"] and partial["upto"] >= quiet_since + 0.2:
+        text = partial["text"]
+    else:
+        text = ask_server(port, clip) if port else None
+    if text is None and (not b or not model):
+        say({"error": "The listener didn't start. Try once more."})
+        return
     if text is None:                              # no warm server: whisper-cli on a file in RAM
         os.makedirs(RUN, mode=0o700, exist_ok=True)
         wav = os.path.join(RUN, "heard-%d.wav" % os.getpid())
@@ -509,6 +566,9 @@ def cmd_listen(args):
             text = ""
             say({"error": "whisper: " + str(e)})
         _rm(wav)
+    # what recognisers make of a cough or a door: not something you said
+    if re.sub(r"[^a-z ]", "", text.lower()).strip() in ("thank you", "thanks for watching", "you", "bye", "okay", "mm", "yeah", "thank you for watching") and len(clip) / 2 / RATE - 0.4 < 1.1 and not partial["text"]:
+        text = ""
     say({"heard": text} if text else {"error": "nothing"})
 
 

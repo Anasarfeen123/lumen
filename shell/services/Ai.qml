@@ -108,13 +108,15 @@ Singleton {
             }
         }
     }
-    // Local models: "auto" (the default) answers with the smallest text model
-    // you have — it fits in video memory, so it's fast — and switches to a
-    // model that reads images only when a screenshot is attached.
+    // Local models: "auto" (the default) answers with the best one you have of those
+    // tried with Halo's own instructions on a 4 GB laptop GPU (docs/CONFIGURATION.md),
+    // else the smallest text model, and switches to a model that reads images only
+    // when a picture is attached.
+    readonly property var tried: ["gemma3:4b", "qwen3.5:4b", "llama3.2:3b"]
     readonly property bool auto: provider === "ollama" && (Persist.data.aiModel === "auto" || !Persist.data.aiModel)
     readonly property var localInfo: (status.ollamaInfo ?? []).slice().sort((a, b) => a.size - b.size)
-    readonly property string textModel: (localInfo.find(i => !i.vision) ?? localInfo[0])?.name ?? "gemma3:4b"
-    readonly property string visionModel: localInfo.find(i => i.vision)?.name ?? ""
+    readonly property string textModel: tried.find(t => localInfo.some(i => i.name === t)) ?? (localInfo.find(i => !i.vision) ?? localInfo[0])?.name ?? "gemma3:4b"
+    readonly property string visionModel: (localInfo.find(i => i.vision && i.name === textModel) ?? localInfo.find(i => i.vision))?.name ?? ""
     readonly property string model: {
         if (smart) return routed?.model ?? "";
         if (auto) return textModel;
@@ -160,7 +162,7 @@ Singleton {
         Qt.callLater(warm);
     }
     // Local models: load in the background when Halo opens, so the first
-    // answer starts at once (Ollama keeps it for 15 minutes)
+    // answer starts at once (Ollama keeps it for a few minutes)
     // A model already on this computer, one tap away while Halo has none
     readonly property bool localReady: provider === "off" && (status.ollama ?? false) && (status.ollamaModels ?? []).length > 0
     function warm() {
@@ -649,7 +651,7 @@ Singleton {
         const now = new Date();
         const req = { provider: c.provider, model: c.model,
                       system: system + (Converse.open ? "\nThis is a spoken conversation: answer in one to three short sentences, the way you would say it. No lists, headings, code or Markdown unless asked for." : "") + "\nIt is now " + Qt.formatDate(now, "dddd d MMMM yyyy") + ", " + Qt.formatTime(now, Theme.timeFormatFull)
-                              + " (" + Qt.formatDateTime(now, "t") + ", the user's local time).",
+                              + " (" + Qt.formatDateTime(now, "t") + ", the user's local time).\n" + HaloSense.facts(askHistory.filter(m => m.role === "user").slice(-1)[0]?.shown) + (HaloSense.mayDo(askHistory.filter(m => m.role === "user").slice(-1)[0]?.shown) ? HaloSense.canDo : ""),
                       messages: askHistory.map(m => Object.assign({ role: m.role, text: m.image && !sees ? m.text + "\n\n(A picture was attached here; this model can't see it.)" : m.text },
                                                                   m.image && sees ? { image: m.image } : {})) };
         const body = JSON.stringify(req);
@@ -726,7 +728,8 @@ Singleton {
                 return;
             }
             flush.stop();
-            const answer = root.streamText + root._pendingTokens;
+            const said = root.streamText + root._pendingTokens, offer = HaloSense.mayDo(root.askHistory.filter(m => m.role === "user").slice(-1)[0]?.shown) ? HaloSense.offer(said) : null;
+            const answer = HaloSense.clean(said) || (offer ? offer.title + "?" : said);
             AiRouter.answered(root.routed?.provider ?? root.provider, root.askOut || Math.ceil(answer.length / 4));
             root.streamText = ""; root._pendingTokens = "";
             root.slow = false; slowTimer.stop();
@@ -746,8 +749,9 @@ Singleton {
                 if (Halo.session) { Halo.session = false; Halo.say({ key: "live", icon: "error", title: "I couldn't answer that", text: root.error, level: "asked", tone: "concerned", speak: false }); }
             }
             else if (m.length >= 2 && m[m.length - 2].renameFor) root.parseRenames(m.length - 1);
-            else if (Halo.session && m.length && m[m.length - 1].role === "assistant") Halo.answered(m[m.length - 1].text);
+            else if (Halo.session && m.length && m[m.length - 1].role === "assistant") Halo.answered(m[m.length - 1].text, offer);
             else if (!root.open && m.length) root.announceDone();
+            if (offer && answer !== "" && !Halo.session && !Converse.open && root.messages.length) root.note(offer);
         }
     }
 

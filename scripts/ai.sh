@@ -195,7 +195,7 @@ status)
             vision: (((.details.families // []) | any(. == "clip" or . == "mllama")) or ((.details.family // "") | test("gemma3|llava|qwen2.5vl|minicpm"))) }] }' ;;
 warm)
     m=${2:?}
-    jq -cn --arg m "$m" '{model:$m, keep_alive:"15m"}' |
+    jq -cn --arg m "$m" '{model:$m, keep_alive:"6m"}' |
       curl -fsS --max-time 120 -H 'content-type: application/json' --data-binary @- "$OLLAMA/api/generate" >/dev/null 2>&1 || true ;;
 pull|rm)
     m=${2:?}
@@ -237,7 +237,9 @@ ask)
     ollama)
         images_json "$req"
         jq -c --slurpfile imgs "$TMP/imgs.json" '
-          {model, stream:true, keep_alive:"15m",
+          {model, stream:true, keep_alive:"6m"}
+          # models that think first answer a chat question much later, not better
+          + (if (.model | test("^(qwen3|gemma4|deepseek-r1|gpt-oss)")) then {think:false} else {} end) + {
            options:{num_ctx:(if ([.messages[].text] | add | length) > 9000 then 8192 else 4096 end),
                     temperature:0.3},    # Ollama defaults to ~0.8: small models make things up
            messages:([{role:"system", content:.system}] + [.messages[] | {role, content:.text} + (if .image then {images:[$imgs[0][.image]]} else {} end)])}

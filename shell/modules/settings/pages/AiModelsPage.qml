@@ -243,8 +243,9 @@ Page {
 
     // Good local models for a laptop, smallest first
     readonly property var recommended: [
-        { name: "llama3.2:3b", size: "2.0 GB", note: "Fast everyday answers; fits most GPUs" },
-        { name: "gemma3:4b", size: "3.3 GB", note: "Reads your screen and images; good all-rounder" },
+        { name: "gemma3:4b", size: "3.3 GB", note: "Best with Halo on a 4 GB GPU; reads your screen and images" },
+        { name: "llama3.2:3b", size: "2.0 GB", note: "Quickest answers, a little less careful" },
+        { name: "qwen3.5:4b", size: "3.3 GB", note: "Good with code; reads images" },
         { name: "qwen2.5-coder:3b", size: "1.9 GB", note: "Code, commands and commit messages" },
         { name: "qwen3:8b", size: "5.2 GB", note: "Smarter, slower; needs 8 GB of video memory to be quick" },
     ]

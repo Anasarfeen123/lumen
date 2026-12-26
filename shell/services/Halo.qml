@@ -139,13 +139,22 @@ Singleton {
 
     // ── Jarvis: things Lumen can simply do ──
     // Returns null (not mine: ask the model) or { ok, title, text, glyph, ask?, run? }
+    // Your phrases and what you mean first, then the exact requests, then slips put right (HaloSense)
     function intent(raw) {
+        const q = bare(raw);
+        return HaloSense.before(q) ?? known(raw) ?? HaloSense.after(q);
+    }
+    function bare(raw) {
         let q = raw.trim().replace(/[‘’]/g, "'").replace(/[.!?]+$/, "");
         // spoken requests come wrapped: "Hey Halo, can you tell me the time please"
         const nm = root.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         q = q.replace(new RegExp("^(?:(?:hey|hi|ok|okay)[ ,]+)?(?:" + nm + "|halo)[,!. ]+", "i"), "")
              .replace(/^(?:(?:please|so|um+|uh+)[ ,]+)*(?:(?:can|could|would|will) you[ ,]+)?(?:please[ ,]+)?(?:tell me[ ,]+(?=(?:the|what|when|how|which|who)\b))?/i, "")
-             .replace(/[ ,]+please$/i, "").replace(/[.!?]+$/, "").trim() || q;
+             .replace(/[ ,]+(?:please|for me|would you|will you|thanks|thank you|bro|bruh|now please)(?=$|[ ,]+(?:please|would you|thanks))/gi, "").replace(/[.!?]+$/, "").trim() || q;
+        return q;
+    }
+    function known(raw) {
+        const q = bare(raw);
         const lower = q.toLowerCase();
         // WhatsApp (services/Inbox.qml): "any messages?", "what did Arya say", "message Arya: …"
         const wa = Inbox.haloIntent(q);
@@ -265,7 +274,14 @@ Singleton {
              .replace(/^(go|put) (to )?/, "").replace(/^make (it|the screen) /, "");
         s = s.replace(/\bwi-fi\b/, "wifi").replace(/\bdnd\b/, "do not disturb");
         const res = Search.searchResults(s).filter(r => ["command", "timer", "action", "app", "window"].includes(r.kind) && r.run && r.badge !== "");
-        const r = res[0];
+        // the search is generous; doing something isn't: a word you said must be in what it found
+        const said = s.replace(/-/g, "").split(/\s+/).filter(w => w.length > 2 && !/^(open|launch|start|show|make|the|and|for|some|this|that|more|less|with|down|off)$/.test(w));
+        const fits = x => {
+            if (!["action", "app", "window"].includes(x.kind)) return true;
+            const has = [x.title, x.keys].join(" ").toLowerCase().replace(/-/g, "").split(/[^a-z0-9]+/);
+            return said.some(w => has.some(h => h.startsWith(w))) || (x.kind === "app" && said.length === 1 && s === said[0] && /^(open|launch|start)\b/.test(lower));
+        };
+        const r = res.find(x => x.title.toLowerCase() === s) ?? res.find(fits);
         if (!r) return null;
         // a toggle already in the state you asked for
         if (r.kind === "action" && want !== null && (r.badge === "On" || r.badge === "Off") && (r.badge === "On") === want)
@@ -660,11 +676,13 @@ Singleton {
             const was = now();
             for (const s of many) s.run?.();
             before = was;
+            HaloSense.did(raw, "");
             say({ key: "act", icon: "done_all", title: many.map(s => s.plain || s.already ? s.title : (s.doneTitle ?? s.title)).join(" · "), level: "asked", tone: "happy", duration: 5000 });
             return true;
         }
         const it = intent(raw);
         if (!it) return false;
+        if (!/^(again|once more|same again|repeat that|(a (bit|little) )?(more|less)|undo.*)$/i.test(bare(raw))) HaloSense.did(bare(raw), it.title);
         if (it.own) { it.own(); return true; }
         const card = { key: "act", icon: it.glyph, title: it.title, level: "asked" };
         if (it.already) { card.tone = "normal"; card.speak = it.title; }
@@ -679,7 +697,9 @@ Singleton {
             it.run();
             card.title = it.plain ? it.title : done(it.doneTitle ?? it.title);
             card.tone = "happy";
-            card.duration = 3500;
+            card.duration = it.text || it.offer?.length ? 7000 : 3500;
+            if (it.text) card.text = it.text;
+            if (it.offer?.length) card.actions = it.offer;
         }
         say(card);
         return true;
@@ -731,15 +751,15 @@ Singleton {
         Ai.send(text);
     }
     // The answer to a spoken question, in the island (and aloud)
-    function answered(answer) {
+    function answered(answer, offer) {
         session = false;
         if (Converse.open) { Converse.answered(answer); return; }
         const plain = Voice.speakable(answer) || answer.replace(/\s+/g, " ").slice(0, 280);
         const ms = Math.max(8000, Math.min(20000, plain.length * 60));
         Island.push({ kind: "halo", key: "halo:live", priority: Island.priority.system, duration: ms, force: true,
                       data: { key: "live", icon: "auto_awesome", title: "“" + heard + "”", text: plain, answer, duration: ms,
-                              actions: [{ label: "Open in Halo", icon: "open_in_full", run: () => Ai.show() },
-                                        { label: "Copy", icon: "content_copy", run: () => Ai.copy(answer) }] } });
+                              actions: (offer ? [{ label: offer.title, icon: offer.icon, run: offer.actions[0].run }] : []).concat([{ label: "Open in Halo", icon: "open_in_full", run: () => Ai.show() },
+                                        { label: "Copy", icon: "content_copy", run: () => Ai.copy(answer) }]) } });
         Voice.say(answer);
     }
 

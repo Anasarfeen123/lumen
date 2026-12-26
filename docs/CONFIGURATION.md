@@ -105,7 +105,7 @@ To make your own theme, copy `theme/themes/dark.toml`, change the values, run `l
 
 Settings → Halo chooses where answers come from:
 
-- **This computer** (Ollama): nothing leaves your machine. With **Automatic** on, Halo answers with your smallest text model (it fits in video memory, so it's quick) and switches to a model that reads images only when you attach your screen. Settings → Halo downloads recommended models (Llama 3.2 3B, Gemma 3 4B, Qwen 2.5 Coder…) or any name from ollama.com/library, and removes them.
+- **This computer** (Ollama): nothing leaves your machine. With **Automatic** on, Halo answers with the best model you have of those tried (below), else your smallest text model, and switches to one that reads images only when you attach your screen. Settings → Halo downloads recommended models (Llama 3.2 3B, Gemma 3 4B, Qwen 2.5 Coder…) or any name from ollama.com/library, and removes them.
 - **Claude**: your own Anthropic API key, stored in `~/.local/state/lumen/ai/` (mode 600).
 
 `scripts/ai.sh` is Halo's only connection to a model; `scripts/halo-context.sh` reads context (system snapshot, focused window, project diff, clipboard) only for the chips you turn on.

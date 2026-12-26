@@ -129,7 +129,7 @@ Singleton {
             property string haloCall: ""          // what Halo calls you ("" = your first name)
             property string haloSayName: ""       // how your name is said out loud: a spelling the voice gets right ("" = as written)
             property string haloMic: "auto"       // "auto" (laptop mic while on Bluetooth headphones) | "headset" (always the default mic)
-            property string haloStt: "balanced"   // speech recognition: "fast" (base.en) | "balanced" (small.en) | "best" (large-v3-turbo, discrete GPU)
+            property string haloEars: "auto"      // speech recognition: "auto" (Parakeet if installed, else small.en) | "balanced" (small.en) | "fast" (base.en)
             property string haloCharacter: "friendly"   // "calm" | "friendly" | "jarvis"
             property string haloChattiness: "helpful"   // "silent" | "helpful" | "companion"
             property string haloVoice: "off"      // spoken replies: "off" | "on" | "headphones"
@@ -144,6 +144,8 @@ Singleton {
             property string haloLastMorning: ""   // the day the morning brief last ran (yyyy-MM-dd)
             property string haloLastWrap: ""      // … and the evening wrap-up
             property var haloReminders: []
+            property var haloPhrases: []          // [{ say, does: [..] }] — "when I say …" (HaloSense)
+            property real haloQuietUntil: 0       // Do Not Disturb for a while: when it ends (ms)
             property var alarms: []               // services/Alarms.qml: [{ id, time "HH:mm", days [0–6], label, on }]
             property var haloMemory: []           // [{ text, at }] — what you asked Halo to remember (Settings → Halo lists it)
             property bool haloUseMemory: false    // experimental, opt-in
