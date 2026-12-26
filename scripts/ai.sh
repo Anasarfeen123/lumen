@@ -111,12 +111,16 @@ stream() {
         esac
         return 0
     fi
-    # Nothing came: say why. Error bodies are often plain (pretty-printed) JSON.
-    msg=$(jq -rs '[.[] | (.error.message? // .error? // .message? // empty) | tostring][0] // empty' "$TMP/raw" 2>/dev/null | head -n 1)
+    # Nothing came: say why. Error bodies are often plain (pretty-printed) JSON,
+    # and Gemini puts its in a list.
+    msg=$(jq -rs '[flatten[] | (.error.message? // .error? // .message? // empty) | tostring][0] // empty' "$TMP/raw" 2>/dev/null | head -n 1)
     case $rc in
         6|7) jq -cn --arg e "Couldn't reach $PROVIDER_LABEL. Check your connection, or that the server is running." '{e:$e, unreachable:true}'
              return 0 ;;
-        28)  msg="$PROVIDER_LABEL took too long to answer. A large model or an image can be slow on this computer — try again, or pick a smaller model." ;;
+        28)  case $provider in
+                 ollama|custom) msg="$PROVIDER_LABEL took too long to answer. A large model or an image can be slow on this computer — try again, or pick a smaller model." ;;
+                 *) msg="$PROVIDER_LABEL is too busy to answer right now. Try again, or pick another model." ;;
+             esac ;;
         0)   [ -n "$msg" ] || msg="$PROVIDER_LABEL sent an empty answer." ;;
         *)   [ -n "$msg" ] || msg="Something went wrong talking to $PROVIDER_LABEL ($(head -c 160 "$TMP/curlerr"))." ;;
     esac
@@ -273,6 +277,8 @@ ask)
           def content: if .image then [ {type:"text", text:.text}, {type:"image_url", image_url:{url:("data:image/jpeg;base64," + $imgs[0][.image])}} ] else .text end;
           {model, stream:true, stream_options:{include_usage:true},
            messages:([{role:"system", content:.system}] + [.messages[] | {role, content:content}])}
+          # Gemini 3 and later think for a long time before the first word unless asked not to
+          + (if .provider == "gemini" and (.model | test("^gemini-([3-9]|flash)")) then {reasoning_effort:"low"} else {} end)
           + (if .json and (.provider | IN("openai", "groq", "mistral")) then {response_format:{type:"json_object"}} else {} end)' \
           "$req" > "$body"
         # Some servers reject stream_options; llama.cpp and LM Studio accept it
@@ -281,7 +287,10 @@ ask)
                 elif (.choices // []) | length > 0 then ((.choices[0].delta.content // "") as $c | if $c != "" then {t:$c} else empty end)
                 elif .usage then {s:{n:(.usage.completion_tokens // 0), ms:0}} else empty end'
         t=300; [ "$has_image" = true ] && t=600
-        stream --max-time "$t" -H @"$TMP/h" --data-binary @"$body" "$b/chat/completions" ;;
+        # a busy cloud model can accept a question and never answer: give up after 30 silent
+        # seconds, so Smart asks the next one (your own server may just be slow)
+        quiet=30; [ "$provider" = custom ] && quiet=$t
+        stream --speed-limit 1 --speed-time "$quiet" --max-time "$t" -H @"$TMP/h" --data-binary @"$body" "$b/chat/completions" ;;
     mock)   # dev/showcase only: a canned, streamed answer (no network)
         for chunk in "That error means **port 8080 is already taken**, most likely by an earlier copy of your dev server that's still running.\n\n" \
                      "**See what's using it:**\n\n\`\`\`sh\nss -ltnp 'sport = :8080'\n\`\`\`\n\n" \

@@ -21,17 +21,17 @@ import qs.theme
 Singleton {
     id: root
 
-    // Free-tier limits, approximate and kept a little low (Oct 2026; providers
+    // Free-tier limits, approximate and kept a little low (Dec 2026; providers
     // change them, and each account's console shows the real ones).
     readonly property var limits: ({
-        gemini:     { rpm: 10, rpd: 250,  tpd: 0,      maxIn: 200000 },
-        groq:       { rpm: 30, rpd: 1000, tpd: 100000, maxIn: 10000 },   // 12k tokens a minute caps one request
+        gemini:     { rpm: 10, rpd: 400,  tpd: 0,      maxIn: 200000 },
+        groq:       { rpm: 10, rpd: 90,  tpd: 180000, maxIn: 7000 },     // 8k tokens a minute caps one request
         mistral:    { rpm: 1,  rpd: 0,    tpd: 0,      maxIn: 30000 },
     })
     // Free cloud choices, best first, with the model each uses and whether it sees pictures
     readonly property var cloud: [
-        { provider: "gemini",     model: "gemini-2.5-flash",        label: "Gemini 2.5 Flash", vision: true,  json: true },
-        { provider: "groq",       model: "llama-3.3-70b-versatile", label: "Llama 3.3 70B (Groq)", vision: false, json: true },
+        { provider: "gemini",     model: "gemini-3.5-flash-lite",   label: "Gemini 3.5 Flash-Lite", vision: true,  json: true },
+        { provider: "groq",       model: "openai/gpt-oss-120b",     label: "gpt-oss 120B (Groq)", vision: false, json: true },
         { provider: "mistral",    model: "mistral-small-latest",    label: "Mistral Small",    vision: false, json: true },
     ]
     function available(c) { return c && Ai.isConfigured(c.provider); }

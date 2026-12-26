@@ -44,11 +44,11 @@ Singleton {
     // model: a sensible default until you pick one from the provider's list.
     readonly property var providers: [
         { id: "ollama",     label: "This computer", group: "local",  key: "",        model: "",                        site: "ollama.com",                   note: "Local models through Ollama. Nothing leaves this computer." },
-        { id: "anthropic",  label: "Claude",        group: "cloud",  key: "sk-ant-", model: "claude-sonnet-5-5",         site: "console.anthropic.com",        note: "Anthropic's Claude." },
+        { id: "anthropic",  label: "Claude",        group: "cloud",  key: "sk-ant-", model: "claude-sonnet-5-6",         site: "console.anthropic.com",        note: "Anthropic's Claude." },
         { id: "openai",     label: "OpenAI",        group: "cloud",  key: "sk-",     model: "gpt-4o-mini",             site: "platform.openai.com",          note: "ChatGPT's models (GPT)." },
-        { id: "gemini",     label: "Gemini",        group: "cloud",  key: "AIza",    model: "gemini-2.5-flash",        site: "aistudio.google.com",          note: "Google's Gemini (free tier available)." },
+        { id: "gemini",     label: "Gemini",        group: "cloud",  key: "AIza",    model: "gemini-3.5-flash-lite",   site: "aistudio.google.com",          note: "Google's Gemini (free tier available)." },
         { id: "openrouter", label: "OpenRouter",    group: "cloud",  key: "sk-or-",  model: "openrouter/auto",         site: "openrouter.ai",                note: "One key for hundreds of models from many companies." },
-        { id: "groq",       label: "Groq",          group: "cloud",  key: "gsk_",    model: "llama-3.3-70b-versatile", site: "console.groq.com",             note: "Open models, answered very fast." },
+        { id: "groq",       label: "Groq",          group: "cloud",  key: "gsk_",    model: "openai/gpt-oss-120b",     site: "console.groq.com",             note: "Open models, answered very fast." },
         { id: "mistral",    label: "Mistral",       group: "cloud",  key: "",        model: "mistral-small-latest",    site: "console.mistral.ai",           note: "Mistral AI's models." },
         { id: "custom",     label: "Your server",   group: "custom", key: "",        model: "",                        site: "",                             note: "Any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, LocalAI, Jan…" },
     ]
