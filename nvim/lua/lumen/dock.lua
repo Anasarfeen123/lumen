@@ -124,7 +124,8 @@ function M.terminal(quiet)
 end
 
 --- Ctrl+? : go to the agent and back. `id` picks one.
-function M.agent(id, stay)
+--- `go_on` continues Claude's last conversation in this folder, if there is one.
+function M.agent(id, stay, go_on)
   id = id or M.current or "claude"
   if vim.fn.executable(agents[id].cmd) == 0 then return vim.notify(agents[id].name .. " isn't installed.", vim.log.levels.WARN) end
   if shown("right") and M.current == id and alive(bufs[id]) and not stay then
@@ -132,7 +133,12 @@ function M.agent(id, stay)
     return focus("right")
   end
   M.current = id
-  if alive(bufs[id]) then open("right", bufs[id]) else start(id, { agents[id].cmd }, "right") end
+  if alive(bufs[id]) then open("right", bufs[id]) else
+    local cmd = { agents[id].cmd }
+    local talks = (vim.env.CLAUDE_CONFIG_DIR or vim.fn.expand("~/.claude")) .. "/projects/" .. vim.fn.getcwd():gsub("[^%w]", "-")
+    if go_on and id == "claude" and #vim.fn.glob(vim.fn.escape(talks, "[]*?") .. "/*.jsonl", true, true) > 0 then cmd[2] = "--continue" end
+    start(id, cmd, "right")
+  end
   focus("right")
 end
 

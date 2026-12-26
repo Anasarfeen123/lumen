@@ -21,12 +21,13 @@ out=$(list | awk -F/ '{ print $NF "\t" $0 }' | fzf --delimiter='\t' --with-nth=1
     --pointer='❯' --gutter=' ' --color='16,fg:7,fg+:15:bold,bg+:-1,gutter:-1,hl:4,hl+:4:bold,pointer:4,prompt:4,footer:8' \
     --preview='git -C {2} log -12 --color=always --format="%C(white)%<(44,trunc)%s  %C(brightblack)%cr" 2>/dev/null || command ls {2}' \
     --preview-window="$2,border-none,nowrap" \
-    --footer='↵ shell  alt-n neovim  alt-c claude  alt-x codex' --footer-border=none \
-    --expect=alt-n,alt-c,alt-x) || exit 0
+    --footer='↵ shell  alt-w everything  alt-n neovim  alt-c claude  alt-x codex' --footer-border=none \
+    --expect=alt-w,alt-n,alt-c,alt-x) || exit 0
 key=$(printf '%s\n' "$out" | sed -n 1p)
 dir=$(printf '%s\n' "$out" | sed -n 2p | cut -f2)
 cd "$dir" || exit 1
 case $key in
+    alt-w) setsid -f "$here/work.sh" open "$dir" >/dev/null 2>&1; exit ;;
     alt-n) exec "$here/term-run.sh" nvim . ;;
     alt-c) exec "$here/term-run.sh" claude ;;
     alt-x) exec "$here/term-run.sh" codex ;;

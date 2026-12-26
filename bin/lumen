@@ -14,6 +14,8 @@
 #   lumen rebuild                   regenerate app themes (Qt/KDE, kitty…) without reloading
 #   lumen progress <title> <0-100|-1|done|fail> [detail]   show progress in the island
 #   lumen run [--title T] -- <command…>   run it; the island shows it working, then ✓ or ✗
+#   lumen work [project]           Neovim, Claude and the dev server for a project, in one window
+#   lumen work copy [project] [claude|codex]   an agent on its own copy (git worktree)
 #   lumen snapshot save|restore|list|delete [name]   a whole setup of windows, saved and restored
 #   lumen update [check|apply|rollback]   Lumen itself: what changed on GitHub · fast-forward to it · back again
 #   lumen ipc [<target> <function> [args…]]   list everything the shell exposes, or call one
@@ -267,6 +269,12 @@ case ${1:-} in
         esac ;;
     snapshot)
         shift; exec "$LUMEN_ROOT/scripts/snapshot.sh" "$@" ;;
+    work)       # lumen work [project] · lumen work copy [project] [claude|codex]
+        shift; what=open; [ "${1:-}" = copy ] && { what=copy; shift; }
+        dir=${1:-$PWD}
+        [ -d "$dir" ] || dir=$("$LUMEN_ROOT/scripts/projects.sh" | grep -i -m1 "/$1\$" || "$LUMEN_ROOT/scripts/projects.sh" | grep -i -m1 "/[^/]*$1[^/]*\$") \
+            || { echo "lumen work: no project called '$1' in ~/Projects" >&2; exit 1; }
+        if [ "$what" = open ]; then setsid -f "$LUMEN_ROOT/scripts/work.sh" open "$dir" >/dev/null 2>&1; else exec "$LUMEN_ROOT/scripts/work.sh" copy "$dir" "${2:-claude}"; fi ;;
     update)
         case ${2:-check} in
             check) update_result check -r '

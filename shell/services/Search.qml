@@ -161,6 +161,8 @@ Singleton {
                                       "sh", c.tool, what, c.id, c.name, ({ start: "Started", stop: "Stopped", restart: "Restarted" })[what]]);
     }
     readonly property var projectTools: [
+        { id: "work", also: "workspace", label: "everything", title: n => "Work on " + n, menu: "Neovim, Claude and its server", icon: "space_dashboard", argv: d => [Theme.lumenRoot + "/scripts/work.sh", "open", d] },
+        { id: "copy", also: "worktree", label: "a copy", title: n => "Claude on a copy of " + n, menu: "Claude on its own copy", icon: "fork_right", argv: d => ["kitty", "--directory", d, Theme.lumenRoot + "/scripts/work.sh", "copy", d, "claude"] },
         { id: "nvim", also: "neovim", label: "Neovim", icon: "edit_note", argv: d => ["kitty", "--directory", d, root.termRun, "nvim", "."] },
         { id: "claude", also: "", label: "Claude", icon: "smart_toy", argv: d => ["kitty", "--directory", d, root.termRun, "claude"] },
         { id: "codex", also: "", label: "Codex", icon: "code_blocks", argv: d => ["kitty", "--directory", d, root.termRun, "codex"] },
@@ -173,7 +175,7 @@ Singleton {
     }
     function projectRow(dir, tool) {
         const name = dir.split("/").pop(), where = dir.replace(Quickshell.env("HOME"), "~");
-        return { kind: "project", group: "Projects", path: dir, title: tool ? name + " in " + tool.label : name, subtitle: where, glyph: tool ? tool.icon : "folder_code",
+        return { kind: "project", group: "Projects", path: dir, title: tool ? (tool.title ? tool.title(name) : name + " in " + tool.label) : name, subtitle: where, glyph: tool ? tool.icon : "folder_code",
                  badge: "Open", run: () => tool ? Quickshell.execDetached(tool.argv(dir)) : root.openProject(dir) };
     }
 
@@ -331,7 +333,7 @@ Singleton {
             break;
         case "project":
             a.push({ label: "Editor and terminal", icon: "folder_code", run: () => root.openProject(r.path) });
-            for (const t of projectTools) a.push({ label: "Open in " + t.label, icon: t.icon, run: () => Quickshell.execDetached(t.argv(r.path)) });
+            for (const t of projectTools) a.push({ label: t.menu ?? "Open in " + t.label, icon: t.icon, run: () => Quickshell.execDetached(t.argv(r.path)) });
             a.push({ label: "Show the folder", icon: "folder_open", run: () => Quickshell.execDetached(["xdg-open", r.path]) });
             a.push({ label: "Copy the path", icon: "content_copy", run: copy(r.path) });
             break;
@@ -417,7 +419,7 @@ Singleton {
                 if (!hits.length) out.push({ kind: "none", group: "Projects", title: "No project matches “" + want + "”", subtitle: "Projects are folders in ~/Projects", glyph: "folder_off", badge: "", run: () => {} });
             }
             // "claude lumen", "nvim lumen": that program, in that project
-            if ((m = /^(claude|codex|nvim|neovim|zed|term|terminal)\s+(?:in\s+)?(\S.*)$/i.exec(q))) {
+            if ((m = /^(work|workspace|copy|worktree|claude|codex|nvim|neovim|zed|term|terminal)\s+(?:in\s+)?(\S.*)$/i.exec(q))) {
                 const want = m[2].trim(), word = m[1].toLowerCase();
                 const tool = projectTools.find(t => t.id === word || t.also === word);
                 out.push(...projectHits(want, 400, 5).map(d => projectRow(d, tool)));

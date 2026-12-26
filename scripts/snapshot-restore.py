@@ -6,6 +6,7 @@ tiled windows are put in their old order and sizes. Nothing is ever closed, and 
 that aren't part of the layout stay where they are.
 """
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -48,6 +49,11 @@ def claim(wanted, have):
 
 
 def command(w):
+    project = next((a for a in w.get("cmd") or [] if a.endswith(".kitty-session") and "/lumen/work/" in a), "")
+    if project and os.path.isfile(project):         # a project's window (scripts/work.sh): all of it comes back
+        with open(project) as f:
+            folder = f.readline().removeprefix("# ").strip()
+        return shlex.join([os.path.join(os.path.dirname(os.path.abspath(__file__)), "work.sh"), "again", folder])
     if w.get("cwd") and w["class"] == "kitty":
         return "kitty --directory " + shlex.quote(w["cwd"])
     if w.get("desktop"):

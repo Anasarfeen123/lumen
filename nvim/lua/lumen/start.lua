@@ -31,6 +31,16 @@ function M.open(path)
   end
   docks()
   pcall(require, "claudecode")
+  -- Opened as a whole project (scripts/work.sh): Claude too, going on where it was after a restart
+  local work = vim.env.LUMEN_WORK
+  vim.env.LUMEN_WORK = nil
+  if work then
+    vim.defer_fn(function()
+      local editor = vim.api.nvim_get_current_win()
+      require("lumen.dock").agent("claude", true, work == "again")
+      vim.schedule(function() vim.cmd.stopinsert() pcall(vim.api.nvim_set_current_win, editor) end)
+    end, 300)
+  end
 end
 
 vim.api.nvim_create_autocmd("VimLeavePre", { callback = function() pcall(M.save) end })
