@@ -8,6 +8,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.components
 import qs.services
 import qs.modules.bar
 import qs.modules.island
@@ -138,16 +139,16 @@ ShellRoot {
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: Cheatsheet {
+    OnDemand {
+        wanted: CheatsheetState.open
+        window: Cheatsheet {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: WallpaperPicker {
+    OnDemand {
+        wanted: Wallpapers.open
+        window: WallpaperPicker {
             required property var modelData
             screen: modelData
         }
@@ -166,33 +167,33 @@ ShellRoot {
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: PowerMenu {
+    OnDemand {
+        wanted: Session.menuOpen
+        window: PowerMenu {
             required property var modelData
             screen: modelData
         }
     }
     // Left sidebar: weather, agenda, to-dos, notes
-    Variants {
-        model: Quickshell.screens
-        delegate: PlannerWindow {
+    OnDemand {
+        wanted: Planner.open
+        window: PlannerWindow {
             required property var modelData
             screen: modelData
         }
     }
     // First-run welcome (services/Welcome.qml): shown once, on the focused monitor
-    Variants {
-        model: Quickshell.screens
-        delegate: WelcomeWindow {
+    OnDemand {
+        wanted: Welcome.open
+        window: WelcomeWindow {
             required property var modelData
             screen: modelData
         }
     }
     // Desktop tools: captures, folder portals, jobs, storage, colours and meetings
-    Variants {
-        model: Quickshell.screens
-        delegate: ToolsWindow {
+    OnDemand {
+        wanted: DesktopTools.open
+        window: ToolsWindow {
             required property var modelData
             screen: modelData
         }
@@ -206,9 +207,9 @@ ShellRoot {
         }
     }
     // Messages (Lumen Inbox): quick reply, Super+Shift+W
-    Variants {
-        model: Quickshell.screens
-        delegate: InboxPanel {
+    OnDemand {
+        wanted: Inbox.panelOpen
+        window: InboxPanel {
             required property var modelData
             screen: modelData
         }
@@ -252,58 +253,58 @@ ShellRoot {
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: MarkupWindow {
+    OnDemand {
+        wanted: Markup.active
+        window: MarkupWindow {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: DrawOverlay {
+    OnDemand {
+        wanted: DrawState.open
+        window: DrawOverlay {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: VideoPip {
+    OnDemand {
+        wanted: Pip.videoShown
+        window: VideoPip {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: MusicPip {
+    OnDemand {
+        wanted: MusicApp.pipVisible
+        window: MusicPip {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: RingOverlay {
+    OnDemand {
+        wanted: FindMy.ringing
+        window: RingOverlay {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: SnapWindow {
+    OnDemand {
+        wanted: SnapLayouts.open
+        window: SnapWindow {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: CaptionsOverlay {
+    OnDemand {
+        wanted: Captions.on
+        window: CaptionsOverlay {
             required property var modelData
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        delegate: ExposeWindow {
+    OnDemand {
+        wanted: Expose.open
+        window: ExposeWindow {
             required property var modelData
             screen: modelData
         }
