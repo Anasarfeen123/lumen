@@ -296,6 +296,10 @@ overshoot    0.34, 1.36, 0.64, 1.00   Hyprland-only approximation of the spring 
   password pill closes round the spinner while it checks and opens again if it was wrong; what it shows
   never overlaps (the old goes at once, the new fades in after 60 ms). Clear all: notifications leave
   45 ms apart, and dismissing one lets the rest close the gap.
+- Reloading (`services/Reload.qml`): the bar presses in as you ask, which covers the half second the
+  shell stands still, then springs back while one ring of light leaves the island. Everything else is
+  simply still there: for the first second nothing plays its entrance (`Theme.arriving`). Reduced
+  motion: no press, no ring.
 - Nothing on the bar moves for as long as something runs in the background (an agent, a build): a
   turning ring there would redraw the screen all day. It may turn in a list you opened.
 - Workspace previews rise one after another when search opens, and slide aside when one is added.

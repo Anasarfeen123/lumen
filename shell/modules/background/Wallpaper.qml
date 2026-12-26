@@ -7,6 +7,7 @@
 // roles. A slow decode never shows a blank frame.
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -25,10 +26,12 @@ PanelWindow {
 
     property string path: ""
     property bool frontIsA: true
+    property bool carryOn: Reload.again      // the first picture is on screen already: no blank frame, no fade
 
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lumen/wallpaper"
         watchChanges: true
+        blockLoading: win.carryOn
         onFileChanged: reload()
         onLoaded: {
             const p = text().trim();
@@ -46,8 +49,8 @@ PanelWindow {
         required property bool isA
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(win.width * win.screen.devicePixelRatio, win.height * win.screen.devicePixelRatio)
-        asynchronous: true
+        sourceSize: Qt.size(win.screen.width * win.screen.devicePixelRatio, win.screen.height * win.screen.devicePixelRatio)
+        asynchronous: !win.carryOn
         cache: false
         smooth: true
         opacity: 0
@@ -64,7 +67,8 @@ PanelWindow {
             const isBack = win.frontIsA ? !isA : isA;
             if (status === Image.Ready && isBack) {
                 const over = (win.frontIsA ? a : b).status === Image.Ready && !Theme.reducedMotion;
-                if (over) { fades.enabled = false; opacity = 1; fades.enabled = true; grow.restart(); }
+                if (win.carryOn) { win.carryOn = false; fades.enabled = false; opacity = 1; fades.enabled = true; }
+                else if (over) { fades.enabled = false; opacity = 1; fades.enabled = true; grow.restart(); }
                 else opacity = 1;
                 z = 1;
                 (win.frontIsA ? a : b).z = 0;
@@ -87,6 +91,27 @@ PanelWindow {
     }
     Layer { id: a; isA: true }
     Layer { id: b; isA: false }
+
+    // After a reload: a soft ring of light leaves the island and crosses the screen once
+    Shape {
+        anchors.fill: parent
+        z: 9
+        visible: Reload.wave < 1
+        opacity: Math.min(1, Reload.wave * 8) * (1 - Reload.wave)
+        ShapePath {
+            strokeWidth: -1
+            PathRectangle { width: win.width; height: win.height }
+            fillGradient: RadialGradient {
+                centerX: win.width / 2; centerY: Theme.edgeGap + Theme.barHeight / 2
+                focalX: centerX; focalY: centerY
+                centerRadius: Math.max(1, Math.hypot(win.width / 2, win.height) * (0.05 + 1.1 * Reload.wave))
+                GradientStop { position: 0.62; color: Theme.withAlpha(Theme.accent, 0) }
+                GradientStop { position: 0.9; color: Theme.withAlpha(Theme.accent, 0.38) }
+                GradientStop { position: 0.94; color: Theme.withAlpha(Theme.onMedia, 0.34) }
+                GradientStop { position: 1; color: Theme.withAlpha(Theme.accent, 0) }
+            }
+        }
+    }
 
     // Focus profiles dim the wallpaper a little, so windows come forward
     Rectangle {

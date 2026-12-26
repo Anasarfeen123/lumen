@@ -51,6 +51,10 @@ PanelWindow {
         Region { item: vitals }
     }
 
+    // Reloading: pressed in, then let go (services/Reload.qml)
+    Binding { target: bar.contentItem; property: "transformOrigin"; value: Item.Top }
+    Binding { target: bar.contentItem; property: "scale"; value: 1 - 0.03 * Reload.press }
+
     // The merged bar is the island stretching out.
     //   merge   it starts at the island's exact width (hidden behind it) and
     //           springs out to span pill-edge to pill-edge; a sheen of light

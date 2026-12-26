@@ -7,18 +7,21 @@
 // it before anything is drawn.
 import QtQuick
 import Quickshell
+import qs.services
+import "turns.js" as Turns
 
 Scope {
     id: root
     property bool wanted: false
     required property string file               // from shell/; its root has `required property var modelData`
     property bool ready: false
+    property int turn: 0                        // one at a time, and after a reload's ring, so none of it is felt
     property int linger: 90000
     property bool built: false
     property Component part: null
 
     onWantedChanged: check()
-    Component.onCompleted: check()
+    Component.onCompleted: { if (ready) turn = Turns.next(); check(); }
     function check() { if (wanted) { rest.stop(); build(); } else if (built && !ready) rest.restart(); }
     function build() {
         if (!part) {
@@ -30,7 +33,7 @@ Scope {
     }
     function failed() { if (part.status === Component.Error) console.error(part.errorString()); }
     Timer { id: rest; interval: root.linger; onTriggered: root.built = false }
-    Timer { running: root.ready && !root.built; interval: 250; onTriggered: root.build() }
+    Timer { running: root.ready && !root.built; interval: (Reload.again ? 1500 : 400) + root.turn * 120; onTriggered: root.build() }
 
     Variants {
         model: root.built && root.part?.status === Component.Ready ? Quickshell.screens : []

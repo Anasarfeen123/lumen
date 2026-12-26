@@ -42,8 +42,18 @@ Singleton {
     }
     // JsonAdapter may emit before its new var value can be read. Coalesce
     // on the next frame so the first search uses the newly saved city.
-    onPlaceChanged: { if (JSON.stringify(place) !== dataPlace) { now = null; days = []; } refreshSoon.restart(); }
-    Component.onCompleted: refreshSoon.restart()
+    onPlaceChanged: { if (JSON.stringify(place) !== dataPlace) { now = null; days = []; recall(); } refreshSoon.restart(); }
+    Component.onCompleted: { recall(); refreshSoon.restart(); }
+    // The last forecast, kept so a login or reload doesn't start with an empty card
+    FileView { id: last; path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/lumen/weather.json"; blockLoading: true; printErrors: false }
+    function recall() {
+        if (now !== null || !place) return;
+        try {
+            const d = JSON.parse(last.text());
+            if (d.place !== JSON.stringify(place) || Date.now() - d.updated > 3600000) return;
+            dataPlace = d.place; days = d.days; updated = d.updated; now = d.now;
+        } catch (e) {}                      // none yet
+    }
     Timer { id: refreshSoon; interval: 120; onTriggered: root.refresh() }
     Timer { interval: 30 * 60 * 1000; running: root.place !== null; repeat: true; onTriggered: root.refresh() }
 
@@ -78,6 +88,7 @@ Singleton {
                     root.error = "";
                     root.updated = Date.now();
                     root.dataPlace = root.requestedPlace;
+                    last.setText(JSON.stringify({ place: root.dataPlace, updated: root.updated, now: root.now, days: root.days }));
                 } catch (e) { root.error = "Weather service returned an incomplete forecast. Try Refresh."; }
             }
         }

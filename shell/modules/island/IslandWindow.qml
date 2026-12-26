@@ -102,6 +102,7 @@ PanelWindow {
     property var shownData: Island.info
     onVariantChanged: {
         if (variant === shown) return;
+        if (Reload.early) { shown = variant; shownData = Island.info; return; }      // after a reload: no blink
         swap.restart();
     }
     Connections {
@@ -171,6 +172,7 @@ PanelWindow {
         height: targetH
         opacity: win.hidden ? 0 : 1
         scale: !Theme.reducedMotion && mouse.pressed ? 0.985 : 1
+        transform: Scale { origin.x: body.width / 2; origin.y: body.height / 2; xScale: 1 - 0.1 * Reload.press; yScale: xScale }
 
         Behavior on width {
             enabled: !Theme.reducedMotion

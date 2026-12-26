@@ -84,7 +84,7 @@ PanelWindow {
                 property real rise: 0
                 readonly property bool here: win.uncovered
                 onHereChanged: enter()
-                Component.onCompleted: enter()
+                Component.onCompleted: if (Reload.again && here) rise = 1; else enter()
                 function enter() { coming.stop(); leaving.stop(); if (Theme.reducedMotion) rise = here ? 1 : 0; else if (here) coming.start(); else leaving.start(); }
                 SequentialAnimation {
                     id: coming

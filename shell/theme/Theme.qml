@@ -177,12 +177,13 @@ Singleton {
 
     // ── Motion (DESIGN.md §7) ──
     property bool calm: false                   // on battery (services/LowPower.qml): motion as if reduced
-    readonly property bool reducedMotion: (_motion.reduced ?? false) || calm
+    property bool arriving: false               // the first second after a reload (services/Reload.qml): nothing moves at all
+    readonly property bool reducedMotion: (_motion.reduced ?? false) || calm || arriving
     readonly property QtObject motion: QtObject {
         readonly property real _pace: root.evening ? 1.15 : 1
         readonly property int micro: root.reducedMotion ? 0 : Math.round((root._motion.micro ?? 120) * _pace)
-        readonly property int normal: root.reducedMotion ? 100 : Math.round((root._motion.normal ?? 220) * _pace)
-        readonly property int large: root.reducedMotion ? 100 : Math.round((root._motion.large ?? 320) * _pace)
+        readonly property int normal: root.arriving ? 0 : root.reducedMotion ? 100 : Math.round((root._motion.normal ?? 220) * _pace)
+        readonly property int large: root.arriving ? 0 : root.reducedMotion ? 100 : Math.round((root._motion.large ?? 320) * _pace)
         readonly property real exitRatio: root._motion.exit_ratio ?? 0.7
         readonly property int surfaceFadeIn: Math.round((root._motion.surfaces?.fade_in ?? 120) * _pace)
         readonly property int surfaceFadeOut: Math.round((root._motion.surfaces?.fade_out ?? 100) * _pace)

@@ -47,7 +47,7 @@ ShellRoot {
         target: "shell"
         function reload(): string {
             if (Lock.locked) return "refused: screen is locked";
-            Quickshell.reload(false);
+            Reload.go();
             return "reloading";
         }
     }
