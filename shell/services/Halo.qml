@@ -503,6 +503,10 @@ Singleton {
             return { glyph: "skip_next", title: "Next track", plain: true, run: () => Media.next() };
         if (/^(previous|last|go back a)( song| track)$|^previous$/.test(lower) && Media.present)
             return { glyph: "skip_previous", title: "Previous track", plain: true, run: () => Media.previous() };
+        if (/^(play|start|put on)( some| my| the)? music$/.test(lower) && !Media.present)
+            return { glyph: "music_note", title: "Opening your music", plain: true, run: () => MusicApp.openApp() };
+        if ((m = /^(?:play|put on|listen to) (?:me )?(?:the (?:song|track) |some )?(.{2,80})$/i.exec(q)) && !/^(a|an|the|my|some|with|next|previous|back|it|this|that|music)\b|\b(game|video|movie|sound)s?$/i.test(m[1]))
+            return { glyph: "music_note", title: "Finding " + m[1], own: () => MusicApp.find(m[1]) };
         if (/^(what'?s|what is) (playing|this song|the song|on)\b/.test(lower))
             return Media.present ? answer("music_note", Media.title || "Something's playing", [Media.artist, Media.playing ? "playing" : "paused"].filter(x => x).join(" · "))
                                  : answer("music_off", "Nothing's playing", "");

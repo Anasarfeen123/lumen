@@ -14,6 +14,7 @@ import Quickshell.Hyprland
 import qs.theme
 import qs.components
 import qs.services
+import qs.modules.island.content
 
 PanelWindow {
     id: win
@@ -35,11 +36,6 @@ PanelWindow {
     mask: Region { item: card }
 
     readonly property var player: Media.active
-    readonly property bool playing: Media.playing
-    readonly property bool canSeek: (player?.canSeek ?? false) && (player?.positionSupported ?? false)
-    readonly property real length: player?.length ?? 0
-    property real pos: 0
-    Timer { interval: 500; repeat: true; running: win.showing; triggeredOnStart: true; onTriggered: if (!scrub.pressed) win.pos = win.player?.position ?? 0 }
     readonly property string lyric: (Lyrics.enabled && Lyrics.state === "synced") ? Lyrics.current : ""
 
     // corner geometry (clear of the bar at the top)
@@ -51,7 +47,7 @@ PanelWindow {
 
     Item {
         id: card
-        width: 360; height: win.lyric ? 118 : 100
+        width: 360; height: win.lyric ? 126 : 108
         x: win.homeX(win.corner); y: win.homeY(win.corner)
         Behavior on x { enabled: !drag.drag.active; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         Behavior on y { enabled: !drag.drag.active; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
@@ -61,18 +57,10 @@ PanelWindow {
         transformOrigin: win.corner === "br" ? Item.BottomRight : win.corner === "bl" ? Item.BottomLeft : win.corner === "tl" ? Item.TopLeft : Item.TopRight
 
         RectangularShadow { anchors.fill: parent; radius: Theme.radius.lg; blur: 28; spread: 0; color: Theme.withAlpha(Theme.scrim, 0.45); offset.y: 6 }
-        // the cover, blurred, behind a tint of the theme
-        Item {
-            id: back
-            anchors.fill: parent
-            visible: false
-            Image { anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(96, 96); asynchronous: true }
-        }
-        Item { id: roundMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: Theme.radius.lg } }
+        // the cover, far out of focus (as in the island)
         Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: Theme.surface }
-        MultiEffect { anchors.fill: parent; source: back; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.2
-                      maskEnabled: true; maskSource: roundMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; opacity: Media.artUrl ? 0.55 : 0 }
-        Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: Theme.withAlpha(Theme.surface, 0.62); border.width: 1; border.color: Theme.border }
+        MediaGlow { anchors.fill: parent; radius: Theme.radius.lg; active: win.visible }
+        Rectangle { anchors.fill: parent; radius: Theme.radius.lg; color: "transparent"; border.width: 1; border.color: Theme.border }
 
         // drag to move · double-click: the full app · scroll: volume
         MouseArea {
@@ -81,7 +69,7 @@ PanelWindow {
             cursorShape: drag.drag.active ? Qt.ClosedHandCursor : Qt.ArrowCursor
             drag.target: card
             drag.threshold: 6
-            onDoubleClicked: MusicApp.openApp()
+            onDoubleClicked: MusicApp.openPlayer()
             onReleased: if (drag.drag.active || Math.abs(card.x - win.homeX(win.corner)) > 2 || Math.abs(card.y - win.homeY(win.corner)) > 2) {
                 MusicApp.pipCorner = (card.y + card.height / 2 < win.height / 2 ? "t" : "b") + (card.x + card.width / 2 < win.width / 2 ? "l" : "r");
                 card.x = Qt.binding(() => win.homeX(win.corner));
@@ -93,7 +81,7 @@ PanelWindow {
         // cover
         Item {
             id: cover
-            x: 12; y: 12; width: 76; height: 76
+            x: 12; y: 12; width: 84; height: 84
             Image { id: art; anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(152, 152); asynchronous: true; visible: false }
             Item { id: artMask; anchors.fill: parent; layer.enabled: true; visible: false; Rectangle { anchors.fill: parent; radius: Theme.radius.md } }
             Rectangle { anchors.fill: parent; radius: Theme.radius.md; color: Theme.withAlpha(Theme.text, 0.08)
@@ -107,54 +95,24 @@ PanelWindow {
             spacing: 1
             LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; text: Media.title }
             LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textSecondary; text: Media.artist || Media.playerName(win.player) }
-            LText { visible: win.lyric !== ""; width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.accent; topPadding: 2; text: "♪ " + win.lyric }
+            LText { visible: win.lyric !== ""; width: parent.width; elide: Text.ElideRight; role: "caption"; color: track.ink; topPadding: 2; text: win.lyric }
         }
         // the full app · close
         Row {
             id: tools
             anchors { right: parent.right; rightMargin: 6; top: parent.top; topMargin: 6 }
-            Btn { icon: "open_in_full"; size: 15; tip: "Open " + Media.playerName(win.player); onClicked: MusicApp.openApp() }
+            Btn { icon: "open_in_full"; size: 15; tip: "Open " + Media.playerName(win.player); onClicked: { MusicApp.closePip(); MusicApp.openPlayer(); } }
             Btn { icon: "close"; size: 16; tip: "Close"; onClicked: MusicApp.closePip() }
         }
 
-        // previous · play/pause · next
-        Row {
-            anchors { left: cover.right; leftMargin: 6; bottom: track.top; bottomMargin: 2 }
-            spacing: 2
-            Btn { icon: "skip_previous"; size: 22; fill: true; enabled: win.player?.canGoPrevious ?? false; onClicked: win.player.previous() }
-            Btn { icon: win.playing ? "pause" : "play_arrow"; size: 26; fill: true; onClicked: if (win.player?.canTogglePlaying) win.player.togglePlaying() }
-            Btn { icon: "skip_next"; size: 22; fill: true; enabled: win.player?.canGoNext ?? false; onClicked: win.player.next() }
-        }
+        Transport { id: buttons; dot: 32; anchors { left: cover.right; leftMargin: 8; bottom: track.top; bottomMargin: 3 } }
         LText {
-            anchors { right: parent.right; rightMargin: 14; bottom: track.top; bottomMargin: 9 }
-            visible: win.length > 0
-            role: "caption"; color: Theme.textMuted; font.features: ({ "tnum": 1 })
-            text: Media.formatTime(scrub.pressed ? scrub.at * win.length : win.pos) + " / " + Media.formatTime(win.length)
+            anchors { right: parent.right; rightMargin: 14; verticalCenter: buttons.verticalCenter }
+            visible: Media.length > 0
+            role: "caption"; color: Theme.textSecondary; font.features: ({ "tnum": 1 })
+            text: Media.formatTime(track.position) + " / " + Media.formatTime(Media.length)
         }
-
-        // the seek line
-        Item {
-            id: track
-            anchors { left: cover.right; leftMargin: 12; right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: win.lyric ? 14 : 12 }
-            height: 6
-            visible: win.length > 0
-            readonly property real frac: scrub.pressed ? scrub.at : Math.min(1, win.pos / Math.max(1, win.length))
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: scrub.containsMouse || scrub.pressed ? 6 : 4; radius: height / 2; color: Theme.withAlpha(Theme.text, 0.14) }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * track.frac; height: scrub.containsMouse || scrub.pressed ? 6 : 4; radius: height / 2; color: Theme.accent }
-            MouseArea {
-                id: scrub
-                anchors { fill: parent; topMargin: -8; bottomMargin: -8 }
-                enabled: win.canSeek
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                preventStealing: true
-                property real at: 0
-                function frac(x) { return Math.max(0, Math.min(1, x / track.width)); }
-                onPressed: m => at = frac(m.x)
-                onPositionChanged: m => { if (pressed) at = frac(m.x); }
-                onReleased: { win.player.position = at * win.length; win.pos = at * win.length; }
-            }
-        }
+        SeekLine { id: track; times: false; live: win.showing; anchors { left: cover.right; leftMargin: 12; right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 8 } }
     }
 
     component Btn: MouseArea {

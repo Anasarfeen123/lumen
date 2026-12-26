@@ -66,6 +66,7 @@ reload() {
     # the shell watches generated/tokens.json by itself.
     pkill -USR1 -u "$(id -u)" -x kitty 2>/dev/null || true
     desktop_scheme
+    "$LUMEN_ROOT/scripts/picker-look.sh" refresh >/dev/null 2>&1 || true
 }
 
 # Apps outside Lumen's own theming (Firefox, Chromium/Electron, GTK/libadwaita)

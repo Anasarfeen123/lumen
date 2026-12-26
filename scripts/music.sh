@@ -7,6 +7,8 @@
 #             so you're signed in) — Brave Origin, Brave, Chrome or Chromium
 #   spotify   Spotify (Flatpak or native)
 #   auto      ytm-rs if installed, else Spotify, else YouTube Music, else a local player
+#   music.sh play <words>   find a song on YouTube Music by name and play it in that app;
+#             prints its title. Only the words you gave are looked up.
 pref=$(jq -r '.musicApp // "auto"' "${XDG_STATE_HOME:-$HOME/.local/state}/lumen/shell.json" 2>/dev/null || echo auto)
 
 ytmrs() {
@@ -26,6 +28,32 @@ spotify() {
     command -v spotify >/dev/null && exec spotify
     return 1
 }
+if [ "${1:-}" = play ]; then
+    shift; words=$*
+    [ -n "$words" ] || exit 2
+    enc=$(printf '%s' "$words" | jq -sRr @uri)
+    app=$pref
+    have_ytmrs() { command -v ytm-rs >/dev/null || [ -x "$HOME/.local/bin/ytm-rs" ] || [ -x "$HOME/.local/lib/ytm-rs/ytm-rs" ]; }
+    have_spotify() { command -v spotify >/dev/null || flatpak info com.spotify.Client >/dev/null 2>&1; }
+    [ "$app" = auto ] && { if have_ytmrs; then app=ytmrs; elif have_spotify; then app=spotify; else app=ytmusic; fi; }
+    if [ "$app" = spotify ]; then xdg-open "spotify:search:$enc" >/dev/null 2>&1 && echo "Search opened in Spotify"; exit; fi
+    command -v yt-dlp >/dev/null || { echo "This needs yt-dlp (sudo dnf install yt-dlp)"; exit 1; }
+    hit=$(timeout 20 yt-dlp --no-update --no-warnings --flat-playlist -I 1 --print '%(id)s	%(title)s' "https://music.youtube.com/search?q=$enc#songs" 2>/dev/null | head -1)
+    id=${hit%%	*}; title=${hit#*	}
+    printf '%s' "$id" | grep -Eq '^[A-Za-z0-9_-]{11}$' || exit 1
+    url="https://music.youtube.com/watch?v=$id"
+    if [ "$app" = ytmrs ]; then
+        # a running copy takes the link, else it starts with it (its MPRIS OpenUri does nothing)
+        for b in "$HOME/.local/lib/ytm-rs/ytm-rs" "$HOME/.local/bin/ytm-rs" "$(command -v ytm-rs || true)"; do
+            [ -x "$b" ] && { setsid "$b" "$url" >/dev/null 2>&1 & break; }
+        done
+    else
+        for b in brave-origin brave-browser brave google-chrome-stable google-chrome chromium-browser chromium; do
+            command -v "$b" >/dev/null && { setsid "$b" --app="$url" >/dev/null 2>&1 & break; }
+        done
+    fi
+    printf '%s\n' "$title"; exit 0
+fi
 case $pref in
     ytmrs)   ytmrs; ytmusic ;;
     ytmusic) ytmusic ;;

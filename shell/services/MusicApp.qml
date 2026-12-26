@@ -76,6 +76,31 @@ Singleton {
     function closePip() { pipShown = false; }
     function hideScratch() { Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.workspace.toggle_special([[music]])"]); }
     function openApp() { pipShown = false; if (!scratchVisible) hideScratch(); }      // (the same toggle opens it)
+    // whichever app is playing: your music app in its scratchpad, or the browser tab's window
+    function openPlayer() {
+        const p = Media.active, who = (p?.desktopEntry ?? "") + " " + (p?.identity ?? "");
+        if (!p || /ytm|yt music|youtube music|spotify/i.test(who) || !p.canRaise) openApp();
+        else p.raise();
+    }
+    // ── "play clair de lune": scripts/music.sh finds it and hands it to your music app ──
+    property string finding: ""
+    function find(words) {
+        if (finder.running) return;
+        finding = words;
+        Island.progress("music-find", "music_note", "Finding " + words, -1, "");
+        finder.command = [Theme.lumenRoot + "/scripts/music.sh", "play", words];
+        finder.running = true;
+    }
+    Process {
+        id: finder
+        stdout: StdioCollector { id: found }
+        onExited: code => {
+            const t = found.text.trim();
+            Island.push({ kind: "system", key: "progress:music-find", priority: Island.priority.system, duration: 3500, queueable: true, force: true,
+                data: code === 0 ? { icon: "music_note", title: t || root.finding, detail: "Starting", tone: "success" }
+                                 : { icon: "music_off", title: "Couldn't find “" + root.finding + "”", detail: t || "Check the connection and try again", tone: "error" } });
+        }
+    }
     // the music scratchpad shown or hidden on any monitor
     Connections {
         target: Hyprland

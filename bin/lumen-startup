@@ -22,6 +22,9 @@ if [ -z "${LUMEN_NESTED:-}" ]; then
         dbus-update-activation-environment --systemd KDE_COLOR_SCHEME_PATH XDG_CONFIG_DIRS XDG_DATA_DIRS >>"$LOG" 2>&1
     fi
 
+    # The file picker (uploads, Save as…) in Lumen's colours, for this login
+    "$LUMEN_ROOT/scripts/picker-look.sh" on >>"$LOG" 2>&1
+
     # Enter systemd's graphical session (xdg-desktop-portal requires it).
     # Skipped if another desktop (e.g. Plasma) already holds it: its portals
     # stay theirs rather than being pointed at this display.

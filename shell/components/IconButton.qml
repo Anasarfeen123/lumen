@@ -7,6 +7,7 @@ HoverTarget {
     property string icon: ""
     property color tone: Theme.textSecondary
     property real iconSize: Theme.size.iconSmall
+    property real fill: 0
     signal activated()
 
     width: 32
@@ -17,5 +18,5 @@ HoverTarget {
     Keys.onReturnPressed: activated()
     Keys.onSpacePressed: activated()
 
-    LIcon { anchors.centerIn: parent; icon: root.icon; size: root.iconSize; color: root.tone }
+    LIcon { anchors.centerIn: parent; icon: root.icon; size: root.iconSize; color: root.tone; fill: root.fill }
 }

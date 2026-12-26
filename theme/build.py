@@ -573,6 +573,22 @@ KDE_APPS = ["dolphin", "kate", "kwrite", "okular", "ark", "gwenview", "konsole",
             "kget", "ktorrent", "skanpage", "kclock", "kweather", "francis", "isoimagewriter"]
 
 
+# Dolphin where you haven't chosen yourself (your ~/.config/dolphinrc wins)
+DOLPHIN = """
+[General]
+ShowToolTips=false
+ConfirmClosingMultipleTabs=false
+
+[IconsMode]
+IconSize=64
+PreviewSize=112
+MaximumTextLines=2
+
+[PlacesPanel]
+IconSize=22
+"""
+
+
 def emit_kde_colors(t: dict) -> str:
     """A KDE colour scheme for KDE apps (Dolphin, Kate, Okular, Ark…). The
     Lumen session points KDE_COLOR_SCHEME_PATH at it, so kdeglobals and
@@ -598,8 +614,9 @@ def emit_kde_colors(t: dict) -> str:
              "[ColorEffects:Disabled]", f"Color={s(c['surface'])}", "ColorAmount=0.5", "ColorEffect=3",
              "ContrastAmount=0.55", "ContrastEffect=1", "IntensityAmount=0.1", "IntensityEffect=2", "",
              "[ColorEffects:Inactive]", "ChangeSelectionColor=false", "Enable=false", ""]
-    lines += group("Window", window, c["surface"])
-    lines += group("View", view, mix(view, c["surface_elevated"], 0.5))
+    # rows aren't striped: the alternate is the same colour
+    lines += group("Window", window, window)
+    lines += group("View", view, view)
     lines += group("Button", c["surface_elevated"], c["surface_hover"])
     lines += group("Header", window, c["surface"])
     lines += ["[Colors:Header][Inactive]"] + group("x", window, c["surface"])[1:]
@@ -615,6 +632,48 @@ def emit_kde_colors(t: dict) -> str:
               "[WM]", f"activeBackground={s(window)}", f"activeForeground={s(c['text'])}",
               f"inactiveBackground={s(window)}", f"inactiveForeground={s(c['text_muted'])}", ""]
     return "\n".join(lines)
+
+
+def emit_picker(t: dict, old: str) -> str:
+    """kdeglobals for the file picker alone (scripts/picker-look.sh): Lumen's
+    colours, font, style and icons. How you arranged the picker is kept; the
+    first time, your own arrangement is copied, with pictures shown as pictures."""
+    ui, mono = t["type"]["ui"], t["type"]["mono"]
+    def dialog(text: str) -> list[str]:
+        out, on = [], False
+        for line in text.splitlines():
+            if line.startswith("["): on = line.startswith("[KFileDialog Settings]")
+            if on and line.strip(): out.append(line)
+        return out
+    kept = dialog(old)
+    if not kept:
+        try: mine = dialog((Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kdeglobals").read_text())
+        except OSError: mine = []
+        first = {"View Style": "Simple", "Show Inline Previews": "true", "Show Preview": "false", "Breadcrumb Navigation": "true",
+                 "Show Full Path": "false", "Decoration position": "2", "iconViewIconSize": "96", "Places Icons Static Size": "22", "Places Icons Auto-resize": "false"}
+        rows = dict(line.split("=", 1) for line in mine[1:] if "=" in line)
+        kept = ["[KFileDialog Settings]"] + [f"{k}={v}" for k, v in {**rows, **first}.items()]
+    general = f'font={ui},10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nfixed={mono},10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n'
+    colours = emit_kde_colors(t).replace("[KDE]\n", f"[KDE]\nwidgetStyle={qt_style()}\n").replace("[General]\n", "[General]\n" + general)
+    return "\n".join([colours, "[Icons]", f"Theme={icon_theme(t['mode'] != 'light')}", "", *kept, ""])
+
+
+def emit_service_menu() -> dict[str, str]:
+    """Dolphin's right-click → Lumen (scripts/files-menu.sh)."""
+    run = Path(__file__).resolve().parent.parent / "scripts/files-menu.sh"
+    def entry(actions, mime, extra=""):
+        head = ["[Desktop Entry]", "Type=Service", f"MimeType={mime}", f"Actions={';'.join(a[0] for a in actions)};",
+                "X-KDE-Submenu=Lumen", "Icon=draw-star", "X-KDE-Priority=TopLevel"] + ([extra] if extra else [])
+        for key, name, icon, many in actions:
+            head += ["", f"[Desktop Action {key}]", f"Name={name}", f"Icon={icon}", f'Exec="{run}" {key} {"%F" if many else "%f"}']
+        return f"# {HEADER}\n" + "\n".join(head) + "\n"
+    return {
+        "lumen-files": entry([("halo", "Ask Halo about it", "help-about", True), ("whatsapp", "Send on WhatsApp…", "document-send", True),
+                              ("shelf", "Keep on the shelf", "bookmark-new", True)], "application/octet-stream;"),
+        "lumen-pictures": entry([("wallpaper", "Set as wallpaper", "preferences-desktop-wallpaper", False), ("text", "Copy the text in it", "edit-copy", False)],
+                                "image/*;", "X-KDE-MaxNumberOfUrls=1"),
+        "lumen-folders": entry([("work", "Work here (editor, Claude, server)", "utilities-terminal", False)], "inode/directory;", "X-KDE-MaxNumberOfUrls=1"),
+    }
 
 
 def emit_qt6ct(t: dict) -> tuple[str, str]:
@@ -706,7 +765,15 @@ def main() -> int:
     # so they sit *under* your own ~/.config files and never reach Plasma.
     write(OUT / "share/color-schemes/Lumen.colors", emit_kde_colors(t))
     for app in KDE_APPS:
-        write(OUT / f"xdg/{app}rc", f"# {HEADER}\n[UiSettings]\nColorScheme=Lumen\n")
+        write(OUT / f"xdg/{app}rc", f"# {HEADER}\n[UiSettings]\nColorScheme=Lumen\n" + (DOLPHIN if app == "dolphin" else ""))
+    # icons and style for KDE apps where your own kdeglobals doesn't say
+    write(OUT / "xdg/kdeglobals", f"# {HEADER}\n[Icons]\nTheme={icon_theme(t['mode'] != 'light')}\n\n[KDE]\nwidgetStyle={qt_style()}\n")
+    for name, text in emit_service_menu().items():
+        path = OUT / f"share/kio/servicemenus/{name}.desktop"
+        write(path, text)
+        path.chmod(0o755)          # KDE only runs menu entries marked executable
+    picker = OUT / "picker/kdeglobals"
+    write(picker, emit_picker(t, picker.read_text() if picker.exists() else ""))
     print(f"lumen: generated theme={t['theme']} accent={t['accent_name']} → {OUT}")
     return 0
 

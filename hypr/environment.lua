@@ -25,10 +25,11 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 if not os.getenv("QT_QPA_PLATFORMTHEME") then hl.env("QT_QPA_PLATFORMTHEME", "kde") end
 hl.env("XDG_MENU_PREFIX", "plasma-")
 
--- With qt6ct (Lumen colours), KDE apps also get Lumen's colour scheme. The
+-- KDE apps get Lumen's colour scheme and Dolphin its Lumen menu, whichever theme
+-- plugin Qt uses (yours may be "kde" because you have a qt6ct.conf of your own). The
 -- generated dirs are searched *after* your own ~/.config and ~/.local/share,
 -- so a scheme you pick in an app still wins, and kdeglobals is never touched.
-if os.getenv("QT_QPA_PLATFORMTHEME") == "qt6ct" then
+do
     local gen = (os.getenv("LUMEN_ROOT") or (os.getenv("HOME") .. "/.config/lumen")) .. "/generated"
     local function prepend(var, dir, default)
         local cur = os.getenv(var) or default

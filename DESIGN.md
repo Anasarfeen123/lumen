@@ -751,6 +751,10 @@ dark colour scheme), so `theme/build.py` also writes `generated/share/color-sche
 `[UiSettings] ColorScheme=Lumen` defaults in `generated/xdg/`. The Lumen session appends those folders to
 `XDG_DATA_DIRS` / `XDG_CONFIG_DIRS` *after* the user's own, so kdeglobals and Plasma are never touched and
 a scheme picked inside an app still wins. The overview passes the same variables to apps it launches.
+This holds with either Qt theme plugin. The file picker is a system service that reads only kdeglobals, so in Lumen
+it gets a settings folder of its own (`generated/picker`, switched on by `scripts/picker-look.sh` for this login only).
+**Players**: every one (island, mini player, control centre, lock, desktop) is built from `Transport` and `SeekLine`
+in `modules/island/content`; the cover's colour is theirs alone, the accent isn't used there.
 **Cursor**: GTK apps read it from gsettings, which is user-wide, so Lumen sets it at login and on
 `lumen set cursor`.
 

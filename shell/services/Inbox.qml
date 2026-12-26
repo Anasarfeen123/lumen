@@ -318,7 +318,7 @@ Singleton {
         function toggle(): void { root.panelOpen ? root.panelOpen = false : root.showPanel(""); }
         function reply(name: string): void { const c = root.find(name); root.showPanel(c?.key ?? ""); }
         function share(text: string): void { root.share(text, []); }
-        function shareFile(path: string): void { root.share("", [path]); }
+        function shareFile(path: string): void { root.share("", path.split("\n").filter(p => p)); }      // several: one per line
         function shareClipboard(): void { root.shareClipboard(); }
         function state(): string { return JSON.stringify({ unread: root.unreadTotal, chats: root.conversations.map(c => ({ title: c.title, unread: c.unread, avatar: c.avatar ? c.avatar.replace(/^.*\//, "…/") : "" })) }); }
     }

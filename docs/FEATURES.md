@@ -17,7 +17,8 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 - **Peek:** hover a window icon or a workspace dot for live previews, each with its title, workspace, CPU and memory (the whole process tree) and what it's playing. Click to go there; middle-click closes.
 - **The Dynamic Island** in the middle shows what's happening now:
   - a clock with a live equalizer while music plays;
-  - now playing, which expands on hover with artwork, a glow in the album's colour, a player switcher, shuffle and repeat;
+  - now playing, which expands on hover: the cover out of focus behind it, a line that ripples while it plays (click or drag to seek), lyrics, shuffle, repeat, a sleep timer, where it plays, the mini player, and a click on the cover or the name opens the app. The mini player, the control centre, the lock screen and the desktop widget use the same buttons and line;
+  - "play clair de lune" to Halo, or `/play`: finds the song on YouTube Music (with yt-dlp; only those words are looked up) and starts it in your music app;
   - notifications with actions, volume and brightness, Caps Lock and keyboard layout;
   - Wi-Fi, Bluetooth, chargers, screenshots and recording, timers, downloads, reminders and updates;
   - progress for long jobs: `lumen run -- make` shows a live bar, then ✓ or ✗ with the time taken.
@@ -120,7 +121,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 
 - **Automatic model choice (local):** your smallest text model answers (it fits in video memory, so it's fast). The model loads in the background when you open Halo. Answers show their speed in tokens per second.
 - **Skills:** type `/` for the list: `/explain`, `/summarize`, `/eli5`, `/define`, `/fix`, `/rewrite formal`, `/translate spanish`, `/reply`, `/cmd …` (one shell command, explained), `/diagnose` (reads a system snapshot), `/commit` and `/review` (from your project's diff), `/clip`, `/error`, `/tests`, `/regex`, `/pr`, `/email`, `/shorter`, `/expand`, `/actions`, `/table`, `/ideas`, `/plan`, `/proscons`, `/compare`. They are prompt templates over the same chat; how good the answer is depends on your model.
-- **At once, without a model:** `/remind 20 min stretch`, `/timer`, `/todo`, `/note`, `/event fri 7pm Concert`, `/calc`, `/find`, `/open`, `/web`, `/weather`, `/today`, `/missed`, `/battery`, `/tidy`, `/read`, `/remember`, `/clear`. The same works in words, typed or spoken: "add milk to my to-do list", "note that the key is under the mat", "google quickshell".
+- **At once, without a model:** `/remind 20 min stretch`, `/timer`, `/todo`, `/note`, `/event fri 7pm Concert`, `/calc`, `/find`, `/open`, `/play`, `/web`, `/weather`, `/today`, `/missed`, `/battery`, `/tidy`, `/read`, `/remember`, `/clear`. The same works in words, typed or spoken: "add milk to my to-do list", "note that the key is under the mat", "google quickshell".
 - **Context you choose:** Selection, Clipboard, Window, System and Project are chips. Nothing is read until its chip is on, and nothing is sent until you press Enter.
 - **With an answer:** Copy, **Insert** into the app you came from, **Save to notes**, **Retry**. Shell commands in an answer run in a terminal only after you confirm, and ones that delete or change things are flagged first.
 - **Keyboard:** <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>↑</kbd> recalls earlier questions, <kbd>Ctrl</kbd>+<kbd>L</kbd> starts over, <kbd>Ctrl</kbd>+<kbd>R</kbd> retries, Esc closes.
@@ -181,6 +182,8 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Desktop widgets** (off at first): clock (large, stacked or a dial), weather, music, today's agenda and to-dos, a month, and processor, memory and battery rings. Search for "arrange desktop widgets", or right-click a widget: drag to move (it snaps to edges, the centre and a grid), drag the corner or scroll to resize, change its style, remove or add. Weather takes the colours of the sky, music those of the cover. They stay on the wallpaper, behind windows.
 - **Theme engine:** every colour is computed in OKLCH from the tokens, and every combination passes a contrast check. Themes: Dark, Dusk, Midnight, OLED, Light, Paper. Accents: Rose, Ember, Lime, Jade, Ion, Sky, Iris, Orchid, or taken from your wallpaper, with a style (Exact, Adaptive, Subtle, Mono), an intensity, a glass level and an animation speed.
 - **Your apps match:** Dolphin, Kate, Okular, Ark and other Qt/KDE apps use a generated Lumen colour scheme, the Darkly style and your icon theme, only inside Lumen; Plasma and your own settings are untouched. Kitty and starship follow the theme too.
+- **Dolphin:** right-click → Lumen: ask Halo about the files, send them on WhatsApp, keep them on the shelf, set a picture as the wallpaper, copy the text in it, or open a folder to work in. Bigger picture previews unless you chose your own size.
+- **The window for choosing files** (uploads, Save as…) has Lumen's colours and icons and shows pictures as pictures. How you arrange it is remembered. Only inside Lumen (`scripts/picker-look.sh`).
 
 ## Lock screen and security
 

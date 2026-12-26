@@ -208,9 +208,9 @@ Singleton {
         const bg = Theme.bg, fg = Theme.text, ac = Theme.accent, m = (t) => hex(mix(bg, fg, t));
         const dark = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) < 0.5;
         return JSON.stringify({ base: dark ? "dark" : "light", colors: {
-            window: hex(bg), panel: m(0.05), surface: m(0.12), surface_hover: m(0.17), surface_active: m(0.24), outline: m(0.26),
-            text: hex(fg), secondary: m(0.70), dim: m(0.50), accent: hex(ac), accent_hover: hex(mix(ac, fg, 0.15)), on_accent: hex(bg),
-            danger: hex(Theme.error), warning: hex(Theme.warning), chat: hex(bg), bubble_in: m(0.14), bubble_out: hex(mix(bg, ac, 0.32)),
+            window: hex(bg), panel: hex(Theme.surface), surface: hex(Theme.surfaceElevated), surface_hover: hex(Theme.surfaceHover), surface_active: hex(mix(Theme.surfaceHover, ac, 0.16)), outline: hex(mix(bg, fg, 0.14)),
+            text: hex(fg), secondary: hex(Theme.textSecondary), dim: hex(Theme.textMuted), accent: hex(ac), accent_hover: hex(mix(ac, fg, 0.15)), on_accent: hex(Theme.accentInk),
+            danger: hex(Theme.error), warning: hex(Theme.warning), chat: hex(bg), bubble_in: hex(Theme.surfaceElevated), bubble_out: hex(mix(bg, ac, dark ? 0.26 : 0.2)),
             link: hex(ac), read: hex(ac) } }, null, 2) + "\n";
     }
     onZapThemeChanged: zapSoon.restart()
@@ -218,7 +218,7 @@ Singleton {
     function writeZapTheme() {
         if (!Persist.automates || !cfg.zapfastTheme || !zapfastInstalled) return;
         zapWriter.command = ["sh", "-c", 'd="$1"; [ -d "${d%/themes}" ] || exit 0; mkdir -p "$d"; f="$d/Lumen.json"; ' +
-                             'printf "%s" "$2" | cmp -s - "$f" 2>/dev/null && exit 0; printf "%s" "$2" > "$f.tmp" && mv -f "$f.tmp" "$f"', "sh", zapThemes, zapTheme];
+                             'printf "%s" "$2" | cmp -s - "$f" 2>/dev/null && exit 0; printf "%s" "$2" > "$f.tmp" && mv -f "$f.tmp" "$f" && pgrep -x zapfast >/dev/null && exec zapfast reload-themes', "sh", zapThemes, zapTheme];
         zapWriter.running = true;
     }
     onZapfastInstalledChanged: zapSoon.restart()
@@ -228,6 +228,6 @@ Singleton {
     Timer {
         interval: 8000
         running: Persist.automates && root.cfg.enabled && root.cfg.startWithLumen
-        onTriggered: if (!root.running && root.available) root.launch("")
+        onTriggered: { if (root.running || !root.available) return; if (root.clientKind === "zapfast") Quickshell.execDetached(["zapfast", "--start-hidden"]); else root.launch(""); }
     }
 }

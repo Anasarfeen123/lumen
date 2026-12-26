@@ -1,8 +1,8 @@
 // Messages (Super+Shift+W): Lumen Inbox's quick reply, dropping from under
 // the island like Halo.
 //   chats     unread first, then recent; type to find (your contact book too)
-//   compose   Enter on a chat → type → Enter → "Open WhatsApp with this
-//             message?" → Enter: WhatsApp opens with it typed in; you send it.
+//   compose   Enter on a chat → type → Enter: WhatsApp opens at that chat with
+//             it typed in; Enter there sends it.
 // Lumen never sends anything itself. Esc steps back, then closes.
 import QtQuick
 import QtQuick.Controls.Basic as QQC
@@ -24,11 +24,11 @@ PanelWindow {
                                       || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? "")
     readonly property bool showing: Inbox.panelOpen && isFocused
 
-    // stage: "list" → "compose" → "confirm"
+    // stage: "list" → "compose"
     property string stage: "list"
     property var target: null           // { key, title, provider } or a contact { title }
-    property string draftText: ""
     property int current: 0
+    readonly property bool sharing: Inbox.shareFiles.length > 0 || Inbox.shareText !== ""
 
     visible: panel.retained
     anchors { top: true; bottom: true; left: true; right: true }
@@ -43,7 +43,7 @@ PanelWindow {
 
     onShowingChanged: {
         if (!showing) return;
-        filter.text = ""; draftText = ""; current = 0;
+        filter.text = ""; current = 0;
         const c = Inbox.replyTo ? Inbox.conv(Inbox.replyTo) : null;
         if (c) { target = c; stage = "compose"; Qt.callLater(() => reply.forceActiveFocus()); }
         else { target = null; stage = "list"; Qt.callLater(() => filter.forceActiveFocus()); }
@@ -69,18 +69,15 @@ PanelWindow {
         if (!row) return;
         // Sharing files: they go on the clipboard, the chat opens, you paste
         if (Inbox.shareFiles.length) { Inbox.sendFiles(row.key || row.title, Inbox.shareFiles); close(); return; }
-        target = row; stage = "compose"; draftText = "";
+        target = row; stage = "compose";
         reply.text = Inbox.shareText;
         Qt.callLater(() => { reply.forceActiveFocus(); reply.cursorPosition = reply.length; });
     }
-    function confirmNow() {
-        if (reply.text.trim() === "") return;
-        draftText = reply.text.trim();
-        stage = "confirm";
-    }
+    // Opens the chat with your words typed in; sending is one Enter, there
     function sendNow() {
-        const d = Inbox.compose(target.key || target.title, draftText);
-        Inbox.send(d);
+        const text = reply.text.trim();
+        if (!text) return;
+        Inbox.send(Inbox.compose(target.key || target.title, text));
         close();
     }
 
@@ -126,13 +123,13 @@ PanelWindow {
                                 : Inbox.shareText ? "Send to…" : "Messages"
                             width: Math.min(implicitWidth, 300); elide: Text.ElideMiddle }
                     LText { role: "caption"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter
-                            text: win.stage === "list" && Inbox.unreadTotal ? Inbox.unreadTotal + " unread" : "" }
+                            text: win.stage === "list" && !win.sharing && Inbox.unreadTotal ? Inbox.unreadTotal + " unread" : "" }
                 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 2
-                    Pill { visible: win.stage === "list" && Inbox.unreadTotal > 0; icon: "done_all"; text: "Mark all read"; onClicked: Inbox.dismissAll() }
-                    Pill { icon: "open_in_new"; text: "Open WhatsApp"; onClicked: { Inbox.focusApp("whatsapp"); win.close(); } }
+                    Pill { visible: win.stage === "list" && !win.sharing && Inbox.unreadTotal > 0; icon: "done_all"; text: "Mark all read"; onClicked: Inbox.dismissAll() }
+                    Pill { visible: !win.sharing; icon: "open_in_new"; text: "Open WhatsApp"; onClicked: { Inbox.focusApp("whatsapp"); win.close(); } }
                     HoverTarget { width: 28; height: 28; onClicked: win.close()
                                   LIcon { anchors.centerIn: parent; icon: "close"; size: 18; color: Theme.textMuted } }
                 }
@@ -153,6 +150,28 @@ PanelWindow {
                 color: Theme.withAlpha(Theme.surfaceElevated, 0.8); border.width: 1; border.color: Theme.border
                 LText { id: shareLbl; x: 12; y: 8; width: parent.width - 24; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                         textFormat: Text.PlainText; color: Theme.textSecondary; text: Inbox.shareText }
+            }
+            // The files you're sending: pictures as themselves, the rest by name
+            Row {
+                visible: win.stage === "list" && Inbox.shareFiles.length > 0
+                spacing: Theme.space.s2
+                Repeater {
+                    model: Inbox.shareFiles.slice(0, 6)
+                    delegate: ClippingRectangle {
+                        id: chip
+                        required property string modelData
+                        required property int index
+                        readonly property int more: index === 5 && Inbox.shareFiles.length > 6 ? Inbox.shareFiles.length - 5 : 0
+                        width: 72; height: 72; radius: Theme.radius.md; color: Theme.surfaceElevated
+                        Image { id: thumb; anchors.fill: parent; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(144, 144)
+                                source: /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(chip.modelData) ? "file://" + chip.modelData.split("/").map(encodeURIComponent).join("/") : "" }
+                        LIcon { visible: thumb.status !== Image.Ready; anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 14 } icon: "draft"; size: 24; color: Theme.textSecondary }
+                        LText { visible: thumb.status !== Image.Ready; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
+                                role: "caption"; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter; textFormat: Text.PlainText; text: chip.modelData.replace(/.*\//, "") }
+                        Rectangle { visible: chip.more > 0; anchors.fill: parent; color: Theme.withAlpha(Theme.scrim, 0.6)
+                                    LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.onMedia; text: "+" + chip.more } }
+                    }
+                }
             }
             // ── list ──
             Rectangle {
@@ -230,7 +249,7 @@ PanelWindow {
 
             // ── compose ──
             Column {
-                visible: win.stage === "compose" || win.stage === "confirm"
+                visible: win.stage === "compose"
                 width: parent.width
                 spacing: Theme.space.s2
                 // What arrived this session (only if previews are on)
@@ -266,7 +285,7 @@ PanelWindow {
                             font.family: Theme.fontUi; font.pixelSize: Theme.size.body
                             background: null; padding: 0
                             Keys.onPressed: event => {
-                                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) { win.confirmNow(); event.accepted = true; }
+                                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) { win.sendNow(); event.accepted = true; }
                                 else if (event.key === Qt.Key_Escape) { if (Inbox.replyTo) win.close(); else { win.stage = "list"; filter.forceActiveFocus(); } event.accepted = true; }
                             }
                         }
@@ -274,41 +293,9 @@ PanelWindow {
                     HoverTarget {
                         anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }
                         width: 32; height: 32
-                        onClicked: win.stage === "confirm" ? win.sendNow() : win.confirmNow()
+                        onClicked: win.sendNow()
                         Rectangle { anchors.fill: parent; radius: height / 2; color: reply.text !== "" ? Theme.accent : Theme.surfaceHover }
                         LIcon { anchors.centerIn: parent; icon: "arrow_upward"; size: 18; fill: 1; color: reply.text !== "" ? Theme.accentInk : Theme.textMuted }
-                    }
-                }
-                // Confirmation — nothing leaves until you say so, and even then WhatsApp sends it, not Lumen
-                Rectangle {
-                    visible: win.stage === "confirm"
-                    width: parent.width
-                    height: confirmCol.implicitHeight + Theme.space.s3 * 2
-                    radius: Theme.radius.md
-                    color: Theme.withAlpha(Theme.accent, 0.1)
-                    border.width: 1; border.color: Theme.withAlpha(Theme.accent, 0.35)
-                    focus: win.stage === "confirm"
-                    onVisibleChanged: if (visible) forceActiveFocus()
-                    Keys.onReturnPressed: win.sendNow()
-                    Keys.onEnterPressed: win.sendNow()
-                    Keys.onEscapePressed: { win.stage = "compose"; reply.forceActiveFocus(); }
-                    Column {
-                        id: confirmCol
-                        x: Theme.space.s3; y: Theme.space.s3
-                        width: parent.width - Theme.space.s3 * 2
-                        spacing: Theme.space.s2
-                        LText { role: "bodyStrong"; text: "Open WhatsApp with this message?" }
-                        LText {
-                            width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textSecondary
-                            text: WhatsApp.numberFor(win.target?.title ?? "") !== ""
-                                ? "The chat with " + win.target.title + " opens with your message typed in. Press Enter there to send."
-                                : "WhatsApp opens with your message ready — pick " + (win.target?.title ?? "the chat") + " there, then send. (Save their number in Settings → WhatsApp to go straight to the chat.)"
-                        }
-                        Row {
-                            spacing: Theme.space.s2
-                            Pill { primary: true; icon: "send"; text: "Open WhatsApp  ⏎"; onClicked: win.sendNow() }
-                            Pill { icon: "edit"; text: "Edit  Esc"; onClicked: { win.stage = "compose"; reply.forceActiveFocus(); } }
-                        }
                     }
                 }
             }
@@ -318,7 +305,8 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 role: "caption"; color: Theme.textMuted; font.pixelSize: Theme.size.caption
                 visible: text !== ""
-                text: win.stage === "list" && Inbox.shareFiles.length ? "Pick a chat, then paste with Ctrl+V" : ""
+                text: win.stage === "list" && Inbox.shareFiles.length ? "Pick a chat, then paste with Ctrl+V"
+                    : win.stage !== "compose" ? "" : WhatsApp.numberFor(win.target?.title ?? "") !== "" ? "Enter opens the chat with this typed in. You send it there." : "Enter opens WhatsApp with this typed in. Pick the chat there, then send."
             }
         }
     }

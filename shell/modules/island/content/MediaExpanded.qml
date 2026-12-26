@@ -1,13 +1,15 @@
-// media (expanded) — art, title, artist, controls, seekable progress.
+// media (expanded): the cover, what's playing, the shared buttons and line
+// (Transport, SeekLine), and one quiet row underneath.
 //   ╭──────────────────────────────────────────╮
-//   │ [art]  Title                    ⏮ ⏯ ⏭  │
-//   │        Artist                            │
-//   │        ♪ the line being sung             │
-//   │ 1:42 ━━━━━━━━━━━━━━━━━━━━━━░░░░░░░ 3:30   │
-//   │ [players]                [Lyrics] ⤮ ↻   │
+//   │ [cover]  Title                  ⏮ (⏯) ⏭ │
+//   │          Artist                          │
+//   │          the line being sung             │
+//   │ 1:42 ~~~~~~~~~~~~~~~~~|━━━━━━━━━━━ 3:30   │
+//   │ YT Music ↗            lyrics ⤮ ↻ ☾ 🎧 ⧉ │
 //   ╰──────────────────────────────────────────╯
-// Lyrics (LRCLIB, Settings → Sound): the current line sits softly under the
-// artist; the Lyrics chip opens three lines that glide up as the song plays.
+// Under the pointer, the row's left side says what an icon does.
+// Lyrics (LRCLIB, Settings → Sound): the current line sits under the artist;
+// the lyrics icon opens three lines that glide up as the song plays.
 import QtQuick
 import qs.theme
 import qs.components
@@ -16,26 +18,20 @@ import qs.services
 Item {
     id: root
     implicitWidth: Theme.island.expandedWidth - 2 * Theme.space.s4
-    implicitHeight: 64 + Theme.space.s3 + (lyricsView.visible ? lyricsView.height + Theme.space.s3 : 0)
-                    + 16 + (ctrls.visible ? 26 + Theme.space.s2 : 0)
+    implicitHeight: art.height + Theme.space.s3 + (lyricsView.visible ? lyricsView.height + Theme.space.s3 : 0) + line.height + Theme.space.s2 + foot.height
     Behavior on implicitHeight { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
 
     // Lyrics are looked up only while this view is on screen
     Binding { target: Lyrics; property: "wanted"; value: root.visible || MusicApp.pipVisible || MusicApp.lockShowing }
     readonly property bool showLyrics: Lyrics.mode && Lyrics.available
+    property string hint: ""
 
-    // Position only needs refreshing while this view is on screen.
-    Timer {
-        interval: 1000; repeat: true
-        running: root.visible && Media.playing
-        onTriggered: Media.active?.positionChanged()
-    }
-
-    // ── Art (scroll: this player's volume) ──
-    Art { id: art; source: Media.artUrl; size: 64 }
+    // ── the cover (click: the app · scroll: this player's volume) ──
+    Art { id: art; source: Media.artUrl; size: 72 }
     MouseArea {
         anchors.fill: art
-        acceptedButtons: Qt.NoButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { Island.unpin(); MusicApp.openPlayer(); }
         onWheel: w => {
             const p = Media.active;
             if (!p?.volumeSupported || !p.canControl) return;
@@ -43,110 +39,15 @@ Item {
             Island.system("volume_up", Media.playerName(p) + " · " + Math.round(p.volume * 100) + "%", "");
         }
     }
-
-    // Several players → pick which one this controls; shuffle / repeat when supported
-    // Players: a strip that stops before the controls on the right and
-    // scrolls sideways when there are many; long names are trimmed
-    Item {
-        id: extras
-        visible: true
-        anchors { left: parent.left; right: ctrls.left; rightMargin: Theme.space.s2; bottom: parent.bottom }
-        height: 26
-        ListView {
-            anchors.fill: parent
-            orientation: ListView.Horizontal
-            spacing: 6
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: Media.players.length > 1 ? Media.players : []
-            delegate: HoverTarget {
-                required property var modelData
-                readonly property bool on: modelData === Media.active
-                width: pl.width + 18; height: 24
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                Rectangle { anchors.fill: parent; radius: height / 2; z: -1
-                            color: on ? Theme.withAlpha(Theme.text, 0.14) : "transparent"; border.width: 1; border.color: Theme.border }
-                LText { id: pl; anchors.centerIn: parent; role: "caption"; color: on ? Theme.text : Theme.textMuted
-                        width: Math.min(implicitWidth, 130); elide: Text.ElideRight
-                        text: (modelData.isPlaying ? "♪ " : "") + Media.playerName(modelData) }
-                onClicked: Media.choose(modelData)
-            }
-        }
-    }
-    Row {
-        id: ctrls
-        anchors { right: parent.right; bottom: parent.bottom }
-        visible: Media.present
-        height: 26
-        spacing: 2
-        // picture in picture: pop the player out (a PiP already up: next corner; right-click puts it back)
-        HoverTarget {
-            width: 28; height: 26
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: m => { if (m.button === Qt.RightButton) Pip.back(); else if (Pip.active) Pip.corner("next"); else Pip.popPlayer(); }
-            LIcon { anchors.centerIn: parent; icon: Pip.active ? "picture_in_picture_alt" : "picture_in_picture"; size: 17; color: Pip.active ? Theme.accent : Theme.textMuted }
-        }
-        // where it plays: click for the next output
-        HoverTarget {
-            visible: Audio.sinks.length > 1
-            width: 28; height: 26
-            onClicked: {
-                const s = Audio.sinks, i = s.indexOf(Audio.sink);
-                const next = s[(i + 1) % s.length];
-                Audio.setSink(next);
-                Island.system("speaker", "Playing on " + Audio.label(next), "");
-            }
-            LIcon { anchors.centerIn: parent; icon: /bluez|head|buds/i.test((Audio.sink?.name ?? "") + Audio.deviceName) ? "headphones" : "speaker"; size: 17; color: Theme.textMuted }
-        }
-        // sleep timer: 15 → 30 → 60 min → off
-        HoverTarget {
-            width: Media.sleepLeft ? slRow.implicitWidth + 12 : 28; height: 26
-            onClicked: Media.sleepCycle()
-            Row { id: slRow; anchors.centerIn: parent; spacing: 2
-                  LIcon { icon: "bedtime"; size: 16; color: Media.sleepLeft ? Theme.accent : Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                  LText { visible: Media.sleepLeft > 0; role: "caption"; color: Theme.accent; text: Media.sleepLeft + "m"; anchors.verticalCenter: parent.verticalCenter } }
-        }
-        HoverTarget {
-            id: lyricsChip
-            visible: Lyrics.available
-            width: lyRow.implicitWidth + 16; height: 24
-            anchors.verticalCenter: parent.verticalCenter
-            onClicked: Lyrics.mode = !Lyrics.mode
-            Rectangle { anchors.fill: parent; radius: height / 2; z: -1
-                        color: Lyrics.mode ? Theme.withAlpha(Theme.accent, 0.18) : "transparent"
-                        border.width: 1; border.color: Lyrics.mode ? Theme.withAlpha(Theme.accent, 0.5) : Theme.border }
-            Row { id: lyRow; anchors.centerIn: parent; spacing: 4
-                  LIcon { icon: "lyrics"; size: 14; color: Lyrics.mode ? Theme.accent : Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                  LText { role: "caption"; text: "Lyrics"; color: Lyrics.mode ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter } }
-        }
-        HoverTarget {
-            visible: Media.shuffleOk
-            width: 28; height: 26; onClicked: Media.toggleShuffle()
-            LIcon { anchors.centerIn: parent; icon: "shuffle"; size: 17; color: (Media.active?.shuffle ?? false) ? Theme.accent : Theme.textMuted }
-        }
-        HoverTarget {
-            visible: Media.loopOk
-            width: 28; height: 26; onClicked: Media.cycleLoop()
-            readonly property int ls: Media.active?.loopState ?? 0
-            LIcon { anchors.centerIn: parent; icon: parent.ls === 1 ? "repeat_one" : "repeat"; size: 17; color: parent.ls === 0 ? Theme.textMuted : Theme.accent }
-        }
-    }
-
     Column {
-        anchors { left: art.right; leftMargin: Theme.space.s3; right: controls.left; rightMargin: Theme.space.s2; verticalCenter: art.verticalCenter }
+        anchors { left: art.right; leftMargin: Theme.space.s3; right: controls.left; rightMargin: Theme.space.s3; verticalCenter: art.verticalCenter }
         spacing: 2
-        LText { width: parent.width; role: "heading"; text: Media.title || "Nothing playing"; elide: Text.ElideRight }
-        LText { width: parent.width; role: "body"; color: Theme.textSecondary; text: Media.artist; elide: Text.ElideRight; visible: text !== "" }
-        // The line being sung, softly (hidden while the full lyrics are open)
-        LText {
-            width: parent.width
-            visible: !root.showLyrics && Lyrics.state === "synced" && text !== ""
-            role: "caption"
-            color: Theme.withAlpha(Media.hasTint ? Qt.lighter(Media.tint, 1.35) : Theme.accent, 0.9)
-            elide: Text.ElideRight
-            text: Lyrics.current ? "♪  " + Lyrics.current : ""
-        }
+        LText { width: parent.width; role: "heading"; text: Media.title || "Nothing playing"; elide: Text.ElideRight; textFormat: Text.PlainText }
+        LText { width: parent.width; role: "body"; color: Theme.textSecondary; text: Media.artist; elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText }
+        LText { width: parent.width; role: "caption"; color: line.ink; elide: Text.ElideRight; textFormat: Text.PlainText
+                visible: !root.showLyrics && Lyrics.state === "synced" && text !== ""; text: Lyrics.current }
     }
+    Transport { id: controls; dot: 40; anchors { right: parent.right; verticalCenter: art.verticalCenter } }
 
     // ── Lyrics ──
     Item {
@@ -184,128 +85,85 @@ Item {
                     text: modelData.text || "♪"
                     font.pixelSize: isNow ? 17 : 13
                     font.weight: isNow ? Font.DemiBold : Font.Normal
-                    color: isNow ? Theme.text : Theme.textMuted
+                    color: isNow ? Theme.text : Theme.textSecondary
                     opacity: isNow ? 1 : dist === 1 ? 0.7 : 0.3
                     Behavior on font.pixelSize { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
                 }
             }
         }
-
         // Plain lyrics (no timing): scroll through them yourself
         Flickable {
             anchors.fill: parent
             visible: Lyrics.state === "plain"
-            contentHeight: plainCol.height
+            contentHeight: plainText.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            Column {
-                id: plainCol
-                width: parent.width
-                spacing: 4
-                LText { role: "caption"; color: Theme.textMuted; text: "Lyrics without timing" }
-                LText { width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: Lyrics.plain; verticalAlignment: Text.AlignTop }
-            }
+            LText { id: plainText; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: Lyrics.plain; verticalAlignment: Text.AlignTop }
         }
-
-        LText {
-            anchors.centerIn: parent
-            visible: Lyrics.state === "instrumental"
-            color: Theme.textMuted
-            text: "♪  Instrumental"
-        }
+        LText { anchors.centerIn: parent; visible: Lyrics.state === "instrumental"; color: Theme.textSecondary; text: "Instrumental" }
     }
 
-    Row {
-        id: controls
-        anchors { right: parent.right; verticalCenter: art.verticalCenter }
-        spacing: Theme.space.s1
-        HoverTarget {
-            width: 32; height: 32; onClicked: Media.previous()
-            LIcon { anchors.centerIn: parent; icon: "skip_previous"; fill: 1; color: Theme.text }
-        }
-        Rectangle {
-            width: 36; height: 36; radius: height / 2
-            // Takes the album's colour when it has one, so the player feels of a piece with the glow
-            readonly property color base: Media.hasTint ? Media.tint : Theme.accent
-            color: playArea.containsMouse ? Qt.lighter(base, 1.12) : base
-            Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
-            LIcon { anchors.centerIn: parent; icon: Media.playing ? "pause" : "play_arrow"; fill: 1; color: Theme.accentInk; size: 20 }
-            MouseArea { id: playArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Media.toggle() }
-        }
-        HoverTarget {
-            width: 32; height: 32; onClicked: Media.next()
-            LIcon { anchors.centerIn: parent; icon: "skip_next"; fill: 1; color: Theme.text }
-        }
-    }
+    SeekLine { id: line; anchors { left: parent.left; right: parent.right; bottom: foot.top; bottomMargin: Theme.space.s2 } height: 16; timeInk: Theme.textSecondary }
 
-    // Progress
+    // ── the row underneath ──
     Item {
-        anchors { left: parent.left; right: parent.right; bottom: extras.visible ? extras.top : parent.bottom; bottomMargin: extras.visible ? Theme.space.s2 : 0 }
-        height: 16
-        readonly property real frac: Media.length > 0 ? Math.min(1, (Media.active?.position ?? 0) / Media.length) : 0
+        id: foot
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 28
 
-        LText { id: pos; role: "caption"; color: Theme.textMuted; text: Media.formatTime(Media.active?.position ?? 0); anchors.verticalCenter: parent.verticalCenter }
-        LText { id: len; role: "caption"; color: Theme.textMuted; text: Media.formatTime(Media.length); anchors { right: parent.right; verticalCenter: parent.verticalCenter } }
-        Rectangle {
-            id: track
-            anchors { left: pos.right; right: len.left; leftMargin: Theme.space.s2; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-            height: seek.containsMouse ? 6 : 4
-            radius: height / 2
-            color: "transparent"
-            Behavior on height { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-            property real played: width * parent.frac
-            Behavior on played { NumberAnimation { duration: 1000; easing.type: Easing.Linear } }
-            // the rest of the song: a quiet straight line
-            Rectangle { x: track.played + 4; width: Math.max(0, track.width - track.played - 4); height: track.height; radius: track.radius
-                        anchors.verticalCenter: parent.verticalCenter; color: Theme.surfaceHover }
-            // what's played: a line that ripples while it plays and lies flat when paused
-            Canvas {
-                id: wave
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, track.played) + 2; height: 14
-                property real amp: Media.playing && !Theme.reducedMotion && !seek.containsMouse ? 2.4 : 0
-                Behavior on amp { NumberAnimation { duration: Theme.motion.large; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
-                property real phase: 0
-                NumberAnimation on phase { running: wave.amp > 0 && root.visible; from: 0; to: 2 * Math.PI; duration: 1400; loops: Animation.Infinite }
-                onPhaseChanged: requestPaint()
-                onAmpChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onPaint: {
-                    const g = getContext("2d");
-                    g.reset();
-                    g.lineWidth = track.height;
-                    g.lineCap = "round";
-                    g.strokeStyle = Media.hasTint ? Qt.lighter(Media.tint, 1.35) : Theme.text;
-                    g.beginPath();
-                    const mid = height / 2, end = width - track.height / 2;
-                    for (let x = track.height / 2; x <= end; x += 2) {
-                        const y = mid + amp * Math.sin(x / 5.5 - phase);
-                        if (x === track.height / 2) g.moveTo(x, y); else g.lineTo(x, y);
-                    }
-                    g.stroke();
-                }
+        LText { id: said; anchors { left: parent.left; right: tools.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+                role: "caption"; color: Theme.textSecondary; elide: Text.ElideRight; text: root.hint; opacity: root.hint ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } } }
+        // the player: click to open it. Several: click one to control it
+        ListView {
+            id: who
+            anchors { left: parent.left; leftMargin: -8; right: tools.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+            height: 26
+            orientation: ListView.Horizontal
+            spacing: 2
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            opacity: root.hint ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
+            model: Media.players
+            delegate: HoverTarget {
+                required property var modelData
+                readonly property bool on: modelData === Media.active
+                width: name.width + 16 + (on ? 16 : 0); height: 26
+                onClicked: { if (!on) { Media.choose(modelData); return; } Island.unpin(); MusicApp.openPlayer(); }
+                LText { id: name; x: 8; anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: on ? Theme.text : Theme.textSecondary
+                        width: Math.min(implicitWidth, 120); elide: Text.ElideRight; text: Media.playerName(modelData) }
+                LIcon { visible: on; anchors { left: name.right; leftMargin: 3; verticalCenter: parent.verticalCenter } icon: "arrow_outward"; size: 13; color: Theme.textSecondary }
             }
-            // the playhead
-            Rectangle { x: track.played - width / 2 + 1; anchors.verticalCenter: parent.verticalCenter; width: 4; height: 12; radius: 2
-                        color: Media.hasTint ? Qt.lighter(Media.tint, 1.35) : Theme.text; visible: track.parent.frac > 0 }
-            // hover: the time you'd jump to
-            Rectangle {
-                visible: seek.containsMouse && Media.canSeek
-                x: Math.max(0, Math.min(track.width - width, seek.mouseX - 6 - width / 2)); y: -24
-                width: tip.implicitWidth + 10; height: 18; radius: height / 2
-                color: Theme.surfaceElevated; border.width: 1; border.color: Theme.border
-                LText { id: tip; anchors.centerIn: parent; role: "caption"
-                        text: Media.formatTime(Media.length * Math.max(0, Math.min(1, (seek.mouseX - 6) / track.width))) }
+        }
+
+        component Tool: IconButton {
+            id: tool
+            property string says
+            property bool on: false
+            width: 30; height: 28
+            iconSize: 18; fill: on ? 1 : 0
+            tone: on ? line.ink : Theme.textSecondary
+            onContainsMouseChanged: if (containsMouse) root.hint = Qt.binding(() => tool.says); else root.hint = "";
+        }
+        Row {
+            id: tools
+            anchors { right: parent.right; rightMargin: -6; verticalCenter: parent.verticalCenter }
+            visible: Media.present
+            Tool { visible: Lyrics.available; icon: "lyrics"; on: Lyrics.mode; says: Lyrics.mode ? "Hide lyrics" : "Lyrics"; onActivated: Lyrics.mode = !Lyrics.mode }
+            Tool { visible: Media.shuffleOk; icon: "shuffle"; on: Media.active?.shuffle ?? false; says: on ? "Shuffle is on" : "Shuffle"; onActivated: Media.toggleShuffle() }
+            Tool { visible: Media.loopOk; readonly property int ls: Media.active?.loopState ?? 0; icon: ls === 1 ? "repeat_one" : "repeat"; on: ls !== 0
+                   says: ls === 1 ? "Repeating this song" : ls ? "Repeating all" : "Repeat"; onActivated: Media.cycleLoop() }
+            Tool { icon: "bedtime"; on: Media.sleepLeft > 0; says: on ? "Stops in " + Media.sleepLeft + " min" : "Sleep timer"; onActivated: Media.sleepCycle() }
+            Tool {
+                visible: Audio.sinks.length > 1
+                icon: /bluez|head|buds/i.test((Audio.sink?.name ?? "") + Audio.deviceName) ? "headphones" : "speaker"
+                says: "Playing on " + Audio.label(Audio.sink)
+                onActivated: { const s = Audio.sinks; Audio.setSink(s[(s.indexOf(Audio.sink) + 1) % s.length]); }
             }
-            MouseArea {
-                id: seek
-                anchors.fill: parent; anchors.margins: -6
-                enabled: Media.canSeek
-                hoverEnabled: true
-                cursorShape: Media.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: mouse => Media.seekTo(Math.max(0, Math.min(1, (mouse.x - 6) / track.width)))
-            }
+            Tool { icon: "picture_in_picture_alt"; on: MusicApp.pipShown; says: on ? "Close mini player" : "Mini player"
+                   onActivated: { if (MusicApp.pipShown) MusicApp.closePip(); else { Island.unpin(); MusicApp.showPip(); } } }
         }
     }
 }

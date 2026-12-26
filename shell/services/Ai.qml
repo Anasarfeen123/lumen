@@ -225,6 +225,7 @@ Singleton {
         { id: "find",      icon: "search",           label: "Find a file",   hint: "/find <part of its name>",                own: a => "find file " + a },
         { id: "open",      icon: "open_in_new",      label: "Open",          hint: "/open <an app or folder>",                own: a => "open " + a },
         { id: "web",       icon: "travel_explore",   label: "Search the web", hint: "/web <what to look for>",                own: a => "google " + a },
+        { id: "play",      icon: "music_note",       label: "Play a song",   hint: "/play <song or artist>",                  own: a => "play " + a },
         { id: "weather",   icon: "partly_cloudy_day", label: "Weather",      hint: "Now and today",                           own: () => "weather" },
         { id: "today",     icon: "wb_sunny",         label: "Brief me",      hint: "Your day at a glance",                    own: () => "brief me" },
         { id: "missed",    icon: "inbox",            label: "What did I miss?", hint: "Messages and notifications",           own: () => "what did I miss" },
@@ -846,7 +847,7 @@ Singleton {
         function toggle(): void { root.toggle(); }
         function ask(q: string): void { root.show(); root.send(q); }
         // Attach a file (call again for more, up to 5); Halo opens with them
-        function files(path: string): void { root.show(); if (path.startsWith("/") && !root.files.includes(path) && root.files.length < 5) root.files = root.files.concat([path]); }
+        function files(paths: string): void { root.show(); for (const p of paths.split("\n")) if (p.startsWith("/") && !root.files.includes(p) && root.files.length < 5) root.files = root.files.concat([p]); }
     }
     IpcHandler {
         target: "aiTest"

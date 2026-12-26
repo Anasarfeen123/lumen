@@ -9,6 +9,7 @@ import Quickshell.Widgets
 import qs.theme
 import qs.components
 import qs.services
+import qs.modules.island.content
 
 Item {
     id: face
@@ -193,12 +194,7 @@ Item {
         Image { anchors.fill: parent; source: Media.artUrl; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(parent.width * 2, parent.height * 2); asynchronous: true
                 opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.motion.large } } }
     }
-    component Buttons: Row {
-        spacing: 6 * face.u
-        Press { icon: "skip_previous"; label: "Previous"; onClicked: Media.active?.previous(); anchors.verticalCenter: parent.verticalCenter }
-        Press { icon: Media.playing ? "pause" : "play_arrow"; label: Media.playing ? "Pause" : "Play"; dot: 42; strong: true; onClicked: Media.toggle() }
-        Press { icon: "skip_next"; label: "Next"; onClicked: Media.active?.next(); anchors.verticalCenter: parent.verticalCenter }
-    }
+    component Buttons: Transport { dot: 40 * face.u; ink: Theme.onMedia; hover: Theme.withAlpha(Theme.onMedia, 0.16) }
     Component {
         id: music
         Row {

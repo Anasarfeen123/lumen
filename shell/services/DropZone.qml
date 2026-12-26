@@ -134,6 +134,7 @@ Singleton {
 
     IpcHandler {
         target: "dropzone"
+        function shelve(paths: string): void { root.run("shelve", paths.split("\n").filter(p => p)); }      // one per line
         function open(): void { root.show(); }
         function close(): void { root.hide(); }
         function toggle(): void { root.toggle(); }
