@@ -25,6 +25,7 @@ Singleton {
 
     // ── settings (~/.local/state/lumen/meeting.json) ──
     readonly property bool enabled: settings.holdNotifications
+    readonly property alias prefs: settings
     function setEnabled(on) { settings.holdNotifications = on; }
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lumen/meeting.json"
@@ -36,6 +37,9 @@ Singleton {
         JsonAdapter {
             id: settings
             property bool holdNotifications: true
+            property string takeNotes: "ask"        // ask | always | never (MeetingNotes)
+            property string language: "en"          // en | mixed
+            property bool keepAudio: false
         }
     }
 
@@ -101,7 +105,7 @@ Singleton {
     readonly property bool acts: Persist.automates || mockLive
     // A short grace so a mic blip (a voice message, a test) isn't a "call"
     Timer { id: startGrace; interval: root.mockLive ? 0 : 4000; onTriggered: if (root.live) root.begin() }
-    Timer { id: endGrace; interval: root.saved?.mock ? 300 : 6000; onTriggered: if (!root.live) root.end() }
+    Timer { id: endGrace; interval: root.saved?.mock ? 300 : MeetingNotes.recording ? 15000 : 6000; onTriggered: if (!root.live) root.end() }
     onLiveChanged: {
         if (live) { endGrace.stop(); if (!saved) startGrace.restart(); }
         else { startGrace.stop(); if (saved) endGrace.restart(); }
@@ -116,12 +120,15 @@ Singleton {
         if (hold && !mockLive) Notifications.setDnd(true, true);
         if (saved.caffeine) Caffeine.on = true;             // no dimming mid-call
         if (saved.countdown) Countdown.toggle();            // pause the focus timer
+        const notes = settings.takeNotes === "always" && !MeetingNotes.recording;
+        if (notes) MeetingNotes.start(true);
         // a quick mic check: which microphone is live, and whether it's muted
         Island.push({ kind: "halo", key: "halo:call", priority: Island.priority.system, duration: 8000, force: true,
                       data: { key: "call", icon: icon, title: "On a call" + (appName ? " · " + appName : ""), level: "asked", duration: 8000, speak: false,
-                              text: "Mic: " + Audio.label(Audio.source) + (Audio.micMuted ? " — muted" : " — live") + (hold ? " · notifications held" : ""),
+                              text: "Mic: " + Audio.label(Audio.source) + (Audio.micMuted ? " — muted" : " — live") + (notes ? " · taking notes" : hold ? " · notifications held" : ""),
                               tone: Audio.micMuted ? "concerned" : "normal",
-                              actions: [{ label: Audio.micMuted ? "Unmute" : "Mute", icon: Audio.micMuted ? "mic" : "mic_off", run: () => Audio.toggleMicMute() }] } });
+                              actions: [settings.takeNotes !== "ask" || MeetingNotes.recording ? null : { label: "Take notes", icon: "edit_note", run: () => MeetingNotes.start(true) },
+                                        { label: Audio.micMuted ? "Unmute" : "Mute", icon: Audio.micMuted ? "mic" : "mic_off", run: () => Audio.toggleMicMute() }].filter(a => a) } });
     }
     function end() {
         if (!saved) return;
@@ -133,11 +140,12 @@ Singleton {
         const held = s.mock ? mockHeld : Math.max(0, Notifications.count - heldAt);
         const mins = Math.max(1, Math.round((Date.now() - since) / 60000));
         const app = s.app ?? appName;
+        const noted = MeetingNotes.recording && MeetingNotes.byCall;
         // notes while it's fresh: a dated note in Lumen Notes, opened ready to write
         Island.push({ kind: "halo", key: "halo:callend", priority: Island.priority.system, duration: 12000, force: true,
                       data: { key: "callend", icon: "call_end", title: "Call ended · " + mins + " min", level: "asked", duration: 12000, speak: false,
-                              text: s.dnd || s.mock ? (held === 0 ? "No notifications waited" : held === 1 ? "1 notification held" : held + " notifications held") : "",
-                              actions: [{ label: "Write notes", icon: "edit_note", run: () => root.notes(app, mins) }] } });
+                              text: noted ? "Your notes are on their way" : s.dnd || s.mock ? (held === 0 ? "No notifications waited" : held === 1 ? "1 notification held" : held + " notifications held") : "",
+                              actions: noted ? [] : [{ label: "Write notes", icon: "edit_note", run: () => root.notes(app, mins) }] } });
     }
     // "Meeting · Teams · 1 Nov 15:30" — created, then opened in Notes
     property bool notesPending: false

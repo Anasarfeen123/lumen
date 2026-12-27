@@ -54,6 +54,7 @@ Singleton {
         { title: "Find my pointer", glyph: "my_location", keys: "find pointer cursor mouse where lost locate", fn: () => PointerFinder.find(), delay: true },
         { title: "All windows", glyph: "view_cozy", keys: "expose all windows every workspace grid overview mission control", fn: () => Expose.show(), delay: true },
         { title: "Scan a QR code", glyph: "qr_code_scanner", keys: "qr code scan barcode wifi link read", fn: () => HaloExtras.scanQr() },
+        { title: "Take meeting notes", glyph: "edit_note", keys: "take meeting notes record call summary transcript minutes", state: () => MeetingNotes.recording, fn: () => MeetingNotes.recording ? MeetingNotes.stop() : MeetingNotes.start() },
         { title: "Live captions", glyph: "closed_caption", keys: "live captions subtitles transcribe video call deaf hear text speech", state: () => Captions.on, fn: () => Captions.toggle() },
         { title: "Mirror", glyph: "photo_camera_front", keys: "mirror webcam camera check myself selfie before call preview", cmd: [Theme.lumenRoot + "/scripts/mirror.sh"] },
         { title: "Turn the screen off", glyph: "desktop_access_disabled", keys: "screen off display off dpms blank monitor off keep awake music", cmd: ["sh", "-c", 'sleep 0.6; hyprctl dispatch "hl.dsp.dpms({ action = [[off]] })"'], delay: true },

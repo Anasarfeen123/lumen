@@ -129,6 +129,30 @@ Page {
     }
 
     Group {
+        title: "Meeting notes"
+        SetRow {
+            icon: "edit_note"
+            title: "Take notes in calls"
+            description: "On this computer. Tell the others you record"
+            Segmented { options: [{ id: "ask", label: "Ask" }, { id: "always", label: "Always" }, { id: "never", label: "Never" }]
+                        current: Meeting.prefs.takeNotes; onPicked: id => Meeting.prefs.takeNotes = id }
+        }
+        SetRow {
+            icon: "translate"
+            title: "Spoken language"
+            description: Meeting.prefs.language === "mixed" ? "Any language. Slower, and less exact" : "Mixed for any other language, or several"
+            Segmented { options: [{ id: "en", label: "English" }, { id: "mixed", label: "Mixed" }]
+                        current: Meeting.prefs.language; onPicked: id => Meeting.prefs.language = id }
+        }
+        SetRow {
+            icon: "graphic_eq"
+            title: "Keep the recording"
+            description: "In Music/Meetings. Otherwise it's deleted once the notes are written"
+            LSwitch { checked: Meeting.prefs.keepAudio; onToggled: Meeting.prefs.keepAudio = !checked }
+        }
+    }
+
+    Group {
         title: "Apps"
         visible: page.apps.length > 0
         Repeater {

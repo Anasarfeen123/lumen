@@ -77,13 +77,40 @@ and preserves its name. Removing a swatch affects only this palette.
 
 Click the Ribbon's on-air chip, or search for Meeting tray. Mute the system mic,
 choose a microphone or speaker device, run a ten-second live mic-level check,
-return to the detected call, create
-meeting notes, hold notifications, keep awake, and request a camera preview.
+return to the detected call, take
+notes, turn on live captions, hold notifications, keep awake, and request a camera preview.
 The mic check keeps no recording and stops on closing Tools or leaving the page.
 Activity indicators reuse Meeting mode's detection and the compositor's capture
 events. They do not identify the exact shared window. Manage camera and sharing
 in the meeting app. Changing the default device may require selecting that
 device in an app that pins its own input/output.
+
+## Meeting notes
+
+When a call starts, press **Take notes** on its card (or <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>M</kbd>,
+the Meeting page, "Take meeting notes" in search, or "take notes" to Halo). Your
+microphone and what you hear are recorded as two tracks. When the call ends, a note
+appears in Lumen Notes: a summary, to-dos, decisions, key points, open questions
+and the transcript.
+
+- **Mark this moment** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>M</kbd> again) gives a moment its own place in the note.
+- **Catch me up** tells you what was said in the last five minutes.
+- **Afterwards:** copy the notes without the transcript, or add your to-dos to the planner.
+- **Settings → Notifications → Meeting notes:** ask, always or never; English or mixed languages; keep the recording.
+
+Everything happens on this computer: Parakeet or whisper.cpp for the words, and an
+Ollama model for the notes (without one you get the transcript). The audio is
+deleted once the note is saved. If the computer goes off in the middle, the notes
+of what was recorded are written the next time.
+
+Good to know:
+
+- Tell the others you're recording. In many places you need their permission.
+- Muting yourself *in the meeting app* doesn't mute the recording; muting the
+  microphone in Lumen does.
+- It hears everything the speakers play, so music ends up in there too.
+- It knows you from the others, but not the others from each other.
+- Check names and numbers: speech recognition and small models make mistakes.
 
 ## Visual system
 

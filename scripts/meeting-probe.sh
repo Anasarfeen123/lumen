@@ -15,6 +15,7 @@ mic)
         ($s | map({key: (.index | tostring), value: .name}) | from_entries) as $name
         | [ .[]
             | select((.corked // false) | not)
+            | select((.properties["application.name"] // "") != "Lumen meeting notes")
             | select(($name[(.source | tostring)] // "") | endswith(".monitor") | not)
             | { app: (.properties["application.name"] // .properties["application.process.binary"] // "An app"),
                 bin: (.properties["application.process.binary"] // ""),

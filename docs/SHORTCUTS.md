@@ -59,6 +59,7 @@
 | Keys | Action |
 |---|---|
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> | Live captions |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>M</kbd> | Meeting: take notes, then mark a moment |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Reopen the app you just closed |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>F</kbd> | Find the pointer |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>D</kbd> | Draw on the screen |

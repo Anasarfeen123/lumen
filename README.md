@@ -89,6 +89,7 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 - **Passwords and sign-in codes** in one KeePass file on your computer, with your face or a master password (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>K</kbd>).
 - **Calendars and mail:** your calendars in the planner with Join buttons, and new mail in the island with sign-in codes ready to copy.
 - **Draw on the screen** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>D</kbd>): shapes that straighten themselves, a board, and ink that can stay while you work.
+- **Meeting notes:** a summary, decisions and to-dos of any online call, written on your computer; mark a moment, or catch up on what you missed. [How it works](docs/TOOLS.md#meeting-notes)
 - **The island, deeper:** synced lyrics, a scrubbable Now timeline of the last hour, Meeting mode, battery forecast.
 - **Your server:** its health, a terminal and its files, daily backups to it, and one folder shared by laptop, server and phone (over Tailscale and Syncthing).
 - **Backups & recovery:** hard-link snapshots to a USB drive; `lumen recovery` from a TTY.

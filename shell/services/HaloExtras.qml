@@ -191,8 +191,18 @@ Singleton {
             return { glyph: "queue_music", title: "Playing " + m[1], own: () => root.dj(m[1]) };
         if (/^(journal|write (in )?my journal|open (my |today'?s )?journal|daily journal|diary)$/.test(l))
             return { glyph: "auto_stories", title: "Today's journal", own: () => root.journal() };
-        if (/^(record|start recording) (the |this |my )?(lecture|class|lesson|talk|meeting)$/.test(l))
+        if (/^(record|start recording) (the |this |my )?(lecture|class|lesson|talk)$/.test(l))
             return { glyph: "mic", title: "Recording the lecture", own: () => root.lectureStart() };
+        if (/^(take|start|make) (the )?(meeting |call )?notes( (of|for|on) (this|the|my) (meeting|call))?$|^(record|start recording|summari[sz]e) (the |this |my )?(meeting|call)$/.test(l) && !MeetingNotes.recording)
+            return { glyph: "edit_note", title: "Taking notes", own: () => MeetingNotes.start() };
+        if (MeetingNotes.recording) {
+            if (/^(catch me up|what did i miss|what did (they|he|she) (just )?say|what were they saying|summari[sz]e (the |this )?(meeting|call)( so far)?)$/.test(l))
+                return { glyph: "history", title: "Catching you up", own: () => { DesktopTools.show("meeting"); MeetingNotes.catchUp(5); } };
+            if (/^(mark|star|remember) (this|that)( moment| part)?$|^(that'?s|this is) important$/.test(l))
+                return { glyph: "star", title: "Marked", own: () => MeetingNotes.mark() };
+            if (/^(stop|end|finish) (the )?(meeting |call )?(notes|recording|taking notes)$/.test(l))
+                return { glyph: "stop_circle", title: "Notes stopped", own: () => MeetingNotes.stop() };
+        }
         if (/^stop (the )?(recording|lecture)( recording)?$/.test(l) && lecture.running)
             return { glyph: "stop_circle", title: "Stopped", own: () => root.lectureStop() };
         return null;

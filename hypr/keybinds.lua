@@ -77,6 +77,7 @@ key("SUPER + D", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle
 key("SUPER + ALT + P", hl.dsp.window.pin(), "Keep on all workspaces")
 group("Tools")
 key("CTRL + SUPER + C", global("lumen:captions"), "Live captions")
+key("CTRL + SUPER + M", global("lumen:meetingNotes"), "Meeting: take notes, then mark a moment")
 key("CTRL + SUPER + SHIFT + T", global("lumen:reopenClosed"), "Reopen the app you just closed")
 key("CTRL + SUPER + F", global("lumen:findPointer"), "Find the pointer")
 key("CTRL + SUPER + D", global("lumen:draw"), "Draw on the screen")

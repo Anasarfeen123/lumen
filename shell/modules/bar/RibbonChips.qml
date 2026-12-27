@@ -55,6 +55,7 @@ Item {
     // ── left shoulder: grows leftward from the island ──
     Shoulder {
         id: left
+        alone: !root.shown && onAir.want
         rightToLeft: true
         x: root.centre - root.islandHalf - root.gap - width
         room: root.centre - root.islandHalf - root.gap - root.leftLimit - root.gap
@@ -62,7 +63,8 @@ Item {
         // On air: the mic or camera is in use (a privacy light; always first)
         Chip {
             id: onAir
-            want: Meeting.onAir || Meeting.live
+            always: true
+            want: Meeting.onAir || Meeting.live || MeetingNotes.recording
             onClicked: DesktopTools.show("meeting", "left")
             Rectangle {
                 width: 8; height: 8; radius: height / 2
@@ -74,8 +76,16 @@ Item {
                     NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
                 }
             }
-            LIcon { anchors.verticalCenter: parent.verticalCenter; icon: Meeting.icon; size: 15; fill: 1; color: Theme.error }
-            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: Meeting.label; color: Theme.text }
+            LIcon { anchors.verticalCenter: parent.verticalCenter; icon: MeetingNotes.recording ? "edit_note" : Meeting.icon; size: 15; fill: 1; color: Theme.error }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; color: Theme.text
+                    text: MeetingNotes.recording ? "Notes · " + MeetingNotes.minutes(clock.date.getTime()) + " min" : Meeting.label }
+        }
+        // The call is over, its notes are being written
+        Chip {
+            want: MeetingNotes.busy && !MeetingNotes.recording
+            onClicked: DesktopTools.show("meeting", "left")
+            LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "edit_note"; size: 15; color: Theme.accent }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: "Notes · " + Math.round(MeetingNotes.progress * 100) + "%" }
         }
         // A long file operation stays reachable while you work elsewhere.
         Chip {
@@ -271,10 +281,11 @@ Item {
         id: sh
         property bool rightToLeft: false
         property real room: 0
+        property bool alone: false          // no bar behind it (an empty desktop): only a chip that must be seen
         layoutDirection: rightToLeft ? Qt.RightToLeft : Qt.LeftToRight
         spacing: Theme.space.s2
         height: parent.height
-        opacity: root.shown && room > 40 ? 1 : 0
+        opacity: (root.shown || alone) && room > 40 ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Theme.motion.normal } }
         // Decide which chips fit, in order
@@ -283,11 +294,12 @@ Item {
             for (const c of children) {
                 if (c.want === undefined) continue;
                 const w = c.naturalWidth + (used > 0 ? spacing : 0);
-                c.fits = c.want && used + w <= room;
+                c.fits = c.want && (root.shown || c.always) && used + w <= room;
                 if (c.fits) used += w;
             }
         }
         onRoomChanged: Qt.callLater(fit)
+        Connections { target: root; function onShownChanged() { Qt.callLater(sh.fit); } }
         Component.onCompleted: Qt.callLater(fit)
     }
 
@@ -305,6 +317,7 @@ Item {
     component Chip: HoverTarget {
         id: chip
         property bool want: false
+        property bool always: false
         property bool fits: false
         default property alias content: chipRow.data
         readonly property real naturalWidth: chipRow.implicitWidth + Theme.space.s2 * 2
@@ -315,6 +328,7 @@ Item {
         height: Theme.barHeight - Theme.space.s2
         anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
+        GlassSurface { z: -1; anchors.fill: parent; radius: chip.radius; visible: chip.always && !root.shown }
         Row { id: chipRow; anchors.centerIn: parent; spacing: 6; height: parent.height }
         // Arrives gently when it becomes relevant
         opacity: fits ? 1 : 0
