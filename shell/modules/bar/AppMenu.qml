@@ -115,7 +115,7 @@ Item {
         motionOrigin: Item.TopLeft
         id: menu
         anchor.window: root.barWindow
-        anchor.rect.x: root.mapToItem(root.barWindow.contentItem, 0, 0).x - margin
+        anchor.rect.x: { openings; return root.mapToItem(root.barWindow.contentItem, 0, 0).x - margin; }
         anchor.rect.y: Theme.edgeGap + Theme.barHeight + Theme.space.s2 - margin
         contentWidth: 300
         contentHeight: body.implicitHeight + Theme.space.s2 * 2

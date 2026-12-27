@@ -96,7 +96,7 @@ HoverTarget {
         motionOrigin: Item.TopRight
         id: drawer
         anchor.window: root.window
-        anchor.rect.x: root.mapToItem(root.window.contentItem, root.width, 0).x - contentWidth - margin
+        anchor.rect.x: { openings; return root.mapToItem(root.window.contentItem, root.width, 0).x - contentWidth - margin; }
         anchor.rect.y: Theme.edgeGap + Theme.barHeight + Theme.space.s2 - margin
         contentWidth: 300
         contentHeight: (stack.length ? menuPage.implicitHeight : body.implicitHeight) + Theme.space.s2 * 2

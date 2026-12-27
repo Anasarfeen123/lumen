@@ -6,7 +6,9 @@
 // closes it; Esc closes too. (Not the xdg-popup grab: that is refused unless a
 // click came first, so a popup opened with a shortcut never appeared.)
 //
-//   anchor.rect.x/y: pass the PANEL's position minus `margin`.
+//   anchor.rect.x/y: pass the PANEL's position minus `margin`. From mapToItem, write it
+//   as `{ openings; return … }`: mapToItem alone is worked out once, before the bar is
+//   laid out, and the popup then opens at the far left.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -19,6 +21,7 @@ PopupWindow {
     property real contentHeight: 200
     property int margin: 28
     property bool shown: false
+    property int openings: 0            // goes up just before each opening
     property int motionOrigin: Item.Top
     property Item initialFocus: null
     property Item returnFocus: null
@@ -35,6 +38,7 @@ PopupWindow {
         inner.at = null;
         SurfaceState.claim(pop);
         restoreOnClose = false;
+        openings++;
         visible = true; shown = true;
         Qt.callLater(() => { if (pop.visible && pop.shown) (pop.initialFocus || inner).forceActiveFocus(Qt.PopupFocusReason); });
     }

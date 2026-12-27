@@ -81,7 +81,7 @@ HoverTarget {
         returnFocus: root
         motionOrigin: Item.TopRight
         anchor.window: root.window
-        anchor.rect.x: Math.min(root.window.width - Theme.edgeGap - contentWidth, root.mapToItem(root.window.contentItem, 0, 0).x) - margin
+        anchor.rect.x: { openings; return Math.min(root.window.width - Theme.edgeGap - contentWidth, root.mapToItem(root.window.contentItem, 0, 0).x) - margin; }
         anchor.rect.y: Theme.edgeGap + Theme.barHeight + Theme.space.s2 - margin
         contentWidth: 340
         contentHeight: body.implicitHeight + Theme.space.s2 * 2
