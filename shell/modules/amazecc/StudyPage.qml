@@ -114,7 +114,7 @@ AppPage {
                     LText {
                         required property var modelData
                         color: modelData.pct < Amazecc.cfg.threshold ? Theme.error : Theme.warning
-                        text: (modelData.kind === "lab" ? "Lab attendance " : "Attendance ") + modelData.pct + "%" + (modelData.left > 0 ? " · " + (modelData.needAll ? "attend every class" : "can miss " + modelData.canMiss + " of " + modelData.left) : "")
+                        text: (modelData.kind === "lab" ? "Lab attendance " : "Attendance ") + modelData.pct + "%" + (modelData.left > 0 ? " · " + (modelData.canMiss <= 0 ? "attend every class" : "can miss " + modelData.canMiss + " of the " + modelData.left + " left") : "")
                     }
                 }
                 LText { visible: !!cc.modelData.lastTopic; width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted; text: "Last class: " + cc.modelData.lastTopic }

@@ -452,7 +452,8 @@ Singleton {
         const now = new Date();
         const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT"];
         const week = days.map(d => d + ": " + ((Amazecc.data.week ?? {})[d] ?? []).map(c => Amazecc.clockLabel(c.start) + "-" + Amazecc.clockLabel(c.end) + " " + c.title + (c.kind === "lab" ? " (lab)" : "") + (c.venue ? " @" + c.venue : "")).join("; ")).join("\n");
-        const att = Amazecc.courses.filter(c => c.total).map(c => "- " + c.title + " (" + c.code + ", " + c.kind + "): " + c.attended + "/" + c.total + " = " + c.pct + "% · can miss " + Amazecc.skippable(c) + (c.pct < Amazecc.cfg.threshold ? " · needs the next " + Amazecc.needed(c) : "") + Amazecc.trendText(c)).join("\n");
+        const planOf = c => { const p = Study.plan(c.id); return !p?.left ? "" : " · " + p.left + " classes left this semester, can miss " + Math.max(0, p.canMiss) + " of them" + (p.back ? ", back at the minimum on " + p.back + " attending all" : ""); };
+        const att = Amazecc.courses.filter(c => c.total).map(c => "- " + c.title + " (" + c.code + ", " + c.kind + "): " + c.attended + "/" + c.total + " = " + c.pct + "% · can miss " + Amazecc.skippable(c) + (c.pct < Amazecc.cfg.threshold ? " · needs the next " + Amazecc.needed(c) : "") + planOf(c) + Amazecc.trendText(c)).join("\n");
         const marks = Amazecc.marks.map(m => {
             const t = Amazecc.targets(m);
             const tg = t && !t.done ? "\n  FAT (out of 100, worth " + Amazecc.fatWeight + "%) needed per grade, range = all remaining internals full … at the current rate (" + Math.round(t.rate * 100) + "%): "

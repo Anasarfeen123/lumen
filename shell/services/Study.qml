@@ -56,11 +56,21 @@ Singleton {
     function refresh() {
         run(["overview"], r => { if (r.ok) root.overview = r; });
         run(["pyq", "list"], r => { if (r.ok) root.papers = r.papers; });
-        run(["attendance"], r => { if (r.ok) root.attendance = r.courses; });
+        planAttendance();
         run(["missed"], r => { if (r.ok) root.missed = r.missed; });
         run(["recent", "10"], r => { if (r.ok) root.recent = r.files; });
         run(["backup"], r => { root.backup = r; });
     }
+    // the rest of the semester, course by course; again after every sync and at a new minimum
+    property string resumes: ""             // the next day with classes, "yyyy-MM-dd"
+    property string lastDay: ""
+    function planAttendance() {
+        run(["attendance", String(Amazecc.cfg.threshold)], r => { if (r.ok) { root.attendance = r.courses; root.resumes = r.resumes ?? ""; root.lastDay = r.lastDay ?? ""; } });
+    }
+    function plan(id) { return attendance.find(x => x.id === id) ?? null; }
+    Connections { target: Amazecc; enabled: root.on; function onDataChanged() { planSoon.restart(); } }
+    Connections { target: Amazecc.cfg; enabled: root.on; function onThresholdChanged() { planSoon.restart(); } }
+    Timer { id: planSoon; interval: 800; onTriggered: root.planAttendance() }
     Component.onCompleted: if (on) refresh()
     onOnChanged: if (on) refresh()
 

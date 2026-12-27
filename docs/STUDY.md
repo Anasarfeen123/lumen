@@ -57,6 +57,13 @@ lines and headed sections in your cheat sheets, plus `flashcards.json`; a file w
 Again / Hard / Good / Easy) · **Find notes** (by subject, file type, and name vs contents)
 · **Events & buses** (search, kind, this week / month, free).
 
+## Attendance for the rest of the semester
+
+From your timetable and VTOP's academic calendar (holidays, Saturdays that follow another
+day), the Attendance page says for each course when you're back at the minimum if you attend
+everything, and how many of the classes left you can miss and still end at it. A lab counts
+twice in VTOP and is missed as a whole. Class reminders say so when you can't miss one.
+
 ## What comes up
 
 For a chosen subject, Past papers shows its topics by how often the papers ask them. The

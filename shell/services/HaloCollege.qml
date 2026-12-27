@@ -341,6 +341,13 @@ Singleton {
     // ── bunk budget: what each course can spare, this week ──
     function budgetCard() {
         if (!on) return needsSetup();
+        // the rest of the semester by the academic calendar, once it's worked out
+        const plans = Study.attendance.filter(p => p.total && p.left);
+        if (plans.length)
+            return card("savings", "What you can still miss",
+                        plans.slice().sort((a, b) => a.canMiss - b.canMiss).map(p => Amazecc.courseName(p) + ": " + (p.needAll ? "can't reach " + Amazecc.cfg.threshold + "% any more"
+                            : (p.canMiss === 0 ? "none" : p.canMiss) + " of the " + p.left + " left" + (p.back ? ", back at " + Amazecc.cfg.threshold + "% on " + Qt.formatDate(new Date(p.back + "T12:00"), "d MMM") + " if you attend all" : ""))).join("\n"),
+                        [], plans.some(p => p.canMiss <= 0) ? "concerned" : "normal");
         const all = Amazecc.courses.filter(c => c.total).sort((a, b) => Amazecc.skippable(a) - Amazecc.skippable(b));
         const total = all.reduce((n, c) => n + Amazecc.skippable(c), 0);
         return card("savings", "Bunk budget · " + total + " class" + (total === 1 ? "" : "es") + " to spare",

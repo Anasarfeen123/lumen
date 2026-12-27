@@ -515,7 +515,8 @@ Singleton {
             const now = new Date();
             if (now.getHours() !== 21) return;
             const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-            const risky = root.skipImpact(tomorrow).filter(x => x.below);
+            // under the minimum already: only when there are hardly any left to miss, else it says this every night
+            const risky = root.skipImpact(tomorrow).filter(x => x.below && (!x.wasBelow || (Study.plan(x.course.id)?.canMiss ?? 0) <= 1));
             if (!risky.length || !root.remindFlag("skipwarn:" + root.dateKey(tomorrow))) return;
             const names = risky.map(x => root.courseName(x.course) + " (" + x.before + "% → " + x.after.toFixed(1) + "%)").join(", ");
             root.notify("event_busy", "Tomorrow: don't skip " + (risky.length === 1 ? "this" : "these"), names);
@@ -690,7 +691,8 @@ Singleton {
                 const when = mins === 0 ? "Starting now" : "In " + mins + " min";
                 // Attendance on the line: say so (Halo's college sense)
                 const co = courses.find(x => x.id === c.id);
-                const att = co?.total ? (co.pct < cfg.threshold ? co.pct + "% — needs this one" : co.pct < cfg.threshold + 5 ? co.pct + "% — don't skip" : "") : "";
+                const left = Study.plan(c.id)?.canMiss ?? 99;
+                const att = co?.total ? left <= 0 ? "you can't miss this one" : (co.pct < cfg.threshold ? co.pct + "% — needs this one" : co.pct < cfg.threshold + 5 ? co.pct + "% — don't skip" : "") : "";
                 if (cfg.classReminders && !asleep)
                     Island.push({ kind: "device", key: "amazecc:class", priority: Island.priority.system, duration: 9000, queueable: true,
                                   data: { icon: c.kind === "lab" ? "science" : "school", title: c.title,

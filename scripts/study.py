@@ -19,8 +19,8 @@ VTOP's lecture plans and syllabi, and your progress. Standard library only.
                                    those files; --get saves them into the course's notes folder
   study.py missed                  classes you were marked absent for (from the attendance
                                    history), with that day's topic from the lecture plan
-  study.py attendance              classes left this semester per course, and how many you
-                                   can still miss and stay at or above 75 %
+  study.py attendance [75]         classes left this semester per course, how many you can still miss
+                                   and end at that minimum, and when you're back at it
   study.py topics <code>           what comes up: the course's topics.json if it has one, else how often
                                    each lecture-plan (or syllabus) topic shows up in its past papers
   study.py index                   (re)build the text index of your notes and PDFs (incremental)
@@ -960,33 +960,51 @@ def cmd_missed():
     out({"ok": True, "missed": missed, "since": days[0] if days else None})
 
 
-def cmd_attendance():
-    snap = snapshot()
-    days = {d["date"]: d for d in snap.get("days", [])}
-    today = dt.date.today()
-    instr = sorted(d for d, x in days.items() if x.get("kind") == "instructional")
-    last = instr[-1] if instr else None
+def class_units(cls):
+    """how much one class adds to VTOP's count: a lab sits in two slots and counts twice"""
+    return max(1, round((cls["end"] - cls["start"]) / 50)) if cls.get("kind") == "lab" else 1
+
+
+def upcoming_classes(snap, today):
+    """every class still to come this semester: [(date, class)], by the academic calendar"""
     names = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-    left = {}
-    d = today
-    while last and d.isoformat() <= last:
-        x = days.get(d.isoformat())
-        if x and x.get("kind") == "instructional":
-            # a Saturday that follows another day's timetable ("Day Order")
-            order = x.get("order")
-            wd = names[d.weekday()] if not order else str(order).upper()[:3]
-            for cls in snap.get("week", {}).get(wd, []):
-                left[cls["id"]] = left.get(cls["id"], 0) + 1
-        d += dt.timedelta(days=1)
+    res = []
+    for x in sorted((d for d in snap.get("days", []) if d.get("kind") == "instructional" and d["date"] >= today.isoformat()), key=lambda d: d["date"]):
+        # a Saturday that follows another day's timetable ("Day Order")
+        wd = str(x["order"]).upper()[:3] if x.get("order") else names[dt.date.fromisoformat(x["date"]).weekday()]
+        res += [(x["date"], cls) for cls in snap.get("week", {}).get(wd, [])]
+    return res
+
+
+def plan_attendance(c, coming, need):
+    """one course's rest of the semester: coming = [(date, units)], need = the minimum in %"""
+    a, t, need = c.get("attended") or 0, c.get("total") or 0, need / 100
+    left, back = sum(u for _, u in coming), None
+    x, y = a, t
+    for d, u in coming:                                         # attending everything: when is the minimum reached?
+        if y and x / y >= need - 1e-9:
+            break
+        x, y = x + u, y + u
+        if x / y >= need - 1e-9:
+            back = d
+            break
+    spare = a + left - need * (t + left)                        # classes you can miss and still end at the minimum
+    unit = max([u for _, u in coming] or [1])                   # a lab is missed as a whole
+    can = int((spare + 1e-9) // unit) if spare > -1e-9 else -1
+    return {"left": len(coming), "canMiss": min(can, len(coming)), "needAll": can < 0, "back": back, "next": coming[0][0] if coming else None,
+            "below": bool(t) and a / t < need - 1e-9, "endPct": round(100 * (a + left) / (t + left), 1) if t + left else None}
+
+
+def cmd_attendance(need=75):
+    """what's left this semester per course: canMiss and left are sessions (a lab is one)"""
+    snap = snapshot()
+    coming = upcoming_classes(snap, dt.date.today())
     rows = []
     for c in snap.get("courses", []):
-        a, t, n = c.get("attended") or 0, c.get("total") or 0, left.get(c["id"], 0)
-        # largest k with (a + n - k) / (t + n) ≥ 0.75
-        k = int((a + n) - 0.75 * (t + n))
-        rows.append({"id": c["id"], "code": c["code"], "title": c["title"], "kind": c.get("kind"), "pct": c.get("pct"),
-                     "attended": a, "total": t, "left": n, "canMiss": max(-1, min(n, k)) if k >= 0 else -1,
-                     "needAll": k < 0, "endPct": round(100 * (a + n) / (t + n), 1) if t + n else None})
-    out({"ok": True, "lastDay": last, "courses": rows})
+        mine = [(d, class_units(cls)) for d, cls in coming if cls["id"] == c["id"]]
+        rows.append(dict({"id": c["id"], "code": c["code"], "title": c["title"], "kind": c.get("kind"), "pct": c.get("pct"),
+                          "attended": c.get("attended") or 0, "total": c.get("total") or 0}, **plan_attendance(c, mine, need)))
+    out({"ok": True, "lastDay": coming[-1][0] if coming else None, "resumes": coming[0][0] if coming else None, "courses": rows})
 
 
 def words(s):
@@ -1591,7 +1609,7 @@ def main():
         elif cmd == "missed":
             cmd_missed()
         elif cmd == "attendance":
-            cmd_attendance()
+            cmd_attendance(float(rest[0]) if rest else 75)
         elif cmd == "topics" and rest:
             cmd_topics(rest[0].upper())
         elif cmd == "materials" and rest:

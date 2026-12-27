@@ -104,6 +104,28 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(len(self.S.parse_cards(text, "a.md")), 1)
         self.assertEqual(self.S.parse_cards("<!-- no flashcards -->\n" + text, "a.md"), [])
 
+    def test_attendance_plan(self):
+        S = self.S
+        days = ["2027-01-%02d" % d for d in range(4, 24)]
+        p = S.plan_attendance({"attended": 2, "total": 5}, [(d, 1) for d in days], 75)
+        self.assertEqual((p["back"], p["canMiss"], p["left"], p["below"]), ("2027-01-10", 3, 20, True))      # 9/12; 22 - 0.75 * 25 = 3.25
+        lab = S.plan_attendance({"attended": 0, "total": 2}, [(d, 2) for d in days[:10]], 75)
+        self.assertEqual((lab["canMiss"], lab["left"], lab["back"]), (1, 10, "2027-01-06"))                  # 20 - 0.75 * 22 = 3.5 → one lab
+        gone = S.plan_attendance({"attended": 0, "total": 9}, [(days[0], 1)], 75)
+        self.assertEqual((gone["canMiss"], gone["needAll"], gone["back"]), (-1, True, None))
+        fine = S.plan_attendance({"attended": 9, "total": 10}, [(days[0], 1)], 75)
+        self.assertEqual((fine["below"], fine["back"], fine["canMiss"]), (False, None, 1))
+
+    def test_upcoming_follows_the_calendar(self):
+        S = self.S
+        import datetime as dt
+        snap = {"week": {"MON": [{"id": "M", "start": 480, "end": 580, "kind": "lab"}], "SAT": []},
+                "days": [{"date": "2027-01-04", "kind": "instructional"}, {"date": "2027-01-09", "kind": "instructional", "order": "MON"},
+                         {"date": "2027-01-11", "kind": "holiday"}, {"date": "2026-12-07", "kind": "instructional"}]}
+        got = S.upcoming_classes(snap, dt.date(2027, 1, 1))
+        self.assertEqual([d for d, _ in got], ["2027-01-04", "2027-01-09"])
+        self.assertEqual(S.class_units(got[0][1]), 2)
+
     def test_exam_type(self):
         S = self.S
         self.assertEqual(S.exam_type("CAT1"), "CAT 1")

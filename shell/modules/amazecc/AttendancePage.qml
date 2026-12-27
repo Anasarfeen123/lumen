@@ -1,5 +1,6 @@
 // Attendance: every course as a ring, with what you can miss (or must
-// attend), its trend this week, and "what if I skip …" for the next days.
+// attend) this semester, when you're back at the minimum, its trend this week,
+// and "what if I skip …" for the next days.
 import QtQuick
 import Quickshell
 import qs.theme
@@ -14,6 +15,21 @@ AppPage {
     property var skipDay: null
     readonly property var impact: skipDay ? Amazecc.skipImpact(skipDay) : []
     function impactOf(c) { return impact.find(x => x.course.id === c.id) ?? null; }
+
+    function day(iso) { return iso ? Qt.formatDate(new Date(iso + "T12:00"), "ddd d MMM") : ""; }
+    // the semester in a sentence: only while something is under the minimum
+    readonly property var under: Study.attendance.filter(p => p.below)
+    readonly property var lost: under.filter(p => p.needAll)
+    LText {
+        visible: page.under.length > 0
+        width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary
+        text: {
+            const last = page.under.map(p => p.back ?? "").sort().pop();
+            return (page.lost.length ? page.lost.map(p => Amazecc.courseName(p)).join(", ") + " can't reach " + Amazecc.cfg.threshold + "% any more. " : "")
+                 + (page.lost.length < page.under.length ? (page.lost.length ? "The other " + (page.under.length - page.lost.length) : page.under.length === 1 ? "The one" : "All " + page.under.length)
+                    + " under " + Amazecc.cfg.threshold + "% can still get back. Attend every class and it's done by " + page.day(last) + "." : "");
+        }
+    }
 
     // What if I skip …
     Row {
@@ -55,6 +71,7 @@ AppPage {
             Card {
                 id: cc
                 required property var modelData
+                readonly property var plan: Study.plan(modelData.id)
                 readonly property var hit: page.impactOf(modelData)
                 readonly property real shownPct: hit ? hit.after : (modelData.pct ?? 0)
                 readonly property string tone: !modelData.total ? "none" : shownPct < Amazecc.cfg.threshold ? "error" : shownPct < Amazecc.cfg.threshold + 5 ? "warning" : "normal"
@@ -76,13 +93,17 @@ AppPage {
                         LText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; role: "bodyStrong"; text: Amazecc.courseName(cc.modelData) }
                         LText { role: "caption"; color: Theme.textMuted; visible: !!cc.modelData.total; text: (cc.modelData.total ?  cc.modelData.attended + " of " + cc.modelData.total + " classes" : "") }
                         LText {
+                            visible: text !== ""
                             width: parent.width; wrapMode: Text.Wrap; role: "caption"
                             color: cc.tone === "error" ? Theme.error : cc.tone === "warning" ? Theme.warning : Theme.textSecondary
                             text: !cc.modelData.total ? "No classes yet"
                                   : cc.hit ? "Skipping " + cc.hit.n + (cc.hit.n === 1 ? " class" : " classes") + ": " + cc.hit.before + "% → " + cc.hit.after.toFixed(1) + "%"
-                                  : cc.modelData.pct < Amazecc.cfg.threshold ? "Attend the next " + Amazecc.needed(cc.modelData)
-                                  : Amazecc.skippable(cc.modelData) === 0 ? "Don't miss the next one" : "Can miss " + Amazecc.skippable(cc.modelData)
+                                  : cc.modelData.pct < Amazecc.cfg.threshold ? (cc.plan?.needAll ? "Can't reach " + Amazecc.cfg.threshold + "% any more" + (cc.plan.endPct ? " · " + cc.plan.endPct + "% at best" : "")
+                                        : cc.plan?.back ? "Back at " + Amazecc.cfg.threshold + "% on " + page.day(cc.plan.back) + " if you attend all" : "Attend the next " + Amazecc.needed(cc.modelData))
+                                  : Amazecc.skippable(cc.modelData) === 0 ? "Don't miss the next one" : cc.plan?.left ? "" : "Can miss " + Amazecc.skippable(cc.modelData)
                         }
+                        LText { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textMuted
+                                text: { const p = cc.plan; return !p?.left || p.needAll ? "" : p.canMiss === 0 ? "None to spare in the " + p.left + " left" : "Can miss " + p.canMiss + " of the " + p.left + " left"; } }
                         LText { visible: text !== ""; role: "caption"; color: Theme.textMuted; text: Amazecc.trendText(cc.modelData).replace(/^ · /, "") }
                     }
                 }
