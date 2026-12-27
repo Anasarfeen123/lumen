@@ -7,12 +7,14 @@ KeePassDX (Android) and Strongbox (iPhone) open the same file.
 
   vault.py serve     what the shell runs: one JSON request per line in, one answer out.
                      The open file is only in this process's memory; it's gone on lock.
+  vault.py passwd [file]     change the master password, in a terminal
 
   {"do": "state", "file": path}          {"state": "missing" | "none" | "locked" | "open", …}
   {"do": "create" | "unlock", "password": …, "remember": bool}
   {"do": "face"}                         look at you (Gaze), then the key from your keyring
   {"do": "remember", "on": bool, "password": …}    keep that key in the login keyring, or forget it
   {"do": "lock"}
+  {"do": "rekey", "old", "password"}     another master password
   {"do": "codes"}                        [{id, code, left, period}]
   {"do": "copy" | "type", "id", "what": "password" | "user" | "code" | "login"}
   {"do": "show", "id"}                   {password, notes}
@@ -21,6 +23,8 @@ KeePassDX (Android) and Strongbox (iPhone) open the same file.
   {"do": "make", "length", "words"}      a new password
   {"do": "scan"}                         a code's QR on the screen: {title, user, otp}
   {"do": "import", "path"}               a browser's or Bitwarden's CSV
+  {"do": "pass_make" | "pass_get", …}    passkeys, for scripts/passkey.py: {"pass": {auth, sig, …}}
+  {"do": "pass_drop", "id"}              forget an entry's passkey
 
 Passwords come in on stdin and go out through the clipboard (marked as a password, so
 no history keeps it; cleared after 30 s) or as key presses: never on a command line.
@@ -48,6 +52,52 @@ STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") /
 CLEAR_AFTER = 30
 KEEP_COPIES = 5
 KEYRING = ["application", "lumen", "type", "vault"]
+
+
+# ── passkeys (WebAuthn) ─────────────────────────────────────────────────────
+# Kept in the entry the way KeePassXC and KeePassDX keep theirs, so either can use them.
+KPEX = "KPEX_PASSKEY_"
+
+
+def b64(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def unb64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def auth_data(rp, verified, synced, present=True, credential=b""):
+    """What gets signed: which site, that you were there, that it was you."""
+    flags = (0x01 if present else 0) | (0x04 if verified else 0) | (0x18 if synced else 0) | (0x40 if credential else 0)
+    return hashlib.sha256(rp.encode()).digest() + bytes([flags]) + bytes(4) + credential
+
+
+def new_key(algs):
+    """(private key as PEM, public key as COSE, algorithm): the first kind the site takes."""
+    from cryptography.hazmat.primitives import serialization as ser
+    from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+    from passkey import dump
+    alg = next(a for a in algs if a in (-7, -8))
+    if alg == -7:
+        key = ec.generate_private_key(ec.SECP256R1())
+        n = key.public_key().public_numbers()
+        cose = {1: 2, 3: -7, -1: 1, -2: n.x.to_bytes(32, "big"), -3: n.y.to_bytes(32, "big")}
+    else:
+        key = ed25519.Ed25519PrivateKey.generate()
+        cose = {1: 1, 3: -8, -1: 6, -2: key.public_key().public_bytes(ser.Encoding.Raw, ser.PublicFormat.Raw)}
+    return key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption()).decode(), dump(cose), alg
+
+
+def sign(pem, data):
+    from cryptography.hazmat.primitives import hashes, serialization as ser
+    from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
+    key = ser.load_pem_private_key(pem.encode(), None)
+    if isinstance(key, ec.EllipticCurvePrivateKey):
+        return key.sign(data, ec.ECDSA(hashes.SHA256()))
+    if isinstance(key, rsa.RSAPrivateKey):                  # KeePassXC can make these
+        return key.sign(data, padding.PKCS1v15(), hashes.SHA256())
+    return key.sign(data)
 
 
 # ── which site the browser shows ────────────────────────────────────────────
@@ -263,6 +313,30 @@ class Vault:
             os.umask(old)
         return self.do_unlock(r)
 
+    def do_rekey(self, r):
+        new = r.get("password", "")
+        if len(new) < 8:
+            return self.state(error="At least 8 characters")
+        before = self.password
+        try:
+            self.open(r["old"])                     # also when it's open already: is it really you?
+        except Exception as e:
+            if before:
+                self.open(before)
+            return self.state(error="Wrong password" if "redential" in type(e).__name__ else "This file can't be opened")
+        self.kp.password = self.password = new
+        try:
+            self.save()                             # opens the new one with the new password before it replaces the old
+        except Exception:
+            self.open(r["old"])
+            raise
+        # Face ID opens it with the password in the keyring: that one too, or not at all
+        had = subprocess.run(["secret-tool", "lookup", *KEYRING], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 if shutil.which("secret-tool") else False
+        if had and not self.keyring(new):
+            self.keyring(None)
+            return self.state(rekeyed=True, remembered=False)
+        return self.state(rekeyed=True)
+
     def do_lock(self, r):
         self.kp = self.password = None
         return self.state()
@@ -306,7 +380,59 @@ class Vault:
     def entries(self):
         return sorted(({"id": e.uuid.hex, "title": e.title or e.url or "(no name)", "user": e.username or "", "url": e.url or "",
                         "group": "" if e.group is None or e.group.is_root_group else e.group.name or "",
-                        "password": bool(e.password), "code": self.otp(e) is not None} for e in self.all()), key=lambda x: x["title"].lower())
+                        "password": bool(e.password), "passkey": self.passkey(e), "code": self.otp(e) is not None} for e in self.all()), key=lambda x: x["title"].lower())
+
+    def passkey(self, e):
+        """{"rp", "id"} when it has one: whose it is, and its public name."""
+        p = e.custom_properties
+        rp, id_ = p.get(KPEX + "RELYING_PARTY"), p.get(KPEX + "CREDENTIAL_ID")
+        return {"rp": rp, "id": id_.rstrip("="), "user": p.get(KPEX + "USERNAME") or e.username or ""} if rp and id_ and p.get(KPEX + "PRIVATE_KEY_PEM") else None
+
+    def do_pass_make(self, r):
+        self.fresh()
+        have = [k for k in map(self.passkey, self.all()) if k and k["rp"] == r["rp"]]
+        if {k["id"] for k in have} & set(r["exclude"]):
+            return {"n": r["n"], "pass": {"error": "excluded"}}
+        from passkey import AAGUID
+        name = r["user"] or r["display"]
+        pem, cose, alg = new_key(r["algs"])
+        cred = secrets.token_bytes(32)
+        auth = auth_data(r["rp"], r["verified"], True, credential=AAGUID + struct.pack(">H", len(cred)) + cred + cose)
+        sig = sign(pem, auth + unb64(r["hash"]))
+        # again for the same account there: the site forgets the old one, and so does this
+        old = next((e for e in self.all() if (k := self.passkey(e)) and k["rp"] == r["rp"] and e.custom_properties.get(KPEX + "USER_HANDLE") == r["handle"]), None)
+        host = lambda u: re.sub(r"^www\.", "", (urllib.parse.urlsplit(u if "://" in (u or "") else "https://" + (u or "")).hostname or "").lower())
+        e = old or next((e for e in self.all() if name and e.username == name and not self.passkey(e) and (host(e.url) == r["rp"] or host(e.url).endswith("." + r["rp"]))), None)
+        if e is None:
+            e = self.kp.add_entry(self.kp.root_group, r["rpName"].strip() or r["rp"], name, "", url="https://" + r["rp"], force_creation=True)
+        else:
+            e.save_history()
+        for k, v, hidden in (("USERNAME", name, False), ("CREDENTIAL_ID", b64(cred), True), ("PRIVATE_KEY_PEM", pem, True), ("RELYING_PARTY", r["rp"], False),
+                             ("USER_HANDLE", r["handle"], True), ("FLAG_BE", "1", False), ("FLAG_BS", "1", False)):
+            e.set_custom_property(KPEX + k, v, protect=hidden)
+        e.touch(modify=True)
+        self.save()                                         # only once it's on the disk does the site hear of it
+        return self.state(n=r["n"], **{"pass": {"auth": b64(auth), "sig": b64(sig), "alg": alg}})
+
+    def do_pass_get(self, r):
+        e = self.find(r["id"])
+        k = self.passkey(e) if e else None
+        if not k or k["rp"] != r["rp"] or (r["allow"] and k["id"] not in r["allow"]):
+            return {"n": r["n"], "pass": {"error": "none"}}
+        p = e.custom_properties
+        auth = auth_data(k["rp"], r["verified"], p.get(KPEX + "FLAG_BE") == "1", r["up"])
+        handle = p.get(KPEX + "USER_HANDLE") or ""
+        return {"n": r["n"], "pass": {"id": k["id"], "auth": b64(auth), "sig": b64(sign(p[KPEX + "PRIVATE_KEY_PEM"], auth + unb64(r["hash"]))), "handle": handle.rstrip("="), "user": k["user"]}}
+
+    def do_pass_drop(self, r):
+        self.fresh()
+        e = self.find(r["id"])
+        if e and self.passkey(e):
+            e.save_history()
+            for k in [k for k in e.custom_properties if k.startswith(KPEX)]:
+                e.delete_custom_property(k)
+            self.save()
+        return self.state()
 
     def find(self, id_):
         return next((e for e in self.all() if e.uuid.hex == id_), None)
@@ -476,7 +602,7 @@ class Vault:
         return self.do_unlock({"password": p.stdout})
 
 
-NEEDS_OPEN = {"codes", "show", "save", "remove", "copy", "type", "scan", "import"}
+NEEDS_OPEN = {"pass_make", "pass_get", "pass_drop", "codes", "show", "save", "remove", "copy", "type", "scan", "import"}
 
 
 def answer(v, line):
@@ -492,7 +618,31 @@ def answer(v, line):
         return {"error": f"Didn't work ({type(e).__name__})"}
 
 
+def passwd(path):
+    import getpass
+    v = Vault()
+    if v.do_state({"file": path})["state"] != "locked":
+        sys.exit(f"No passwords file at {path}")
+    old = getpass.getpass("Current master password: ")
+    if "error" in (a := v.do_unlock({"password": old})):
+        sys.exit(a["error"])
+    while True:
+        new = getpass.getpass("New master password (8 characters or more; a few words are good): ")
+        if len(new) < 8:
+            print("At least 8 characters.")
+        elif getpass.getpass("Again: ") != new:
+            print("They're not the same.")
+        else:
+            break
+    a = v.do_rekey({"old": old, "password": new})
+    print(a.get("error") or f"Changed. {len(a['entries'])} entries are in it." + (" Turn Face ID on again in Passwords." if a.get("remembered") is False else ""))
+
+
 def main():
+    if sys.argv[1:2] == ["passwd"] and len(sys.argv) < 4:
+        ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
+        shared = Path.home() / "Shared"
+        return passwd(sys.argv[2] if len(sys.argv) == 3 else str((shared if shared.is_dir() else Path.home() / "Documents") / "Passwords.kdbx"))
     if sys.argv[1:] != ["serve"]:
         print(__doc__, file=sys.stderr)
         sys.exit(2)

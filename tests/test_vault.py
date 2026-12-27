@@ -55,6 +55,20 @@ class File(unittest.TestCase):
         self.assertIn("error", self.ask(do="create", password="short"))
         self.assertEqual(self.ask(do="create", password="correct horse")["state"], "open")
 
+    def test_another_master_password(self):
+        kept, V.KEYRING = V.KEYRING, ["application", "lumen-test", "type", "none"]
+        self.addCleanup(setattr, V, "KEYRING", kept)
+        self.ask(do="save", title="A", user="me", password="pw1")
+        self.assertEqual(self.ask(do="rekey", old="nope nope", password="battery staple")["error"], "Wrong password")
+        self.assertIn("error", self.ask(do="rekey", old="correct horse", password="short"))
+        a = self.ask(do="rekey", old="correct horse", password="battery staple")
+        self.assertEqual((a["state"], a["rekeyed"], len(a["entries"])), ("open", True, 1))
+        self.ask(do="save", title="B", user="me", password="pw2")                      # and it goes on with the new one
+        other = V.Vault()
+        self.ask(other, do="state", file=str(self.path))
+        self.assertEqual(self.ask(other, do="unlock", password="correct horse")["error"], "Wrong password")
+        self.assertEqual(len(self.ask(other, do="unlock", password="battery staple")["entries"]), 2)
+
     def ask(self, v=None, **r):
         return V.answer(v or self.v, json.dumps(r))
 
