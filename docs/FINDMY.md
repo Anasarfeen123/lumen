@@ -1,7 +1,8 @@
-# Find my laptop
+# Find my devices
 
 Ring, lock, locate and photograph this laptop from your phone, near or far.
-Settings → Find my laptop.
+Settings → Lock & security → Find my devices. Your phone is there too: ring it, see when
+it was last here, or open its own finder (Google or Apple) for a map.
 
 ## How it works
 
@@ -32,6 +33,10 @@ Settings → Find my laptop.
 | Screenshot | What's on screen. |
 | Lock it | Locks, turns on lost mode, reports where it is. |
 | Found it | Lost mode off. |
+
+**Last place**: if you turn it on, the laptop tells your phone where it is once, when the
+battery falls to 7%. The remote keeps the newest place it was told, so it is still there
+after the relay has forgotten the message.
 
 **Lost mode**: your message and number lead the lock screen (and the ring screen);
 notifications, calendar, class and glance cards are hidden there; and the laptop sends

@@ -96,6 +96,7 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 ## Lumen Link (your phone, via KDE Connect) · *needs setup*
 
 - **Connects where Wi-Fi won't:** Settings → Phone notices networks that keep devices apart (hostels, campuses, cafés) and offers ways around it: connect by the phone's address, a USB cable with USB tethering, Bluetooth, or the phone's hotspot.
+- **From anywhere:** with Tailscale on the phone and this computer (same account), Lumen gives KDE Connect the phone's address there by itself.
 - The island announces your phone with its battery, warns when it's low, and tells you when a file arrives (Open / Show).
 - Settings → Phone shows the battery and how it's linked. Ring, send a file, send the clipboard and send a screenshot are in the launcher. Phone notifications arrive in the notification centre.
 
@@ -110,6 +111,16 @@ Lumen is the interaction layer around WhatsApp; WhatsApp Web (Whatsie, or a web-
 - **Halo:** "tell Arya I'll send the build tonight" (or `/wa Arya: …`) shows a Send? card; "what did Arya say" and "catch me up on WhatsApp" use messages seen this session, only if you turn on Halo message context.
 - **Settings → WhatsApp:** separate switches for the integration, notifications and the Ribbon; previews; which chats may interrupt each Focus mode; muted chats; a small name → number book.
 - **What it can't do** (WhatsApp has no official API for personal accounts): mark chats read inside WhatsApp, answer calls (Answer brings WhatsApp forward), or see messages from before Lumen started watching. Messages are kept in memory only and never written to disk.
+
+## Your server · *needs setup*
+
+For a computer of your own that's always on, reached with an ssh key (best over [Tailscale](https://tailscale.com), which works from anywhere). Settings → Connections → Server.
+
+- **How it's doing:** disk, memory, uptime and its Docker containers. The island speaks up only if something stays wrong for two checks: it's unreachable, a container stopped or is unhealthy, or the disk is nearly full.
+- **Terminal and files** from the launcher: "server terminal", "server files" (in Dolphin).
+- **Backups:** the folders from Backup & recovery and Lumen's own settings (never API keys), as browsable copies in `~/lumen-backups/`, readable only by you. Unchanged files take no extra room; the newest 14 copies stay. Every day if you like, while charging and not on a hotspot. `scripts/server.py restore <copy> <folder>` brings a folder back into `~/Restored`.
+- **Shared folder:** `~/Shared` is the same on this computer, the server and your phone, and so are your notes, through Syncthing. On the server it runs in Docker without root, listens only on the Tailscale network, and keeps older versions of changed files.
+- If your ssh key has a passphrase, Lumen asks for it once after each login.
 
 ## Backup & recovery
 

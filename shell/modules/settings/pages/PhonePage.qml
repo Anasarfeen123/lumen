@@ -146,6 +146,15 @@ Page {
         title: "Ways to link"
         visible: Link.available
 
+        // 0 · Tailscale: anywhere, not just at home
+        SetRow {
+            visible: Link.tailnet.on
+            icon: "public"
+            title: Link.tailnet.phones.length ? "From anywhere" : "From anywhere, with Tailscale"
+            description: Link.tailnet.phones.length ? Link.tailnet.phones.map(p => p.name + (p.online ? " is on your Tailscale network" : " is on your Tailscale network, but not connected now")).join("\n")
+                       : "Install Tailscale on the phone and sign in with the account this computer uses. The rest happens by itself."
+        }
+
         // 1 · By address
         SetRow {
             icon: "pin"

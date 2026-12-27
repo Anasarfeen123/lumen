@@ -20,13 +20,14 @@ From the remote (a web page Lumen sends to your phone, `remote`):
   photo               one webcam picture (its light comes on)
   screen              a screenshot
   status              battery, network, uptime
-Nothing is located, photographed or sent except when the remote asks (or lost
-mode's 15-minute report).
+Nothing is located, photographed or sent except when the remote asks, by lost
+mode's 15-minute report, and, if you turn it on, once as the battery runs out.
 
   findmy.py setup [--rotate]    make (or replace) the channel and key
   findmy.py info                what's set up (no secrets)
   findmy.py remote              write the phone page, print its path
   findmy.py lost on|off [message] [phone]
+  findmy.py last on|off         say where it is when the battery is nearly empty
   findmy.py serve               run (Lumen's shell starts this); prints the
                                 things only Lumen can do as JSON lines:
                                 {"do": "ring"|"stop"|"lock"|"lost", …}
@@ -63,6 +64,7 @@ REMOTE = os.path.join(STATE_DIR, "findmy-remote.html")
 AAD = b"lumen-findmy-v1"
 UA = "lumen-findmy/1"
 SERVER = "https://ntfy.sh"
+LAST_AT = 7                   # % of battery left for the last report
 LOST_EVERY = 15 * 60          # seconds between lost-mode reports
 RING_MAX_AGE = 10 * 60        # an older "ring" (sent while the laptop was offline) is skipped
 CMD_MAX_AGE = 12 * 3600       # ntfy.sh keeps messages about 12 hours
@@ -246,6 +248,17 @@ def set_lost(on, message="", phone=""):
     return st
 
 
+def last_place(c, told):
+    """Once per discharge, before the battery is gone: where it is. Returns whether it has been told."""
+    b = battery()
+    if not b or b["state"] != "Discharging":
+        return False
+    if told or b["percent"] > LAST_AT or not (read_json(CONF, {}) or {}).get("last"):
+        return told
+    publish(c, dict(locate(), cmd="last", ok=True, note="The battery is nearly empty"))
+    return True
+
+
 # ── commands from the remote ──
 def handle(c, cmd, seen):
     if not isinstance(cmd, dict) or cmd.get("frm") != "phone":
@@ -298,6 +311,7 @@ def serve():
     since = c.get("since") or "1h"
     url_base = c.get("server", SERVER).rstrip("/") + "/" + c["topic"] + "/json"
     last_report = 0
+    told = False
     backoff = 5
     out({"event": "listening"})
     while True:
@@ -324,6 +338,10 @@ def serve():
                             publish(c, dict(locate(), cmd="report", ok=True, note="Lost mode report"))
                         except (urllib.error.URLError, TimeoutError, OSError):
                             pass
+                    try:
+                        told = last_place(c, told)
+                    except (urllib.error.URLError, TimeoutError, OSError):
+                        pass
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
             out({"event": "offline", "error": str(getattr(e, "reason", e))[:120]})
             time.sleep(backoff)
@@ -335,7 +353,7 @@ def setup(rotate=False):
     c = conf()
     if c and not rotate:
         return out(info())
-    c = {"server": SERVER, "topic": "lumen-" + secrets.token_urlsafe(18).replace("_", "x").replace("-", "y"),
+    c = {"last": bool((c or {}).get("last")), "server": SERVER, "topic": "lumen-" + secrets.token_urlsafe(18).replace("_", "x").replace("-", "y"),
          "key": b64u(secrets.token_bytes(32)), "created": int(time.time()), "seen": [], "since": "1h"}
     write_private(CONF, c)
     try:
@@ -350,7 +368,7 @@ def info():
     if not c:
         return {"ok": True, "setup": False}
     return {"ok": True, "setup": True, "server": c.get("server", SERVER), "channel": c["topic"][:10] + "…",
-            "created": c.get("created", 0), "remote": REMOTE if os.path.exists(REMOTE) else "", "lost": read_json(LOST, {}) or {}}
+            "created": c.get("created", 0), "last": bool(c.get("last")), "remote": REMOTE if os.path.exists(REMOTE) else "", "lost": read_json(LOST, {}) or {}}
 
 
 def remote():
@@ -380,6 +398,11 @@ def main(argv):
         remote()
     elif cmd == "lost" and len(argv) >= 2 and argv[1] in ("on", "off"):
         out(dict(set_lost(argv[1] == "on", argv[2] if len(argv) > 2 else "", argv[3] if len(argv) > 3 else ""), ok=True))
+    elif cmd == "last" and len(argv) == 2 and argv[1] in ("on", "off"):
+        c = conf()
+        if c:
+            write_private(CONF, dict(c, last=argv[1] == "on"))
+        out(info())
     elif cmd == "serve":
         return serve()
     elif cmd == "gather" and len(argv) == 2:

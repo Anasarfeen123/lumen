@@ -87,6 +87,7 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 - **Drop Zone:** drag files to the right edge to send, compress, open with, move or ask Halo.
 - **Lumen Link** (needs KDE Connect on your phone): your phone over KDE Connect even on hostel/campus Wi-Fi (Bluetooth network set up automatically, internet stays on Wi-Fi), clipboard from your phone.
 - **The island, deeper:** synced lyrics, a scrubbable Now timeline of the last hour, Meeting mode, battery forecast.
+- **Your server:** its health, a terminal and its files, daily backups to it, and one folder shared by laptop, server and phone (over Tailscale and Syncthing).
 - **Backups & recovery:** hard-link snapshots to a USB drive; `lumen recovery` from a TTY.
 - **Everyday:** every laptop key with feedback, money in ₹ (`$100`, `2 lakh / 12`), screen time and focus in the planner, Halo summarising PDFs and renaming files (you apply).
 

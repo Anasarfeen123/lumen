@@ -62,6 +62,18 @@ class FindMyTests(unittest.TestCase):
         self.F.handle(self.c, dict(c, id="x", frm="laptop"), seen)
         self.assertEqual(len(self.told), 1)
 
+    def test_last_place_once_and_only_when_asked_for(self):
+        F, now = self.F, {"percent": 6, "state": "Discharging"}
+        F.battery = lambda: now
+        F.write_private(F.CONF, dict(self.c, last=False))
+        self.assertFalse(F.last_place(self.c, False))
+        F.write_private(F.CONF, dict(self.c, last=True))
+        told = F.last_place(self.c, False)
+        self.assertTrue(F.last_place(self.c, told))
+        self.assertEqual([m["cmd"] for m in self.sent], ["last"])
+        now["state"] = "Charging"                          # charged again: the next time counts anew
+        self.assertFalse(F.last_place(self.c, told))
+
     def test_lock_turns_on_lost_mode(self):
         self.F.handle(self.c, self.cmd(cmd="lock", args={"message": "m", "phone": "1"}), [])
         self.assertTrue(self.F.read_json(self.F.LOST)["on"])

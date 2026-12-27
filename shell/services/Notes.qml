@@ -164,7 +164,7 @@ Singleton {
     // ═════ phone sync (Syncthing) ═════
     property var sync: ({})
     readonly property bool syncOn: !!sync.running && !!sync.folder
-    readonly property var phones: (sync.devices ?? []).filter(d => d.shared)
+    readonly property var phones: (sync.devices ?? []).filter(d => d.shared && !d.server)
     readonly property bool phoneConnected: phones.some(d => d.connected)
     property bool syncBusy: false
     property string syncError: ""

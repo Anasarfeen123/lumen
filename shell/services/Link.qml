@@ -51,6 +51,20 @@ Singleton {
     Timer { interval: root.watching ? 6000 : 120000; running: !root.mock; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
     Timer { id: refreshSoon; interval: 1200; onTriggered: root.refresh() }
 
+    // ── away from home ──
+    // With the phone on the same Tailscale network, KDE Connect reaches it from
+    // anywhere: link.sh gives it the phone's address there, once
+    property var tailnet: ({ on: false, phones: [] })
+    Process {
+        id: tailProc
+        command: [root.script, "tailnet"]
+        stdout: StdioCollector { onStreamFinished: { try { root.tailnet = JSON.parse(text); } catch (e) {} } }
+    }
+    Timer { interval: root.watching ? 15000 : 300000; running: root.available && !root.mock && (root.watching || Persist.automates); repeat: true; triggeredOnStart: true; onTriggered: tailProc.running = true }
+
+    // When it was last here (Settings → Find my devices)
+    onConnectedChanged: if (Persist.automates && !mock) Persist.data.phoneSeen = Date.now()
+
     // ── doctor ──
     property var doctor: null
     property bool diagnosing: false

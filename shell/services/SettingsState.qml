@@ -16,7 +16,7 @@ Singleton {
     // The sidebar's entries. One with several pages shows them as tabs.
     readonly property var sections: [
         { id: "appearance",    icon: "palette",       label: "Appearance",      pages: ["appearance", "wallpaper", "bar", "windows"] },
-        { id: "connections",   icon: "wifi",          label: "Connections",     pages: ["network", "bluetooth", "phone", "accounts"] },
+        { id: "connections",   icon: "wifi",          label: "Connections",     pages: ["network", "bluetooth", "phone", "server", "accounts"] },
         { id: "display",       icon: "desktop_windows", label: "Display",       pages: ["display"] },
         { id: "sound",         icon: "volume_up",     label: "Sound",           pages: ["sound"] },
         { id: "input",         icon: "keyboard",      label: "Mouse & keyboard", pages: ["mouse", "keyboard"] },
@@ -53,6 +53,7 @@ Singleton {
         { id: "network", icon: "wifi",                label: "Network",             keys: "wifi wi-fi internet airplane vpn warp cloudflare dns" },
         { id: "bluetooth", icon: "bluetooth",           label: "Bluetooth",           keys: "devices headphones pair connect battery" },
         { id: "phone", icon: "phonelink",           label: "Phone",               keys: "lumen link phone link kde connect android iphone pair find ring send file clipboard sync usb tethering hotspot address bluetooth" },
+        { id: "server", icon: "dns",                 label: "Server",              keys: "server home nas ssh tailscale docker containers disk backup shared folder sync syncthing remote files terminal" },
         { id: "accounts", icon: "calendar_month",      label: "Calendar & mail",     keys: "calendar email mail ical google gmail imap inbox accounts" },
         { id: "apps", icon: "apps",                label: "Default apps",        keys: "default apps browser files file manager editor code terminal system monitor brave firefox dolphin kitty" },
         { id: "notes", icon: "edit_note",           label: "Notes",               keys: "notes notepad markdown write sync phone syncthing obsidian scratchpad folder" },
@@ -67,7 +68,7 @@ Singleton {
         { id: "lock", icon: "lock",                label: "Lock screen",         keys: "widgets password unlock" },
         { id: "faceid", icon: "face",                label: "Face ID",             keys: "face unlock gaze camera liveness anti photo calibrate strictness" },
         { id: "security", icon: "shield",              label: "Security",            keys: "security firewall ssh secure boot encryption selinux logins privacy" },
-        { id: "findmy", icon: "travel_explore",      label: "Find my laptop",      keys: "find my laptop device lost stolen ring locate location lock remote phone theft ntfy" },
+        { id: "findmy", icon: "travel_explore",      label: "Find my devices",     keys: "find my laptop phone device lost stolen ring locate location lock remote phone theft ntfy" },
         { id: "system", icon: "computer",            label: "About",               keys: "about version hyprland quickshell welcome tour system hardware cpu gpu nvidia amd memory ram disk storage battery temperature kernel" },
         { id: "updates", icon: "system_update",       label: "Updates",             keys: "update upgrade dnf flatpak packages security software" },
         { id: "backup", icon: "backup",              label: "Backup & recovery",   keys: "backup restore snapshot rsync drive usb external files recovery safe mode reset settings config" },

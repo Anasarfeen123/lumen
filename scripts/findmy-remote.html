@@ -53,6 +53,8 @@
     <button data-cmd="screen"><b>Screenshot</b><span>What's on screen</span></button>
   </div>
 
+  <div id="last" class="card kv" hidden></div>
+
   <h2>Lost mode</h2>
   <div class="card">
     <label for="lm">Message on its lock screen</label>
@@ -96,7 +98,7 @@ async function unseal(text) {
   try { return JSON.parse(new TextDecoder().decode(await openBytes(b64u.dec(text.slice(4))))); } catch (e) { return null; }
 }
 
-const NAMES = { ring: "Ring", stop: "Stop", locate: "Locate", status: "Status", photo: "Photo", screen: "Screenshot", lock: "Lock it", lost: "Lost mode", report: "Lost mode report" };
+const NAMES = { ring: "Ring", stop: "Stop", locate: "Locate", status: "Status", photo: "Photo", screen: "Screenshot", lock: "Lock it", lost: "Lost mode", report: "Lost mode report", last: "Last place" };
 function when(t) { return new Date(t * 1000).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }); }
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 function add(html, cls, top) { const d = document.createElement("div"); d.className = "msg " + (cls || ""); d.innerHTML = html; top ? $("log").prepend(d) : $("log").append(d); return d; }
@@ -117,6 +119,13 @@ document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => {
   send(c);
 });
 
+// The relay forgets after 12 hours; this page keeps the newest place it was told
+function lastPlace() {
+  let l; try { l = JSON.parse(store.get("seen")); } catch (e) { return; }
+  $("last").hidden = false;
+  $("last").innerHTML = `Last known place, ${when(+store.get("seen-t"))}: <a style="color:var(--accent)" href="https://www.openstreetmap.org/?mlat=${+l.lat}&mlon=${+l.lng}#map=17/${+l.lat}/${+l.lng}" target="_blank" rel="noopener">open the map</a> (± ${+l.accuracy} m)`;
+}
+lastPlace();
 const seenMsg = new Set();
 async function show(m) {
   if (seenMsg.has(m.id)) return; seenMsg.add(m.id);
@@ -127,6 +136,7 @@ async function show(m) {
   let html = `<div class="t">${esc(HOST)} · ${when(r.t)}</div><b>${esc(NAMES[r.cmd] || r.cmd)}</b>`;
   if (r.note) html += " — " + esc(r.note);
   if (r.location) {
+    if (r.t > (+store.get("seen-t") || 0)) { store.set("seen-t", r.t); store.set("seen", JSON.stringify(r.location)); lastPlace(); }
     const { lat, lng, accuracy } = r.location;
     html += `<div class="kv" style="margin-top:6px">Around <b>${lat.toFixed(5)}, ${lng.toFixed(5)}</b> (± ${accuracy} m)<br>
              <a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}" target="_blank" rel="noopener">Open the map</a> ·

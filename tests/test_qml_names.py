@@ -20,7 +20,7 @@ class QmlNames(unittest.TestCase):
         flat = lambda s: {n for t in named(s) for n in t if n}
         types = {f.stem: flat(s) for f, s in src.items()}
         # the language's own, and what Qt's and Quickshell's types bring
-        known = set("""if for while switch catch function return typeof parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent
+        known = set("""if for while switch catch function return typeof parseInt parseFloat isNaN isFinite encodeURI encodeURIComponent decodeURIComponent
             escape unescape eval qsTr reload text setText writeAdapter restart start stop write search destroy respond abort clicked mapToItem mapFromItem
             requestPaint getContext itemAt positionViewAtIndex positionViewAtEnd forceActiveFocus""".split())
         bad = []

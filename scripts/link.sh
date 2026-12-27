@@ -11,6 +11,8 @@
 #   link.sh pick-and-share <id>            choose files, then send them
 #   link.sh screenshot <id>                screenshot a region, send it
 #   link.sh add-address <ip> | remove-address <ip>   find the phone by address (networks that hide devices)
+#   link.sh tailnet                         JSON: {on, phones:[{name,ip,online}]}: your phone on your Tailscale network;
+#                                           its address is given to KDE Connect once, so it links from anywhere
 #   link.sh backend lan|bluetooth on|off   KDE Connect's own link backends
 #   link.sh refresh                         look for devices again
 #   link.sh clip-sync <id> on|off|status   KDE Connect's clipboard plugin for that phone (shares both ways)
@@ -218,6 +220,19 @@ add-address)
     ip=${2:?address}; valid_ip "$ip" || { echo "Not an IP address: $ip" >&2; exit 2; }
     # shellcheck disable=SC2046
     set_custom $(custom | tr ' ' '\n' | grep -v '^$' | grep -vx "$ip") "$ip" && kdeconnect-cli --refresh ;;
+tailnet)
+    command -v tailscale >/dev/null || { echo '{"on":false,"phones":[]}'; exit 0; }
+    net=$(tailscale status --json 2>/dev/null | jq -c '{on: (.BackendState == "Running"), phones: [(.Self.UserID) as $me | (.Peer // {})[]
+        | select(.UserID == $me and (.OS == "android" or .OS == "iOS") and (.TailscaleIPs | length > 0))
+        | {name: .HostName, ip: .TailscaleIPs[0], online: .Online}]}' 2>/dev/null)
+    [ -n "$net" ] || net='{"on":false,"phones":[]}'
+    # Once per address: one you removed in Settings stays removed
+    done_f=${XDG_STATE_HOME:-$HOME/.local/state}/lumen/link-tailnet
+    for ip in $(printf '%s' "$net" | jq -r '.phones[].ip'); do
+        grep -qxF "$ip" "$done_f" 2>/dev/null && continue
+        "$0" add-address "$ip" >/dev/null 2>&1 && mkdir -p "${done_f%/*}" && echo "$ip" >> "$done_f"
+    done
+    printf '%s\n' "$net" ;;
 remove-address)
     ip=${2:?address}
     # shellcheck disable=SC2046

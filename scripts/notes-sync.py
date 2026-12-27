@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 
 FOLDER_ID = "lumen-notes"
+SHARED_ID = "lumen-shared"          # ~/Shared, set up with a server (server.py sync)
 GUI = "http://127.0.0.1:8384"
 
 
@@ -61,12 +62,12 @@ def api_key():
 
 
 class Api:
-    def __init__(self, key):
-        self.key = key
+    def __init__(self, key, gui=GUI):
+        self.key, self.gui = key, gui
 
     def call(self, method, path, body=None, raw=False, timeout=10):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(GUI + path, data=data, method=method,
+        req = urllib.request.Request(self.gui + path, data=data, method=method,
                                      headers={"X-API-Key": self.key, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             payload = r.read()
@@ -93,6 +94,38 @@ def api(wait=0):
 
 def systemctl(*args):
     return subprocess.run(["systemctl", "--user"] + list(args), capture_output=True, text=True, timeout=30)
+
+
+def know(s, did, name, addresses):
+    """Trust a device; one that's known already gets these addresses too."""
+    d = next((d for d in s.call("GET", "/rest/config/devices") or [] if d["deviceID"] == did), None)
+    if d is None:
+        s.call("POST", "/rest/config/devices", {"deviceID": did, "name": name, "addresses": addresses, "autoAcceptFolders": False})
+    elif set(addresses) - set(d.get("addresses", [])):
+        s.call("PATCH", "/rest/config/devices/" + did, {"addresses": list(dict.fromkeys(addresses + d.get("addresses", [])))})
+
+
+def share(s, fid, label, path, devices):
+    """Share a folder with these devices, making it if it's new. Changed and deleted files keep older copies."""
+    f = next((f for f in s.call("GET", "/rest/config/folders") or [] if f["id"] == fid), None)
+    if f is None:
+        s.call("POST", "/rest/config/folders", {
+            "id": fid, "label": label, "path": path, "type": "sendreceive", "fsWatcherEnabled": True, "fsWatcherDelayS": 2,
+            "rescanIntervalS": 3600, "versioning": {"type": "simple", "params": {"keep": "10", "cleanoutDays": "60"}},
+            "devices": [{"deviceID": d} for d in devices]})
+        return
+    has = {d["deviceID"] for d in f.get("devices", [])}
+    if set(devices) - has:
+        s.call("PATCH", "/rest/config/folders/" + fid, {"devices": f.get("devices", []) + [{"deviceID": d} for d in devices if d not in has]})
+
+
+def server_id():
+    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    try:
+        with open(os.path.join(state, "lumen", "server.json")) as f:
+            return json.load(f).get("syncId", "")
+    except (OSError, ValueError):
+        return ""
 
 
 def cmd_status(a):
@@ -135,12 +168,13 @@ def cmd_status(a):
                     comp[d["deviceID"]] = round(c.get("completion", 0))
         except Exception:
             comp = {}
+        server = server_id()
         for d in s.call("GET", "/rest/config/devices") or []:
             if d["deviceID"] == res["myId"]:
                 continue
             c = conns.get(d["deviceID"], {})
             res["devices"].append({"id": d["deviceID"], "name": d.get("name") or d["deviceID"][:7],
-                                   "connected": bool(c.get("connected")), "address": c.get("address", ""),
+                                   "server": d["deviceID"] == server, "connected": bool(c.get("connected")), "address": c.get("address", ""),
                                    "shared": d["deviceID"] in shared, "completion": comp.get(d["deviceID"]),
                                    "lastSeen": (stats.get(d["deviceID"]) or {}).get("lastSeen", "")})
         pend = s.call("GET", "/rest/cluster/pending/devices") or {}
@@ -214,6 +248,8 @@ def cmd_accept(a):
     if not any(d["deviceID"] == did for d in folder.get("devices", [])):
         s.call("PATCH", "/rest/config/folders/" + FOLDER_ID,
                {"devices": folder.get("devices", []) + [{"deviceID": did}]})
+    if any(f["id"] == SHARED_ID for f in s.call("GET", "/rest/config/folders") or []):
+        share(s, SHARED_ID, "Shared", "", [did])
     out({"ok": True})
 
 

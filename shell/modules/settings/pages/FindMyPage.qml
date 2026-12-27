@@ -13,6 +13,37 @@ Page {
     property string sent: ""                // what "Send" did, said here (this app's island isn't on screen)
     Timer { id: disarm; interval: 5000; onTriggered: page.armed = false }
 
+    // ── the phone, from here ──
+    readonly property var p: Link.phone
+    readonly property real gone: Persist.data.phoneSeen ?? 0
+    Component.onCompleted: { Link.watching = true; Link.refresh(); }
+    Component.onDestruction: Link.watching = false
+    Group {
+        title: "Find my phone"
+        SetRow {
+            icon: "smartphone"
+            title: page.p ? page.p.name : "Your phone"
+            description: !page.p ? "Link it first, then you can ring it from here"
+                : Link.connected ? "Linked over " + Link.viaLabel(page.p.via || "wifi") + (page.p.battery >= 0 ? " · " + page.p.battery + "%" : "")
+                : "Not linked now" + (page.gone ? " · last here " + Qt.formatDateTime(new Date(page.gone), "ddd d MMM, hh:mm") : "")
+            Row {
+                spacing: Theme.space.s2
+                Button { visible: !page.p; text: "Link a phone"; onActivated: SettingsState.show("phone") }
+                Button { visible: !!page.p; primary: Link.connected; icon: "phone_in_talk"; text: "Ring"; enabled: Link.connected; opacity: enabled ? 1 : 0.45; onActivated: Link.ring() }
+            }
+        }
+        SetRow {
+            icon: "map"
+            title: "On a map"
+            description: "Your phone's own finder knows where it is, even when it isn't linked"
+            Row {
+                spacing: Theme.space.s2
+                Button { text: "Android"; onActivated: Quickshell.execDetached(["xdg-open", "https://www.google.com/android/find"]) }
+                Button { text: "iPhone"; onActivated: Quickshell.execDetached(["xdg-open", "https://www.icloud.com/find"]) }
+            }
+        }
+    }
+
     Group {
         title: "Find my laptop"
         SetRow {
@@ -31,6 +62,13 @@ Page {
                 Button { text: "Show file"; visible: !!FindMy.info.remote; onActivated: FindMy.showRemote() }
                 Button { primary: true; text: Link.connected ? "Send to my phone" : "Make it"; onActivated: { page.sent = "Working…"; FindMy.sendRemote(t => page.sent = t); } }
             }
+        }
+        SetRow {
+            visible: FindMy.enabled
+            icon: "battery_alert"
+            title: "Last place before the battery runs out"
+            description: "At 7% it tells your phone where it is, once"
+            LSwitch { checked: FindMy.info.last ?? false; onToggled: FindMy.setLast(!checked) }
         }
         SetRow {
             visible: FindMy.enabled
@@ -70,7 +108,7 @@ Page {
         SetRow {
             icon: "my_location"
             title: "How it finds itself"
-            description: "Sends nearby Wi-Fi networks to BeaconDB, only when you ask or in lost mode. In much of India it's only as close as the city."
+            description: "Sends nearby Wi-Fi networks to BeaconDB, only when you ask, in lost mode, or for the last place. In much of India it's only as close as the city."
         }
         SetRow {
             icon: "photo_camera"

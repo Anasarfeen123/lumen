@@ -102,6 +102,7 @@ Singleton {
         if (!on) { Persist.data.findMy = false; return; }
         run(["setup"], r => { root.info = r; Persist.data.findMy = true; });
     }
+    function setLast(on) { run(["last", on ? "on" : "off"], r => { if (r.ok) root.info = r; }); }
     function rotate() { run(["setup", "--rotate"], r => { root.info = r; daemon.running = false; restart.start(); }); }
     // cb(text) lets the Settings app (its own process, whose island isn't on screen) say what happened
     function sendRemote(cb) {
