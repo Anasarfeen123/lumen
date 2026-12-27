@@ -141,6 +141,9 @@ class StudyTests(unittest.TestCase):
         S = self.S
         self.assertTrue(S.paper_matches(self.moc, {"courseCode": "BCSE304L", "courseTitle": "Theory of Computation"}))
         self.assertTrue(S.paper_matches(self.dbms, {"courseCode": "BCSE302L", "courseTitle": "Database Systems"}))
+        aiml = {"code": "BACSE205", "title": "Fundamentals of Artificial Intelligence and Machine Learning", "folder": "/x/BACSE205 - AIML"}
+        self.assertTrue(S.paper_matches(aiml, {"courseCode": "BCSE209L", "courseTitle": "Machine Learning"}))
+        self.assertFalse(S.paper_matches(aiml, {"courseCode": "BCSE418L", "courseTitle": "Explainable Artificial Intelligence"}))
         self.assertFalse(S.paper_matches(self.dbms, {"courseCode": "BCSE303L", "courseTitle": "Operating Systems"}))
 
     def test_folder_matching(self):

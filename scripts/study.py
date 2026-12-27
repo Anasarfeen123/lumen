@@ -81,6 +81,10 @@ ALIASES = {
     "databasesystems": ["databasemanagementsystems", "databasemanagementsystem"],
     "operatingsystems": ["operatingsystem"],
     "problemsolvingusingjava": ["javaprogramming", "programminginjava"],
+    # older courses that this one joins or renames: part of their papers is outside your syllabus
+    "embeddedsystemsarchitecture": ["embeddedsystems"],
+    "fundamentalsofartificialintelligenceandmachinelearning": ["artificialintelligence", "machinelearning"],
+    "discretemathematicsandlinearalgebra": ["discretemathematicsandgraphtheory", "complexvariablesandlinearalgebra"],
 }
 # short names the paper collections file courses under (whole words only)
 NICKNAMES = {
@@ -89,6 +93,9 @@ NICKNAMES = {
     "operatingsystems": ["os", "operating systems", "operating system"],
     "problemsolvingusingjava": ["java"],
     "fundamentalsofaugmentedandvirtualreality": ["ar vr", "arvr", "augmented reality", "virtual reality"],
+    "embeddedsystemsarchitecture": ["embedded systems"],
+    "fundamentalsofartificialintelligenceandmachinelearning": ["ai", "ml", "artificial intelligence", "machine learning"],
+    "discretemathematicsandlinearalgebra": ["discrete maths", "discrete mathematics", "dmgt", "cvla", "complex variables and linear algebra"],
 }
 # the paper collections (docs/STUDY.md): name → what Lumen calls it
 GITHUB = [("Nirant07/VIT-Papers", "main", "VIT-Papers"), ("puneet-chandna/VIT-PYQPs-Paaji", "main", "VIT-PYQPs-Paaji")]
