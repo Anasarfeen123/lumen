@@ -100,6 +100,9 @@ class StudyTests(unittest.TestCase):
     def test_card_question(self):
         self.assertEqual(self.S.card_question("Why GBN can't use 2ᵐ"), "Why GBN can't use 2ᵐ?")
         self.assertEqual(self.S.card_question("Shannon"), "What is Shannon?")
+        text = "- **Shannon:** capacity = B log2(1 + SNR)\n"
+        self.assertEqual(len(self.S.parse_cards(text, "a.md")), 1)
+        self.assertEqual(self.S.parse_cards("<!-- no flashcards -->\n" + text, "a.md"), [])
 
     def test_exam_type(self):
         S = self.S

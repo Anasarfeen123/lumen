@@ -53,7 +53,7 @@ with its count; tick what you've practised; **Add papers** or drop files on the 
 into `Exams & Question Papers/Added`, never moved; **What comes up**, see below;
 ask Halo about a paper) · **Lectures** (search topics; all / covered / coming / missed /
 theory / lab; your teacher's files, saved one by one or all; syllabus PDFs; a module checklist) · **Flashcards** (from `**Term:** meaning`
-lines and headed sections in your cheat sheets, plus `flashcards.json`; **Add a card**;
+lines and headed sections in your cheat sheets, plus `flashcards.json`; a file with `<!-- no flashcards -->` in it is skipped; **Add a card**;
 Again / Hard / Good / Easy) · **Find notes** (by subject, file type, and name vs contents)
 · **Events & buses** (search, kind, this week / month, free).
 

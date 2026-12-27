@@ -1361,6 +1361,8 @@ def card_question(term):
 
 
 def parse_cards(text, src):
+    if "<!-- no flashcards -->" in text:                 # worked answers and lists read badly as cards
+        return []
     cards = []
     for q, a in re.findall(r"(?mi)^\s*Q[:.]\s*(.+)\n\s*A[:.]\s*(.+)$", text):
         cards.append((q, a))
