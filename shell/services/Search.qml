@@ -159,8 +159,10 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.projects = text.split("\n").filter(Boolean) }
     }
     function openProject(dir) {
-        // Editor (first one installed) + a terminal in the folder
-        Quickshell.execDetached(["sh", "-c", 'cd "$1" && exec "$2" "code ." "codium ." "zed ." "kate ."', "sh", dir, Theme.lumenRoot + "/bin/lumen-launch"]);
+        // Your editor (Settings → Apps; else the first one installed) + a terminal in the folder
+        const mine = Theme.tokens.prefs?.app_editor ?? "";
+        const editors = (mine ? [mine] : []).concat(["code", "codium", "zed", "kate"]).map(e => e + " .");
+        Quickshell.execDetached(["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", dir, Theme.lumenRoot + "/bin/lumen-launch"].concat(editors));
         Quickshell.execDetached(["kitty", "--directory", dir]);
     }
     readonly property string termRun: Theme.lumenRoot + "/scripts/term-run.sh"

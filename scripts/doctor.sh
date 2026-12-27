@@ -91,6 +91,8 @@ open)
     p=${2:?}
     if [ -d "$p" ]; then exec xdg-open "$p"; fi
     [ -e "$p" ] || exit 1
+    mine=$(jq -r '.app_editor // ""' "${XDG_STATE_HOME:-$HOME/.local/state}/lumen/state.json" 2>/dev/null)
+    [ -n "$mine" ] && command -v "$mine" >/dev/null 2>&1 && exec "$mine" "$p"
     exec "$LUMEN_ROOT/bin/lumen-launch" "code $p" "codium $p" "zed $p" "kate $p" "xdg-open $p" ;;
 reveal)
     p=${2:?}
