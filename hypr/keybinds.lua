@@ -268,6 +268,7 @@ group("Tools")
 key("SUPER + SHIFT + T", exec(scripts .. "/screen-text.sh"), "Copy text from the screen (OCR)")
 key("SUPER + SHIFT + C", exec(ipc .. " tools colour"), "Colour picker")
 group("Capture")
+key("SUPER + SHIFT + R", exec(scripts .. "/screen-record.sh toggle region"), "Record an area or window (again: stop)", { locked = true })
 key("CTRL + ALT + R", exec(scripts .. "/screen-record.sh toggle screen"), "Record the screen", { locked = true })
 
 -- ── Look ──
