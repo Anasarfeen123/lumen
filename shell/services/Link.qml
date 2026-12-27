@@ -65,6 +65,12 @@ Singleton {
     // When it was last here (Settings → Find my devices)
     onConnectedChanged: if (Persist.automates && !mock) Persist.data.phoneSeen = Date.now()
 
+    // ── the phone as a mouse and keyboard ("Remote input" in its app) ──
+    property string remoteInput: ""         // ready | off | nouinput
+    function setRemoteInput(on) { remoteProc.exec([Theme.lumenRoot + "/scripts/remote-input.py", on ? "setup" : "remove"]); }
+    function lookRemoteInput() { if (!remoteProc.running) remoteProc.exec([Theme.lumenRoot + "/scripts/remote-input.py", "status"]); }
+    Process { id: remoteProc; stdout: StdioCollector { onStreamFinished: root.remoteInput = text.trim() } }
+
     // ── doctor ──
     property var doctor: null
     property bool diagnosing: false

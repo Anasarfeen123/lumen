@@ -16,7 +16,7 @@ import ".."
 
 Page {
     id: page
-    Component.onCompleted: { Link.watching = true; Link.refreshSwitches(); Link.search(); Link.refresh(); Link.diagnose(); }
+    Component.onCompleted: { Link.watching = true; Link.refreshSwitches(); Link.search(); Link.refresh(); Link.diagnose(); Link.lookRemoteInput(); }
     Component.onDestruction: Link.watching = false
 
     Connections { target: Link; function onPhoneChanged() { Link.refreshSwitches(); } }
@@ -65,6 +65,14 @@ Page {
             title: "Let the phone control this computer"
             description: "Lock, sleep, play or pause, next track, send it the screen. On the phone: KDE Connect, Run command."
             LSwitch { checked: Link.mayControl === "on"; onToggled: Link.setMayControl(!checked) }
+        }
+        SetRow {
+            visible: Link.phone?.paired ?? false
+            icon: "mouse"
+            title: "Phone as mouse and keyboard"
+            description: Link.remoteInput === "nouinput" ? "This account may not use /dev/uinput: add it to the “input” group, then log in again."
+                       : "On the phone: KDE Connect, Remote input. This computer asks you the first time."
+            LSwitch { enabled: Link.remoteInput !== "nouinput"; checked: Link.remoteInput === "ready"; onToggled: Link.setRemoteInput(!checked) }
         }
         SetRow {
             icon: "notifications"
