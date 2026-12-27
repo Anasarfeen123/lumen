@@ -196,7 +196,7 @@ Singleton {
     // coming up in the next hour. Kept in memory only.
     property var recent: []             // [{ time, key, kind, icon, title, detail, path? }]
     function remember(ev) {
-        if (!["system", "device", "screenshot"].includes(ev.kind)) return;   // notifications come from their history
+        if (ev.passing || !["system", "device", "screenshot"].includes(ev.kind)) return;   // notifications come from their history
         const d = ev.data ?? {};
         const item = ev.kind === "screenshot"
             ? { icon: d.video ? "videocam" : "screenshot_monitor", title: d.video ? "Recording" : "Screenshot", detail: (d.path ?? "").replace(/^.*\//, ""), path: d.path ?? "" }

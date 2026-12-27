@@ -42,6 +42,18 @@ Singleton {
                   "--mode=block", "sleep", "infinity"]
     }
 
+    // ── resize mode (Ctrl+Super+S, a submap in keybinds.lua): the island says so until you leave ──
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "submap") return;
+            if (ev.data === "resize")
+                Island.push({ kind: "system", key: "resize", priority: Island.priority.system, duration: 3600000, passing: true, force: true,
+                              data: { icon: "open_with", title: "Resizing", detail: "Esc when done", tone: "normal" } });
+            else if (Island.active?.key === "resize") Island.advance();
+        }
+    }
+
     // ── touchpad ──
     property bool touchpadOn: true
     property var touchpads: []

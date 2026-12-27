@@ -2,7 +2,9 @@
 -- Mirrors illogical-impulse muscle memory where it makes sense. Shell actions
 -- use hl.dsp.global("lumen:<name>") so Quickshell receives them directly.
 -- Every bind carries "Section: Label" — the cheatsheet (Super+/) reads these
--- live from Hyprland, so it can never drift from what is bound here.
+-- live from Hyprland, so it can never drift from what is bound here. Settings →
+-- Keyboard gives an action other keys by its "Section: Label": renaming one here
+-- loses that choice.
 
 local bin = LUMEN_ROOT .. "/bin"
 local scripts = LUMEN_ROOT .. "/scripts"
@@ -21,14 +23,11 @@ local browser     = launch(A.browser, "brave-origin brave-browser firefox chromi
 local editor      = launch(A.editor, "code codium zed kate")
 local taskManager = launch(A.monitor, bin .. "/lumen-monitor plasma-systemmonitor 'kitty -e btop'")
 
-local section = "General"
-local function group(name) section = name end
--- key(keys, dispatcher, label[, opts]); label=nil keeps a bind out of the sheet
-local function key(keys, dsp, label, opts)
-    opts = opts or {}
-    if label then opts.description = section .. ": " .. label end
-    hl.bind(keys, dsp, opts)
-end
+-- key(keys, dispatcher, label[, opts]); label=nil is another way to do the action
+-- above it and stays out of the sheet. See hypr/keys.lua: Settings can change these.
+local keys = require("keys")
+local key = keys.key
+local function group(name) keys.section = name end
 local exec, global = hl.dsp.exec_cmd, hl.dsp.global
 
 -- ── Apps ──
@@ -36,14 +35,16 @@ group("Apps")
 key("SUPER + Return", exec(terminal), "Terminal")
 key("SUPER + T", exec(terminal))
 key("CTRL + ALT + T", exec(terminal))
-key("SUPER + E", exec(fileManager), "Files")
-key("SUPER + W", exec(browser), "Browser")
-key("SUPER + C", exec(editor), "Code editor")
+-- Goes to the app if it's open; press again there for another window
+local jump = require("jump")
+key("SUPER + E", jump.to(A.files, { "dolphin", "nautilus" }, fileManager), "Files")
+key("SUPER + W", jump.to(A.browser, { "brave-origin", "brave-browser", "firefox", "chromium" }, browser), "Browser")
+key("SUPER + C", jump.to(A.editor, { "code", "codium", "zed", "kate" }, editor), "Code editor")
 key("CTRL + SHIFT + Escape", exec(taskManager), "Task manager")
 key("CTRL + SUPER + V", exec("pavucontrol"), "Volume mixer")
 -- Overview & search: tap Super (release without another key) — like ii
-key("SUPER + SUPER_L", global("lumen:overviewTap"), "Overview & search", { release = true })
-key("SUPER + Space", global("lumen:overview"), "Overview & search")
+key("SUPER + SUPER_L", global("lumen:overviewTap"), "Overview & search", { release = true, fixed = true })
+key("SUPER + Space", global("lumen:overview"), "Search")
 key("SUPER + V", global("lumen:clipboard"), "Clipboard history")
 key("SUPER + period", global("lumen:emoji"), "Emoji picker")
 key("SUPER + I", global("lumen:settings"), "Settings")
@@ -56,7 +57,7 @@ key("SUPER + SHIFT + Space", global("lumen:ai"), "Halo")
 key("SUPER + Z", global("lumen:lens"), "Circle to search")
 -- Talk to Halo: a tap listens until you pause; hold it to talk (push-to-talk)
 key("SUPER + ALT + H", exec(ipc .. " converse press"), "Talk to Halo (tap or hold)")
-key("SUPER + ALT + H", exec(ipc .. " converse release"), nil, { release = true })
+key("SUPER + ALT + H", exec(ipc .. " converse release"), nil, { release = true, with = true })
 key("SUPER + ALT + R", exec(ipc .. " halo handle 'read this'"), "Read the selection aloud")
 key("SUPER + ALT + period", exec(ipc .. " voice stop"), "Stop talking or listening")
 group("Apps")
@@ -101,16 +102,37 @@ key("SUPER + SHIFT + left",  hl.dsp.window.move({ direction = "left" }), "Move w
 key("SUPER + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
 key("SUPER + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
 key("SUPER + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
-key("CTRL + SUPER + SHIFT + right", hl.dsp.window.move({ workspace = "r+1", follow = true }), "Take window to next / previous workspace")
+key("CTRL + SUPER + SHIFT + right", hl.dsp.window.move({ workspace = "r+1", follow = true }), "Take window to next / previous workspace", { fixed = true })
 key("CTRL + SUPER + SHIFT + left",  hl.dsp.window.move({ workspace = "r-1", follow = true }))
-key("CTRL + SUPER + SHIFT + up",    hl.dsp.window.move({ monitor = "u" }), "Send window to the monitor above / below")
+key("CTRL + SUPER + SHIFT + up",    hl.dsp.window.move({ monitor = "u" }), "Send window to the monitor above / below", { fixed = true })
 key("CTRL + SUPER + SHIFT + down",  hl.dsp.window.move({ monitor = "d" }))
 key("SUPER + ALT + left",  hl.dsp.window.resize({ x = -40, y = 0, relative = true }), "Resize window ← → ↑ ↓", { repeating = true })
 key("SUPER + ALT + right", hl.dsp.window.resize({ x = 40, y = 0, relative = true }),  nil, { repeating = true })
 key("SUPER + ALT + up",    hl.dsp.window.resize({ x = 0, y = -40, relative = true }), nil, { repeating = true })
 key("SUPER + ALT + down",  hl.dsp.window.resize({ x = 0, y = 40, relative = true }),  nil, { repeating = true })
-key("SUPER + Semicolon",  hl.dsp.layout("splitratio -0.1"), "Resize split", { repeating = true })
+key("SUPER + Semicolon",  hl.dsp.layout("splitratio -0.1"), "Resize split", { repeating = true, fixed = true })
 key("SUPER + Apostrophe", hl.dsp.layout("splitratio +0.1"), nil, { repeating = true })
+-- Resize mode: bare arrows until Esc, Enter or any other key
+local arrow = false
+local function leave() hl.dispatch(hl.dsp.submap("reset")) end
+hl.define_submap("resize", function()
+    for dir, by in pairs({ left = { -40, 0 }, right = { 40, 0 }, up = { 0, -40 }, down = { 0, 40 } }) do
+        hl.bind(dir, function()
+            arrow = true
+            hl.timer(function() arrow = false end, { timeout = 40, type = "oneshot" })
+            hl.dispatch(hl.dsp.window.resize({ x = by[1], y = by[2], relative = true }))
+        end, { repeating = true, ignore_mods = true })
+    end
+    hl.bind("Escape", leave, { ignore_mods = true })
+    hl.bind("Return", leave, { ignore_mods = true })
+    -- catchall hears the arrows as well, so it waits to see if it was one
+    hl.bind("catchall", function()
+        hl.timer(function() if not arrow then leave() end end, { timeout = 10, type = "oneshot" })
+    end)
+end)
+key("CTRL + SUPER + S", function()
+    if hl.get_active_window() then hl.dispatch(hl.dsp.submap("resize")) end
+end, "Resize with just the arrow keys")
 key("SUPER + mouse:272", hl.dsp.window.drag(), "Move with the mouse", { mouse = true })
 key("SUPER + mouse:273", hl.dsp.window.resize(), "Resize with the mouse", { mouse = true })
 -- Tabs (hypr/tabs.lua)
@@ -121,9 +143,9 @@ key("SUPER + ALT + Tab", hl.dsp.group.next(), "Next tab")
 key("SUPER + ALT + SHIFT + Tab", hl.dsp.group.prev(), "Previous tab")
 -- ── Switch: windows and workspaces ──
 group("Windows")
-key("ALT + Tab", global("lumen:switcherNext"), "Switch windows")
+key("ALT + Tab", global("lumen:switcherNext"), "Switch windows", { fixed = true })
 key("ALT + SHIFT + Tab", global("lumen:switcherPrev"))
-key("ALT + grave", global("lumen:switcherApp"), "Switch between this app's windows")
+key("ALT + grave", global("lumen:switcherApp"), "Switch between this app's windows", { fixed = true })
 -- Releasing Alt picks the window (transparent: the key still reaches apps)
 key("ALT + ALT_L", global("lumen:switcherCommit"), nil, { release = true, transparent = true, ignore_mods = true })
 key("ALT + ALT_R", global("lumen:switcherCommit"), nil, { release = true, transparent = true, ignore_mods = true })
@@ -136,7 +158,7 @@ for i = 1, 10 do
     key("SUPER + SHIFT + " .. k, hl.dsp.window.move({ workspace = i }), i == 1 and "Send window to 1…0 (follow)" or nil)
     key("SUPER + ALT + " .. k, hl.dsp.window.move({ workspace = i, follow = false }), i == 1 and "Send window to 1…0 (stay)" or nil)
 end
-key("SUPER + Tab", global("lumen:overview"))
+key("SUPER + Tab", global("lumen:overview"), nil, { of = "Apps: Search" })
 key("SUPER + SHIFT + Tab", global("lumen:expose"), "All windows (Exposé)")
 key("CTRL + SUPER + right", hl.dsp.focus({ workspace = "r+1" }), "Next workspace")
 key("CTRL + SUPER + left",  hl.dsp.focus({ workspace = "r-1" }), "Previous workspace")
@@ -164,8 +186,8 @@ local function occupied(step)
 end
 key("CTRL + SUPER + ALT + right", occupied(1), "Next workspace with windows")
 key("CTRL + SUPER + ALT + left",  occupied(-1), "Previous workspace with windows")
-key("SUPER + Page_Down", hl.dsp.focus({ workspace = "r+1" }))
-key("SUPER + Page_Up",   hl.dsp.focus({ workspace = "r-1" }))
+key("SUPER + Page_Down", hl.dsp.focus({ workspace = "r+1" }), nil, { of = "Workspaces: Next workspace" })
+key("SUPER + Page_Up",   hl.dsp.focus({ workspace = "r-1" }), nil, { of = "Workspaces: Previous workspace" })
 key("SUPER + SHIFT + Page_Down", hl.dsp.window.move({ workspace = "r+1" }), "Send window to next workspace")
 key("SUPER + SHIFT + Page_Up",   hl.dsp.window.move({ workspace = "r-1" }), "Send window to previous workspace")
 key("SUPER + mouse_down", hl.dsp.focus({ workspace = "r+1" }))
@@ -340,8 +362,8 @@ key("SUPER + ALT + C", exec(ipc .. " caffeine toggle"), "Keep awake")
 group("Halo")
 key("CTRL + SUPER + Space", exec(ipc .. ' ai ask "/screen"'), "Ask Halo about the screen")
 group("Lumen")
-key("SUPER + B", global("lumen:planner"))
-key("SUPER + comma", global("lumen:settings"))
+key("SUPER + B", global("lumen:planner"), nil, { of = "Control centre: Planner" })
+key("SUPER + comma", global("lumen:settings"), nil, { of = "Apps: Settings" })
 key("CTRL + SUPER + W", exec(ipc .. " inbox shareClipboard"), "Send the clipboard to WhatsApp")
 
 
@@ -353,8 +375,10 @@ key("SUPER + Escape", global("lumen:powerMenu"), "Power menu")
 -- Screens off, still awake (music, a download); any key or the mouse wakes them.
 -- The pause lets this key's own release pass first.
 key("CTRL + SUPER + Escape", exec("sh -c 'sleep 0.6; hyprctl dispatch \"hl.dsp.dpms({ action = [[off]] })\"'"), "Turn the screens off")
-key("CTRL + ALT + Delete", global("lumen:powerMenu"))
+key("CTRL + ALT + Delete", global("lumen:powerMenu"), nil, { of = "Session: Power menu" })
 -- Emergency exit if the shell itself is broken (the power menu needs it)
-key("CTRL + ALT + SHIFT + SUPER + Escape", hl.dsp.exit(), "Exit Hyprland (emergency)")
+key("CTRL + ALT + SHIFT + SUPER + Escape", hl.dsp.exit(), "Exit Hyprland (emergency)", { fixed = true })
 key("CTRL + SUPER + R", exec(bin .. "/lumen reload"), "Reload Lumen")
 key("SUPER + Slash", global("lumen:cheatsheet"), "Shortcuts")
+
+keys.apply()

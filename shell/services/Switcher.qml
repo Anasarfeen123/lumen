@@ -4,6 +4,7 @@ pragma Singleton
 //   Alt+`                     only windows of the focused app
 //   release Alt               switch to the selected window; a quick tap goes straight
 //                             there and the strip is never drawn
+//   Minimised windows come last; picking one brings it back to where you are.
 //   Esc cancels · Q closes the selected window · Enter / click switches
 // The Alt release comes from a transparent release bind in keybinds.lua
 // (switcherCommit); the switcher window's own key-release is a backup.
@@ -38,6 +39,7 @@ Singleton {
         const drawn = shown;
         target = items[index]?.address ?? "";
         open = false;
+        if (items[index]?.minimised) Hypr.moveToWorkspace(target, Hyprland.focusedWorkspace?.id ?? 1, false);
         if (drawn) focusLater.restart(); else if (target) Hypr.focusWindow(target);
     }
     Timer { id: focusLater; interval: 30; onTriggered: if (root.target) { Hypr.focusWindow(root.target); makeSure.restart(); } }
@@ -65,18 +67,21 @@ Singleton {
             onStreamFinished: {
                 let list;
                 try { list = JSON.parse(text); } catch (e) { return; }
-                list = list.filter(c => c.mapped && !c.hidden && (c.workspace?.id ?? -1) > 0)
-                           .sort((a, b) => a.focusHistoryID - b.focusHistoryID);
+                const small = c => c.workspace?.name === "special:minimized";
+                list = list.filter(c => c.mapped && !c.hidden && ((c.workspace?.id ?? -1) > 0 || small(c)))
+                           .sort((a, b) => small(a) - small(b) || a.focusHistoryID - b.focusHistoryID);
+                // nothing in front (you just minimised it, or an empty workspace): the first is news too
+                const inFront = !!Hyprland.activeToplevel && list.some(c => c.address === "0x" + Hyprland.activeToplevel.address && !small(c));
                 const p = root.pending ?? { dir: 1, sameApp: false };
                 if (p.sameApp && list.length) list = list.filter(c => c.class === list[0].class);
                 const tops = Hyprland.toplevels.values;
                 root.items = list.map(c => ({
-                    address: c.address, cls: c.class, title: c.title, workspace: c.workspace?.name ?? "",
+                    address: c.address, cls: c.class, title: c.title, workspace: c.workspace?.name ?? "", minimised: small(c),
                     toplevel: tops.find(t => "0x" + t.address === c.address) ?? null,
                 }));
                 if (root.items.length === 0) return;
                 root.appMode = p.sameApp;
-                root.index = root.items.length > 1 ? (p.dir > 0 ? 1 : root.items.length - 1) : 0;
+                root.index = p.dir < 0 ? root.items.length - 1 : inFront && root.items.length > 1 ? 1 : 0;
                 root.open = true;
                 if (p.commit) root.commit();
             }

@@ -109,6 +109,7 @@ PanelWindow {
                         height: 136
                         radius: Theme.radius.sm
                         color: Theme.surfaceElevated
+                        opacity: card.modelData.minimised && !card.selected ? 0.55 : 1
                         ScreencopyView {
                             id: preview
                             anchors.fill: parent
@@ -135,7 +136,7 @@ PanelWindow {
                         LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"
                                 text: card.own ? card.modelData.title : card.entry?.name || card.modelData.cls || "Window" }
                         LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
-                                text: card.own ? "Workspace " + card.modelData.workspace : card.modelData.title }
+                                text: card.modelData.minimised ? "Minimised" : card.own ? "Workspace " + card.modelData.workspace : card.modelData.title }
                     }
                 }
                 MouseArea {

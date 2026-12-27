@@ -24,7 +24,7 @@ PanelWindow {
                                       || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? "")
     readonly property bool showing: CheatsheetState.open && isFocused
 
-    readonly property var sections: Keybinds.sections
+    readonly property var sections: Keybinds.sections.map(s => ({ title: s.title, binds: s.binds.filter(b => b.keys.length > 0) }))
     property string filter: ""
     property string chosen: ""          // "" = all
 

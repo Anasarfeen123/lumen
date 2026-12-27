@@ -6,13 +6,13 @@
 
 | Keys | Action |
 |---|---|
-| <kbd>Super</kbd> + <kbd>Enter</kbd> | Terminal |
 | <kbd>Super</kbd> + <kbd>E</kbd> | Files |
 | <kbd>Super</kbd> + <kbd>W</kbd> | Browser |
 | <kbd>Super</kbd> + <kbd>C</kbd> | Code editor |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> | Task manager |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> | Volume mixer |
 | Tap <kbd>Super</kbd> | Overview & search |
+| <kbd>Super</kbd> + <kbd>Space</kbd> | Search |
 | <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard history |
 | <kbd>Super</kbd> + <kbd>.</kbd> | Emoji picker |
 | <kbd>Super</kbd> + <kbd>I</kbd> | Settings |
@@ -20,6 +20,7 @@
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | New note |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>A</kbd> | AmazeCC |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> | Messages |
+| <kbd>Super</kbd> + <kbd>Enter</kbd> | Terminal |
 
 ## Halo
 
@@ -70,20 +71,21 @@
 
 | Keys | Action |
 |---|---|
-| <kbd>Super</kbd> + <kbd>K</kbd> | Snap layouts |
 | <kbd>Super</kbd> + <kbd>← → ↑ ↓</kbd> | Focus |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Move window |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>→</kbd> | Take window to next / previous workspace |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> | Send window to the monitor above / below |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>← → ↑ ↓</kbd> | Resize window |
 | <kbd>Super</kbd> + <kbd>;</kbd> | Resize split |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>S</kbd> | Resize with just the arrow keys |
 | <kbd>Super</kbd> + <kbd>Drag</kbd> | Move with the mouse |
 | <kbd>Super</kbd> + <kbd>Right-drag</kbd> | Resize with the mouse |
 | <kbd>Super</kbd> + <kbd>G</kbd> | Tab this window with the last one / take it out |
-| <kbd>Ctrl</kbd> + <kbd>Super</kbd> + <kbd>G</kbd> | Tab every window here / split them up |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>G</kbd> | Tab every window here / split them up |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Tab</kbd> | Next tab |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | Previous tab |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Swap windows |
+| <kbd>Super</kbd> + <kbd>K</kbd> | Snap layouts |
 
 ## Workspaces
 

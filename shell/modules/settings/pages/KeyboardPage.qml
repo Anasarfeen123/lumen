@@ -1,6 +1,9 @@
 // Keyboard & Gestures — every shortcut, live from Hyprland (services/Keybinds),
-// so this page is always exactly what your keys do. Type to filter.
+// so this page is always exactly what your keys do. Type to filter; click a
+// shortcut and press other keys to change it (ShortcutRow, scripts/shortcuts.py).
 import QtQuick
+import Quickshell
+import Quickshell.Wayland
 import qs.theme
 import qs.components
 import qs.services
@@ -20,13 +23,34 @@ Page {
     }
     Component.onCompleted: Keybinds.refresh()
 
+    // The one being changed. While it waits for keys, Hyprland's own shortcuts
+    // hold still, so pressing one here doesn't also do it.
+    property string editing: ""
+    property bool listening: false
+    // A change draws the list again: stay at the same place, with its keys focused
+    property string last: ""
+    property real keepY: -1
+    Connections {
+        target: Keybinds
+        function onAnswered(id, r) { if (r.ok) { page.last = id; page.keepY = page.contentY; } }
+        function onSectionsChanged() {
+            if (page.keepY < 0) return;
+            const y = page.keepY;
+            page.keepY = -1;
+            Qt.callLater(() => { page.contentY = Math.max(0, Math.min(y, page.contentHeight - page.height)); page.last = ""; });
+        }
+    }
+    ShortcutInhibitor { window: page.QsWindow.window; enabled: page.listening }
+    onVisibleChanged: if (!visible) { editing = ""; listening = false; }
+    onFilterChanged: { editing = ""; listening = false; }
+
     Row {
         width: parent.width
         spacing: Theme.space.s3
 
         // Filter
         Rectangle {
-            width: parent.width - cheat.width - parent.spacing
+            width: parent.width - cheat.width - parent.spacing - (undo.visible ? undo.width + parent.spacing : 0)
             height: 40
             radius: height / 2
             color: Theme.withAlpha(Theme.text, 0.06)
@@ -44,8 +68,12 @@ Page {
                 Keys.onEscapePressed: text = ""
             }
             LText { anchors { left: field.left; verticalCenter: parent.verticalCenter }
-                    visible: field.text === ""; color: Theme.textMuted; text: "Filter — e.g. “screenshot”, “Super+Shift”, “workspace”" }
+                    visible: field.text === ""; color: Theme.textMuted; text: "Search, or click a shortcut to change it" }
         }
+        Button { id: undo; visible: Keybinds.changed; icon: "restart_alt"; text: asked ? "Reset every one?" : "Reset all"
+                 property bool asked: false
+                 onActivated: { if (asked) Keybinds.change("resetall", ""); asked = !asked; }
+                 onActiveFocusChanged: if (!activeFocus) asked = false }
         Button { id: cheat; icon: "keyboard"; text: "Overlay  (Super+/)"; onActivated: SettingsState.shellCall("cheatsheet", "open") }
     }
 
@@ -57,30 +85,7 @@ Page {
             title: modelData.title
             Repeater {
                 model: modelData.binds
-                delegate: SetRow {
-                    required property var modelData
-                    minHeight: 42
-                    title: modelData.desc
-                    Row {
-                        spacing: 4
-                        Repeater {
-                            model: modelData.keys
-                            delegate: Rectangle {
-                                required property string modelData
-                                height: 26
-                                width: Math.max(26, capLabel.implicitWidth + 14)
-                                radius: Theme.radius.xs
-                                color: Theme.withAlpha(Theme.text, 0.07)
-                                border.width: 1
-                                border.color: Theme.border
-                                // a keycap's bottom edge
-                                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 } height: 2; radius: 1
-                                            color: Theme.withAlpha("black", 0.25) }
-                                LText { id: capLabel; anchors.centerIn: parent; role: "caption"; color: Theme.text; text: modelData }
-                            }
-                        }
-                    }
-                }
+                delegate: ShortcutRow { required property var modelData; bind: modelData; sheet: page }
             }
         }
     }

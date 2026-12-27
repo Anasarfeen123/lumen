@@ -60,7 +60,7 @@ Singleton {
         { id: "amazecc", icon: "school",              label: "AmazeCC",             keys: "amazecc vit vtop college university timetable classes attendance marks grades exams cat fat schedule semester reminders" },
         { id: "display", icon: "brightness_6",        label: "Display",             keys: "brightness soften bright white windows flash dim night light warmth" },
         { id: "sound", icon: "volume_up",           label: "Sound",               keys: "volume output input microphone speaker headphones music lyrics" },
-        { id: "keyboard", icon: "keyboard",            label: "Keyboard & Gestures", keys: "shortcuts keybinds cheatsheet touchpad gestures corners" },
+        { id: "keyboard", icon: "keyboard",            label: "Keyboard & Gestures", keys: "shortcuts change rebind keybinds cheatsheet touchpad gestures corners" },
         { id: "mouse", icon: "mouse",               label: "Mouse & touchpad",    keys: "mouse touchpad cursor arrow size hide find shake style pointer speed acceleration tap click natural scrolling scroll speed palm typing repeat delay rate keyboard layout language gestures left handed" },
         { id: "power", icon: "battery_charging_80", label: "Power",               keys: "battery saver performance idle sleep suspend lock timeout screen off charge limit health" },
         { id: "notifications", icon: "notifications",       label: "Notifications",       keys: "focus do not disturb dnd banners mute apps sound history" },
