@@ -8,6 +8,9 @@
 vim.loader.enable()
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
+-- Neovim nightly calls vim.F.if_nil vim.nonnil now and warns about the old name, which plugins
+-- (bufferline, dropbar, conform) still use. It's the same function.
+if vim.nonnil then vim.F.if_nil = vim.nonnil end
 
 require("lumen.options")
 if vim.g.lumen_pager then return end      -- reading kitty's scrollback: nothing else needed
