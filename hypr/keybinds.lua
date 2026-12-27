@@ -162,7 +162,7 @@ local function occupied(step)
     return function()
         local ids = {}
         for _, ws in ipairs(hl.get_workspaces()) do
-            if ws.id > 0 and not ws.is_empty then ids[#ids + 1] = ws.id end
+            if (ws.id or 0) > 0 and not ws.is_empty then ids[#ids + 1] = ws.id end
         end
         if #ids == 0 then return end
         table.sort(ids)

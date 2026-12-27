@@ -37,7 +37,7 @@ stage() {   # copy what's exported into $1 (a temp dir)
     printf '{"made":"%s","from":"%s","notes":"%s"}\n' "$(date -Is)" "$(hostname)" "$NOTES" > "$1/lumen-setup.json"
 }
 
-LOOK_KEYS='["theme","accent","accent_intensity","accent_style","transparency","glass_level","corners","gaps","border","wallpaper_hue"]'
+LOOK_KEYS='["theme","accent","accent_intensity","accent_style","transparency","glass_level","blur_style","corners","gaps","border","wallpaper_hue"]'
 
 case ${1:-} in
 theme-export)

@@ -5,6 +5,9 @@
 for candidate in "$@"; do
     prog=${candidate%% *}
     if command -v "$prog" >/dev/null 2>&1; then
+        # Neovim lives in a terminal: its own window, gone when you quit it
+        # shellcheck disable=SC2086
+        [ "$prog" = nvim ] && exec kitty --class org.neovim.nvim "$(dirname "$(readlink -f "$0")")/../scripts/term-run.sh" --once $candidate
         # shellcheck disable=SC2086  # intentional word-splitting of the candidate
         exec $candidate
     fi

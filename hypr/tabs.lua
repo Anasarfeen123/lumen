@@ -10,7 +10,7 @@ local function split(w) hl.dispatch(hl.dsp.group.toggle({ window = w })) end
 local function others(w)
     local list = {}
     for _, o in ipairs(hl.get_windows()) do
-        if o.address ~= w.address and o.mapped and not o.floating and o.workspace and w.workspace and o.workspace.id == w.workspace.id then
+        if o.address ~= w.address and o.mapped and not o.floating and o.workspace and w.workspace and o.workspace.name == w.workspace.name then
             list[#list + 1] = o
         end
     end

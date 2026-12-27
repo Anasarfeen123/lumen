@@ -113,6 +113,8 @@ Singleton {
     onActiveChanged: active ? lighten() : restore()
     Component.onCompleted: if (active) lighten()
 
+    // blur styles that redraw all the time (Settings → Appearance)
+    readonly property bool alwaysMoves: ["aurora", "jar", "shimmer"].includes(Theme.tokens.prefs?.blur_style)
     function lighten() {
         reader.running = true;          // remember yours first, then lighten
     }
@@ -120,6 +122,7 @@ Singleton {
         if (!saved) return;
         Quickshell.execDetached(["hyprctl", "eval", `hl.config({ decoration = { blur = { passes = ${saved.passes}, size = ${saved.size} } } })`]);
         saved = null;
+        if (alwaysMoves) Quickshell.execDetached(["hyprctl", "reload"]);        // your blur style again
         Island.system("battery_full", "Visuals back to normal", "");
     }
     Process {
@@ -131,6 +134,7 @@ Singleton {
                 if (!root.active || v.length < 2 || isNaN(v[0])) return;
                 if (!root.saved) root.saved = { passes: v[0], size: v[1] };
                 Quickshell.execDetached(["hyprctl", "eval", "hl.config({ decoration = { blur = { passes = 1, size = 4 } } })"]);
+                if (root.alwaysMoves) Hypr.set('{ decoration = { blur = { variant = "frost" } } }');
                 Island.system("battery_saver", "Lighter visuals", "Battery " + Math.round(Battery.percentage * 100) + "% — less blur, the visualiser rests");
             }
         }

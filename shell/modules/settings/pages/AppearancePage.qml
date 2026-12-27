@@ -113,6 +113,14 @@ Page {
         Timer { id: settle; interval: 1500; onTriggered: ps.pending = -1 }
     }
     readonly property var prefs: Theme.tokens.prefs ?? ({})
+    property bool blurStyles: false         // Hyprland 0.57 and later
+    Process {
+        running: true
+        command: ["hyprctl", "version", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { const v = JSON.parse(text).version.split("."); page.blurStyles = +v[0] > 0 || +v[1] >= 57; } catch (e) {} }
+        }
+    }
 
     Group {
         title: "Accent"
@@ -192,6 +200,21 @@ Page {
             title: "Glass"
             description: Number(prefs.glass_level ?? 50) < 40 ? "More solid" : Number(prefs.glass_level ?? 50) > 60 ? "Clearer" : "Balanced (default)"
             PrefSlider { key: "glass_level"; lo: 0; hi: 100; current: Number(prefs.glass_level ?? 50); icon: "blur_on" }
+        }
+        SetRow {
+            visible: page.blurStyles
+            icon: "water_drop"
+            title: "Blur style"
+            description: ["aurora", "jar", "shimmer"].includes(prefs.blur_style) ? (Theme.reducedMotion ? "Frost while motion is reduced" : "Moves all the time, so it uses more battery") : "What the glass is made of"
+            LDropdown {
+                options: [{ id: "frost", label: "Frost", detail: "Default" }, { id: "soft", label: "Soft", detail: "Plain blur" },
+                          { id: "acrylic", label: "Acrylic", detail: "A clear pane with an edge" }, { id: "haze", label: "Haze", detail: "Misty" },
+                          { id: "prism", label: "Prism", detail: "Cut glass" }, { id: "water", label: "Water" }, { id: "ripple", label: "Ripple" },
+                          { id: "drops", label: "Drops", detail: "Rain on a window" }, { id: "jar", label: "Fluid jar", detail: "Always moving" },
+                          { id: "shimmer", label: "Heat shimmer", detail: "Always moving" }, { id: "aurora", label: "Aurora", detail: "Always moving" }]
+                current: prefs.blur_style ?? "frost"
+                onPicked: id => SettingsState.lumen(["set", "blur_style", id])
+            }
         }
         SetRow {
             icon: "wb_twilight"

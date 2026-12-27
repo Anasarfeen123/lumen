@@ -163,7 +163,7 @@ Singleton {
         const mine = Theme.tokens.prefs?.app_editor ?? "";
         const editors = (mine ? [mine] : []).concat(["code", "codium", "zed", "kate"]).map(e => e + " .");
         Quickshell.execDetached(["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", dir, Theme.lumenRoot + "/bin/lumen-launch"].concat(editors));
-        Quickshell.execDetached(["kitty", "--directory", dir]);
+        if (mine !== "nvim") Quickshell.execDetached(["kitty", "--directory", dir]);      // Neovim has its own
     }
     readonly property string termRun: Theme.lumenRoot + "/scripts/term-run.sh"
     function boxDo(c, what) {

@@ -31,7 +31,7 @@ Singleton {
         if (fullscreen && (/(libreoffice-impress|soffice|org\.kde\.okular|evince|org\.gnome\.papers|zathura|sioyek)/i.test(cls)
                            || /(slide ?show|presentation|presenting)/i.test(title))) return "present";
         if (fullscreen && /(mpv|vlc|celluloid|haruna|totem|firefox|brave|chrom|zen)/i.test(cls)) return "video";
-        if (/^(code|code-oss|codium|vscodium|jetbrains-.*|dev\.zed\.zed|zed|org\.kde\.kate|neovide|kitty|foot|alacritty|org\.wezfurlong\.wezterm|com\.mitchellh\.ghostty|konsole|org\.kde\.konsole|lumen-dropterm)$/i.test(cls)) return "dev";
+        if (/^(code|code-oss|codium|vscodium|jetbrains-.*|dev\.zed\.zed|zed|org\.kde\.kate|neovide|org\.neovim\.nvim|kitty|foot|alacritty|org\.wezfurlong\.wezterm|com\.mitchellh\.ghostty|konsole|org\.kde\.konsole|lumen-dropterm)$/i.test(cls)) return "dev";
         return "";
     }
     readonly property string label: ({ dev: "Development", game: "Gaming", present: "Presenting", video: "Watching" })[kind] ?? ""

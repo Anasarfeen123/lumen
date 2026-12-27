@@ -16,7 +16,7 @@ Page {
     readonly property var kinds: [
         { key: "browser",  icon: "public",          title: "Web browser",     keys: "Super+W", apps: ["brave-origin", "brave-browser", "firefox", "chromium-browser", "chromium", "google-chrome-stable", "zen-browser", "librewolf"] },
         { key: "files",    icon: "folder",          title: "Files",           keys: "Super+E", apps: ["dolphin", "nautilus", "thunar", "nemo", "pcmanfm-qt"] },
-        { key: "editor",   icon: "code",            title: "Code editor",     keys: "Super+C", apps: ["code", "codium", "zed", "kate", "gnome-text-editor", "kwrite"] },
+        { key: "editor",   icon: "code",            title: "Code editor",     keys: "Super+C", apps: ["code", "codium", "zed", "nvim", "kate", "gnome-text-editor", "kwrite"] },
         { key: "terminal", icon: "terminal",        title: "Terminal",        keys: "Super+Enter", apps: ["kitty", "foot", "alacritty", "konsole", "wezterm", "ghostty", "ptyxis"] },
         { key: "monitor",  icon: "monitor_heart",   title: "System monitor",  keys: "Ctrl+Shift+Esc", apps: ["lumen-monitor", "plasma-systemmonitor", "gnome-system-monitor", "missioncenter", "resources"] },
     ]
@@ -30,7 +30,7 @@ Page {
     function nice(a) {
         return ({ "brave-origin": "Brave Origin", "brave-browser": "Brave", "chromium-browser": "Chromium", "google-chrome-stable": "Chrome",
                   "zen-browser": "Zen", "librewolf": "LibreWolf", "plasma-systemmonitor": "KDE Monitor", "lumen-monitor": "Lumen Monitor", "gnome-system-monitor": "GNOME Monitor",
-                  "missioncenter": "Mission Center", "gnome-text-editor": "Text Editor", "code": "VS Code", "codium": "VSCodium" })[a]
+                  "missioncenter": "Mission Center", "gnome-text-editor": "Text Editor", "code": "VS Code", "codium": "VSCodium", "nvim": "Neovim" })[a]
                ?? a.charAt(0).toUpperCase() + a.slice(1);
     }
 

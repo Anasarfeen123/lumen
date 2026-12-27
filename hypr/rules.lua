@@ -51,7 +51,7 @@ local O = LM.opacity
 local function opacity(a, i) return string.format("%s %s", a, i) end
 rule({ class = ".*" }, { opacity = opacity(O.app_active, O.app_inactive) })
 -- kitty draws its own translucent background (text stays crisp)
-rule({ class = "^(kitty|lumen-dropterm)$" }, { opacity = "1.0 1.0" })
+rule({ class = "^(kitty|lumen-dropterm|org\\.neovim\\.nvim)$" }, { opacity = "1.0 1.0" })
 rule({ class = "^(foot)$" }, { opacity = opacity(O.terminal, O.terminal) })
 rule({ class = "^(org\\.kde\\.dolphin|org\\.gnome\\.Nautilus|systemsettings|org\\.kde\\.systemsettings|org\\.pulseaudio\\.pavucontrol|pavucontrol|pavucontrol-qt|nm-connection-editor|org\\.kde\\.plasma-systemmonitor|org\\.gnome\\.SystemMonitor|org\\.kde\\.kcalc|qalculate-gtk|org\\.kde\\.ark|blueman-manager|nwg-look|org\\.kde\\.bluedevilwizard|kcm_.*)$" },
      { opacity = opacity(O.glass_active, O.glass_inactive) })

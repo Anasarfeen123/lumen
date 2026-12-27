@@ -45,10 +45,10 @@ PanelWindow {
     onPickingChanged: { dragging = false; drag = Qt.rect(0, 0, 0, 0); under = Qt.rect(0, 0, 0, 0); if (picking) { dim.level = 0; dim.level = 1; Qt.callLater(() => keys.forceActiveFocus()); } }
 
     function windowAt(x, y) {
-        const ws = monitor?.activeWorkspace?.id, special = monitor?.lastIpcObject?.specialWorkspace?.id ?? 0;
+        const ws = monitor?.activeWorkspace?.id, special = monitor?.lastIpcObject?.specialWorkspace?.name ?? "";        // by name: Hyprland 0.57 gives it no number
         const hit = Hyprland.toplevels.values.map(t => t.lastIpcObject ?? {})
-            .filter(o => o.at && o.size && (o.workspace?.id === ws || (special && o.workspace?.id === special)))
-            .sort((a, b) => (b.workspace.id === special) - (a.workspace.id === special) || (b.floating === true) - (a.floating === true) || a.focusHistoryID - b.focusHistoryID)
+            .filter(o => o.at && o.size && (o.workspace?.id === ws || (special && o.workspace?.name === special)))
+            .sort((a, b) => (b.workspace.name === special) - (a.workspace.name === special) || (b.floating === true) - (a.floating === true) || a.focusHistoryID - b.focusHistoryID)
             .find(o => x >= o.at[0] - screen.x && x < o.at[0] - screen.x + o.size[0] && y >= o.at[1] - screen.y && y < o.at[1] - screen.y + o.size[1]);
         if (!hit) return Qt.rect(0, 0, 0, 0);
         const l = Math.max(0, hit.at[0] - screen.x), t = Math.max(0, hit.at[1] - screen.y);

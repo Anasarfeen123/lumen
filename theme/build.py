@@ -263,7 +263,7 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
                                                   ("cursor", "Bibata-Modern-Classic"), ("cursor_size", "24"),
                                                   ("pointer_hide", "5"), ("pointer_hide_typing", "on"),
                                                   ("accent_style", "adaptive"), ("accent_intensity", "100"), ("surface_tint", "soft"),
-                                                  ("glass_level", "50"), ("wobble", "off"), ("motion_scale", ""),
+                                                  ("glass_level", "50"), ("blur_style", "frost"), ("wobble", "off"), ("motion_scale", ""),
                                                   ("pointer_speed", "0"), ("accel", "adaptive"), ("natural_scroll", "on"),
                                                   ("tap_click", "on"), ("scroll_speed", "70"), ("dwt", "on"), ("left_handed", "off"),
                                                   ("kb_repeat_delay", "250"), ("kb_repeat_rate", "35"), ("kb_layout", "us"),
@@ -352,6 +352,15 @@ def emit_hypr(t: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Settings → Appearance → Blur style: our name → Hyprland's. The second lot move, some of them all the time
+BLUR_STILL = {"frost": "frost", "soft": "kawase", "acrylic": "acrylic", "haze": "haze", "prism": "prism"}
+BLUR_MOVING = {"water": "water", "ripple": "ripple", "drops": "drops", "jar": "fluid_jar", "shimmer": "heat_shimmer", "aurora": "aurora"}
+
+
+def blur_variant(style: str, reduced: bool) -> str:
+    return BLUR_STILL.get(style) or (not reduced and BLUR_MOVING.get(style)) or "frost"
+
+
 def emit_hypr_lua(t: dict) -> str:
     """Tokens for the Lua Hyprland config (hypr/*.lua read them as LM)."""
     c, e, w, r, m = t["colors"], t["edge"], t["window"], t["radius"], t["motion"]
@@ -395,7 +404,9 @@ def emit_hypr_lua(t: dict) -> str:
                     "app_inactive": op(w["app_inactive"]), "glass_active": op(w["glass_app_active"]),
                     "glass_inactive": op(w["glass_app_inactive"])},
         "blur": dict(t["blur"]),
-        # Hyprland 0.57+: windows that wobble as you move them
+        # Hyprland 0.57+: what the glass is made of (still ones only with reduced motion), and
+        # windows that wobble as you move them
+        "blur_style": blur_variant(t["prefs"].get("blur_style"), m["reduced"]),
         "wobble": t["prefs"].get("wobble") == "on" and not m["reduced"],
         "shadow_range": t["shadow"]["range"], "shadow_power": t["shadow"]["render_power"],
         "t": {"micro": dur(m["micro"]), "normal": dur(m["normal"]), "large": dur(m["large"]),

@@ -76,7 +76,7 @@ Singleton {
 
     // Paste = send the app its paste shortcut once the overview has closed
     // and focus is back on it (terminals use Ctrl+Shift+V).
-    readonly property var terminals: ["kitty", "foot", "alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "konsole", "org.kde.konsole", "xterm", "lumen-dropterm"]
+    readonly property var terminals: ["kitty", "org.neovim.nvim", "foot", "alacritty", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "konsole", "org.kde.konsole", "xterm", "lumen-dropterm"]
     function pasteSoon() { pasteTimer.restart(); }
     Timer {
         id: pasteTimer

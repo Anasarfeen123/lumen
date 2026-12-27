@@ -119,13 +119,13 @@ hl.config({
     },
 })
 
--- Hyprland 0.57 and later. Its frost scatters what is behind the glass a little, where the plain
--- blur only softens it. Wobble: gentle, only while a window moves; never in a game
+-- Hyprland 0.57 and later. What the glass is made of: Settings → Appearance →
+-- Blur style. Acrylic is hazier than its default, so text on it stays readable. Wobble: gentle, only while a window moves; never in a game
 local major, minor = tostring(hl.version and hl.version() or ""):match("^(%d+)%.(%d+)")
 if major and (tonumber(major) > 0 or tonumber(minor) >= 57) then
     hl.config({
         decoration = {
-            blur = { variant = "frost" },
+            blur = { variant = LM.blur_style or "frost", acrylic = { clarity = 0.5, tint = "rgba(00000000)" } },
             wobble = { enabled = LM.wobble or false, intensity = 0.12, stiffness = 240, damping = 16 },
         },
     })
