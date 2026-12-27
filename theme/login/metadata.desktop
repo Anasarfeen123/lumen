@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=Lumen
+Description=Lumen's login screen, the same as its lock screen
+Type=sddm-theme
+Version=1.0
+License=MIT
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=lumen
+Theme-API=2.0
+QtVersion=6

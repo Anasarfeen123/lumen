@@ -218,7 +218,9 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Lock screen:**
   - a big clock with now playing, battery, calendar and notification counts (never their content);
   - macOS-style transitions;
+  - the wallpaper blurs away while you type, and leans a little with the pointer
   - a glowing avatar (Settings → Lock screen → picture).
+- **Login screen** (Settings → Lock & security, *needs SDDM*): the same as the lock screen, with your wallpaper, clock and colours, a session chooser (<kbd>F1</kbd>), sleep and power. One admin password puts it in, one takes it away. Without SDDM, Plasma's login screen gets your wallpaper.
 - **Face ID** (Gaze, *needs a supported camera*): the lock screen, Passwords and locked apps, and, if you turn them on, admin prompts and `sudo` in a terminal. Your password always works. On battery the camera starts only when you press <kbd>F2</kbd>, unless you choose otherwise. In the dark the lock screen can light your face.
 - **Locked apps:** choose apps that stay covered until it's you, previews included. It keeps people beside you out; it isn't encryption.
 - **Passwords and sign-in codes** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>K</kbd>, *needs `python3-pykeepass`*): one KeePass file, on this computer only, that KeePassXC and the KeePass apps on phones open too. In LibreWolf and Firefox the entries for the site you're on come first, by its address, and Lumen warns you before typing one into a different site. In private windows and other apps it goes by the window's title. <kbd>Enter</kbd> copies the password (cleared after 30 seconds), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> types name and password for you, <kbd>Ctrl</kbd>+<kbd>T</kbd> copies the code, <kbd>Ctrl</kbd>+<kbd>N</kbd> adds one. Codes can be read from a QR on the screen, Google Authenticator's export included, and a browser's passwords from its CSV. It's hidden from screenshots and screen sharing.

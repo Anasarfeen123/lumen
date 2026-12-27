@@ -2,7 +2,8 @@ pragma Singleton
 
 // The one media player the UI talks about.
 // Choice: a playing player > the one that played most recently > any with a
-// track. Players with no title (idle browser tabs) are ignored.
+// track. Players with no title (idle browser tabs) are ignored, and so are the
+// ones in `never`.
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
@@ -11,7 +12,10 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var players: Mpris.players.values.filter(p => (p.trackTitle ?? "") !== "")
+    // Phone widgets that call themselves a player, all day: Nothing's News Reporter
+    // (KDE Connect passes it on as "Nothing Widgets - <phone>"; scripts/link.sh skips it too)
+    readonly property var never: ["Nothing Widgets"]
+    readonly property var players: Mpris.players.values.filter(p => (p.trackTitle ?? "") !== "" && !never.some(n => (p.identity ?? "").startsWith(n)))
     property var lastPlaying: null
 
     // A player you picked in the switcher wins until it goes away

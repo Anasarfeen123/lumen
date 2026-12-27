@@ -207,9 +207,9 @@ key("XF86AudioPlay",  exec(ipc .. " media toggle || playerctl play-pause"), nil,
 key("XF86AudioPause", exec(ipc .. " media toggle || playerctl play-pause"), nil, { locked = true })
 key("XF86AudioNext",  exec(ipc .. " media next || playerctl next"), nil, { locked = true })
 key("XF86AudioPrev",  exec(ipc .. " media previous || playerctl previous"), nil, { locked = true })
-key("SUPER + SHIFT + P", exec("playerctl play-pause"), "Play / pause", { locked = true })
-key("SUPER + SHIFT + N", exec("playerctl next"), "Next track", { locked = true })
-key("SUPER + SHIFT + B", exec("playerctl previous"), "Previous track", { locked = true })
+key("SUPER + SHIFT + P", exec(ipc .. " media toggle || playerctl play-pause"), "Play / pause", { locked = true })
+key("SUPER + SHIFT + N", exec(ipc .. " media next || playerctl next"), "Next track", { locked = true })
+key("SUPER + SHIFT + B", exec(ipc .. " media previous || playerctl previous"), "Previous track", { locked = true })
 key("SUPER + M", global("lumen:island"), "Open the player")
 
 -- ── Laptop keys (Fn row, ASUS WMI hotkeys and friends) ──
@@ -304,7 +304,7 @@ key("SUPER + mouse:274", function()
     hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
     hl.dispatch(hl.dsp.window.center())
 end, "Middle-click: float / tile the window")
-key("CTRL + SUPER + mouse:274", exec("playerctl play-pause"), "Ctrl+middle-click: play / pause")
+key("CTRL + SUPER + mouse:274", exec(ipc .. " media toggle || playerctl play-pause"), "Ctrl+middle-click: play / pause")
 
 -- ── More windows & places ──
 group("Windows")

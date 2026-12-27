@@ -28,6 +28,8 @@ The installer works through six steps. Each one says what it's for and asks firs
 6. **How to start.** Pick one:
    - **A TTY:** log in on, say, tty3 (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>) and Lumen starts. This adds a small, marked block to `~/.bash_profile`.
    - **Login screen:** adds a "Lumen" session for GDM or SDDM. This writes one file to `/usr/share/wayland-sessions` and needs sudo.
+     - To make the login screen itself look like Lumen's lock screen, install SDDM, then Settings → Lock & security → Login screen.
+       If it ever fails: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>, log in, `sudo ~/.config/lumen/scripts/login-admin.sh remove`, `sudo reboot`.
    - **By hand:** run `~/.config/lumen/bin/lumen-session` from a TTY.
 
 ## Distribution notes

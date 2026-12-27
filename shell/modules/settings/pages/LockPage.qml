@@ -55,6 +55,29 @@ Page {
     }
 
     Group {
+        title: "Login screen"
+        // SDDM with Lumen's own screen, or Plasma's with your wallpaper (scripts/login-theme.sh)
+        SetRow {
+            id: loginRow
+            property bool applied: false
+            property bool can: false            // SDDM is here
+            property string kind: ""
+            property string state: ""
+            icon: "login"
+            title: loginRow.can ? "Lumen's login screen" : "Wallpaper on the login screen"
+            description: loginRow.state || (loginRow.kind === "lumen" ? "Update it after changing the wallpaper or colours" : loginRow.can ? "The same as the lock screen, from the next restart. Asks for your admin password" : "Asks for your admin password")
+            Process { id: loginStatus; running: true; command: [Theme.lumenRoot + "/scripts/login-theme.sh", "status"]
+                      stdout: StdioCollector { onStreamFinished: { try { const s = JSON.parse(text); loginRow.can = s.can; loginRow.kind = s.kind; loginRow.applied = s.can ? s.kind === "lumen" : s.applied; } catch (e) {} } } }
+            Process { id: loginDo; onExited: code => { loginRow.state = code === 0 ? "" : "Didn't change"; loginStatus.running = true; } }
+            Row {
+                spacing: Theme.space.s2
+                Button { text: loginRow.applied ? "Update" : loginRow.can ? "Use it" : "Use my wallpaper"; onActivated: { loginRow.state = "Waiting for your password…"; loginDo.command = [Theme.lumenRoot + "/scripts/login-theme.sh", "apply"]; loginDo.running = true; } }
+                Button { visible: loginRow.applied; text: loginRow.can ? "Remove" : "KDE's default"; onActivated: { loginDo.command = [Theme.lumenRoot + "/scripts/login-theme.sh", "remove"]; loginDo.running = true; } }
+            }
+        }
+    }
+
+    Group {
         title: "Shown while locked"
         SetRow { icon: "music_note"; title: "Now playing"
                  LSwitch { checked: Persist.data.lockMedia ?? true; onToggled: Persist.data.lockMedia = !checked } }

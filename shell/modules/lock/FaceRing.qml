@@ -1,5 +1,5 @@
 // Face ID ring around the avatar.
-//   scanning  an accent arc sweeps around (the camera is looking)
+//   scanning  an accent arc sweeps around (the camera is looking, or your password is checked)
 //   matched   the ring closes in success green
 //   failed    a brief red pulse, then it fades (type your password)
 //   ready/off nothing — the avatar stays clean
@@ -13,7 +13,7 @@ Item {
     property real size: 88
     width: size
     height: size
-    readonly property string st: Lock.faceStatus
+    readonly property string st: Lock.status === "success" ? "matched" : Lock.status === "checking" ? "scanning" : Lock.faceStatus
     readonly property real r: size / 2 - 3
 
     opacity: st === "scanning" || st === "matched" || pulse.running ? 1 : 0

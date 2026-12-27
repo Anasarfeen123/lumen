@@ -215,7 +215,7 @@ media)
     case ${3:-} in
         PlayPause|Next|Previous) busctl --user call "$DEST" "$p" $i sendAction s "$3" >/dev/null ;;
         '') busctl --user --json=short call "$DEST" "$p" org.freedesktop.DBus.Properties GetAll s $i 2>/dev/null |
-                jq -c '.data[0] | {player: (.player.data // ""), playing: (.isPlaying.data // false), title: (.title.data // ""), artist: (.artist.data // "")}' ;;
+                jq -c '.data[0] | if ((.player.data // "") | startswith("Nothing Widgets")) then {} else . end | {player: (.player.data // ""), playing: (.isPlaying.data // false), title: (.title.data // ""), artist: (.artist.data // "")}' ;;
         *) exit 2 ;;
     esac ;;
 commands)

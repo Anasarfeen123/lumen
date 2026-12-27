@@ -16,6 +16,8 @@
 //
 // Transitions (macOS-like), driven by a snapshot of this output taken just
 // before locking (services/Lock.qml):
+//   typing  the wallpaper blurs away and the clock steps back; the picture leans a
+//           little with the pointer (the login screen does the same: theme/login)
 //   lock    the desktop blurs and gently zooms into the frosted wallpaper,
 //           then the clock, widgets and password rise in, one after another
 //   unlock  the lock UI lifts away and the blurred desktop comes into focus
@@ -38,7 +40,16 @@ Item {
     property real heroIn: 0
     property real widgetsIn: 0
     property real authIn: 0
+    readonly property string greeting: { const h = clock.date.getHours(); return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
     property string userName: Quickshell.env("USER") ?? ""
+    // 0 the picture · 1 all attention on the password
+    property real focusIn: !leaving && (auth.input.text !== "" || Lock.status === "checking") ? 1 : 0
+    Behavior on focusIn { enabled: !Theme.reducedMotion; NumberAnimation { duration: 520; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
+    // where the pointer is, −1 … 1 from the middle
+    property real leanX: 0
+    property real leanY: 0
+    Behavior on leanX { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+    Behavior on leanY { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
     readonly property bool leaving: Lock.status === "success"
     onLeavingChanged: if (leaving) leave.start()
     Component.onCompleted: enter.start()
@@ -89,13 +100,25 @@ Item {
 
     MultiEffect {
         id: backdrop
-        anchors.fill: parent
+        // a little larger than the screen, so leaning never shows an edge
+        x: -16 - root.leanX * 10; y: -9 - root.leanY * 6
+        width: root.width + 32; height: root.height + 18
+        scale: 1 + root.focusIn * 0.03
         source: wp
         blurEnabled: true
         blur: 0.12
         blurMax: 32
         brightness: -0.14
         opacity: 0
+    }
+    // the blurred one takes over while you type (fading two pictures costs less than blurring harder)
+    ShaderEffectSource {
+        x: backdrop.x; y: backdrop.y; width: backdrop.width; height: backdrop.height; scale: backdrop.scale
+        sourceItem: root.focusIn > 0 ? frost : null
+        live: root.focusIn > 0
+        visible: opacity > 0
+        opacity: root.focusIn * backdrop.opacity
+        Rectangle { anchors.fill: parent; color: Theme.withAlpha(Theme.scrim, 0.16) }
     }
 
     // ── Snapshot of the desktop (transitions only) ──────────────────────────
@@ -201,15 +224,22 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             onClicked: { auth.input.forceActiveFocus(); Lock.intent(); }
-            onPositionChanged: Lock.intent()
+            onPositionChanged: m => {
+                Lock.intent();
+                if (Theme.reducedMotion) return;
+                root.leanX = m.x / width * 2 - 1; root.leanY = m.y / height * 2 - 1;
+            }
         }
 
         // Hero clock
         Column {
             id: hero
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(root.height * 0.1) - (1 - root.heroIn) * 28
-            opacity: root.heroIn
+            anchors.horizontalCenterOffset: root.leanX * 5
+            y: Math.round(root.height * 0.1) - (1 - root.heroIn) * 28 - root.focusIn * 18 + root.leanY * 3
+            opacity: root.heroIn * (1 - root.focusIn * 0.35)
+            scale: 1 - root.focusIn * 0.06
+            transformOrigin: Item.Top
             spacing: -Theme.space.s2
 
             layer.enabled: true
@@ -227,13 +257,20 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 Text {
                     id: bigTime
-                    text: Theme.timeDigits(clock.date)
-                    color: Theme.onMedia
+                    visible: false          // the baseline for AM / PM
+                    text: "0"
                     font.family: Theme.fontUi
                     font.pixelSize: 168
                     font.variableAxes: ({ "wght": 300, "ROND": 100 })
-                    font.letterSpacing: -5
-                    font.features: ({ "tnum": 1 })
+                }
+                Row {
+                    baselineOffset: bigTime.baselineOffset
+                    height: bigTime.implicitHeight
+                    // from the right, so the minutes stay themselves when the hour grows a digit
+                    Repeater {
+                        model: 5
+                        RollingDigit { required property int index; pixelSize: 168; digit: Theme.timeDigits(clock.date).padStart(5, " ").charAt(index).trim() }
+                    }
                 }
                 Text {
                     visible: Theme.clock12h
@@ -333,7 +370,7 @@ Item {
                 color: Theme.onMedia
                 anchors.horizontalCenter: parent.horizontalCenter
                 role: "heading"
-                text: root.userName
+                text: Lock.status === "success" ? "Welcome back" : root.greeting + ", " + root.userName.split(" ")[0]
             }
 
             PasswordBox {

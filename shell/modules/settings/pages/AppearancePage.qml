@@ -256,23 +256,6 @@ Page {
                 LSwitch { anchors.verticalCenter: parent.verticalCenter; checked: Persist.data.desktopWidgets ?? false; onToggled: Persist.data.desktopWidgets = !checked }
             }
         }
-        // KDE's greeter with Lumen's wallpaper (scripts/login-theme.sh)
-        SetRow {
-            id: loginRow
-            property bool applied: false
-            property string state: ""
-            icon: "login"
-            title: "Wallpaper on the login screen"
-            description: (loginRow.state || "Asks for your admin password")
-            Process { id: loginStatus; running: true; command: [Theme.lumenRoot + "/scripts/login-theme.sh", "status"]
-                      stdout: StdioCollector { onStreamFinished: { try { loginRow.applied = JSON.parse(text).applied; } catch (e) {} } } }
-            Process { id: loginDo; onExited: code => { loginRow.state = code === 0 ? "" : "Didn't change"; loginStatus.running = true; } }
-            Row {
-                spacing: Theme.space.s2
-                Button { text: loginRow.applied ? "Update" : "Use my wallpaper"; onActivated: { loginRow.state = "Waiting for your password…"; loginDo.command = [Theme.lumenRoot + "/scripts/login-theme.sh", "apply"]; loginDo.running = true; } }
-                Button { visible: loginRow.applied; text: "KDE's default"; onActivated: { loginDo.command = [Theme.lumenRoot + "/scripts/login-theme.sh", "remove"]; loginDo.running = true; } }
-            }
-        }
     }
 
     // ── your own widgets (services/Widgets.qml, docs/WIDGETS.md) ──
