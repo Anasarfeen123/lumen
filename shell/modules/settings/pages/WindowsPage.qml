@@ -119,11 +119,19 @@ Page {
         command: [Theme.lumenRoot + "/scripts/snapshot.sh", "list"]
         stdout: StdioCollector { onStreamFinished: { try { page.snapshots = JSON.parse(text); } catch (e) {} } }
     }
-    function snap(cmd, name) {
-        Quickshell.execDetached([Theme.lumenRoot + "/scripts/snapshot.sh", cmd, name]);
-        relist.restart();
+    // one at a time, and the list is read again when the last is done
+    property var snapWaiting: []
+    function snap(cmd, name) { snapWaiting = snapWaiting.concat([[cmd, name]]); snapNext(); }
+    function snapNext() {
+        if (snapDo.running || !snapWaiting.length) return;
+        snapDo.command = [Theme.lumenRoot + "/scripts/snapshot.sh"].concat(snapWaiting[0]);
+        snapWaiting = snapWaiting.slice(1);
+        snapDo.running = true;
     }
-    Timer { id: relist; interval: 1500; onTriggered: snapList.running = true }
+    Process { id: snapDo; onExited: { if (page.snapWaiting.length) page.snapNext(); else if (!closing.running) snapList.running = true; } }
+    // While a deleted row closes the next one slides under the pointer: the second half of a double
+    // click must not delete that too
+    Timer { id: closing; interval: Theme.motion.normal + 350; onTriggered: if (!snapDo.running) snapList.running = true }
 
     Group {
         title: "Window layouts"
@@ -134,16 +142,25 @@ Page {
             LField { width: 220; icon: "edit"; placeholder: "Name, e.g. “Study”"; onAccepted: t => { if (t.trim()) page.snap("save", t.trim()); } }
         }
         Repeater {
-            model: page.snapshots
+            model: ScriptModel { values: page.snapshots; objectProp: "name" }      // the other rows stay as they are
             delegate: SetRow {
+                id: layout
                 required property var modelData
+                // deleted: it closes up at once, and can't be pressed again
+                property bool going: false
+                enabled: !going
+                clip: going
+                opacity: going ? 0 : 1
+                height: going ? 0 : implicitHeight
+                Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
+                Behavior on height { enabled: layout.going; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
                 icon: "bookmark"
                 title: modelData.name === "last-session" ? "Last session" : modelData.name.replace(/_/g, " ")
-                description: modelData.windows + " windows · " + modelData.apps.slice(0, 5).join(", ") + " · saved " + Qt.formatDateTime(new Date(modelData.saved * 1000), "d MMM, " + Theme.timeFormatFull)
+                description: modelData.windows + (modelData.windows === 1 ? " window · " : " windows · ") + modelData.apps.slice(0, 5).join(", ") + " · saved " + Qt.formatDateTime(new Date(modelData.saved * 1000), "d MMM, " + Theme.timeFormatFull)
                 Row {
                     spacing: Theme.space.s2
-                    Button { primary: true; text: "Open"; onActivated: page.snap("restore", modelData.name) }
-                    Button { icon: "delete"; text: ""; onActivated: page.snap("delete", modelData.name) }
+                    Button { primary: true; text: "Open"; onActivated: Quickshell.execDetached([Theme.lumenRoot + "/scripts/snapshot.sh", "restore", layout.modelData.name]) }
+                    Button { icon: "delete"; text: ""; onActivated: { if (closing.running) return; closing.restart(); layout.going = true; page.snap("delete", layout.modelData.name); } }
                 }
             }
         }
