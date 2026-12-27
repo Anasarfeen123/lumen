@@ -1,11 +1,12 @@
 pragma Singleton
-// Your calendars and inbox, for Halo — read-only, set up in Settings → Halo:
+// Your calendars (read-only) and inbox, set up in Settings → Calendar & mail:
 //   calendars   iCal links (Google Calendar's secret address, Outlook, college…)
 //               → events in the planner's agenda, briefs, "what's on tomorrow",
 //               and the agent's calendar tool (scripts/halo-ics.py, every 30 min)
-//   email       IMAP with an app password → "any new emails?", "emails from
-//               Arya", a quiet card when something new arrives, the count in
-//               "while you were away". Headers only, nothing marked read.
+//   email       IMAP with an app password → the planner's Mail tab, "any new
+//               emails?", "emails from Arya", a quiet card the moment something
+//               arrives (with its sign-in code to copy), the count in "while you
+//               were away". Marked read or archived only when you press it.
 //               "email arya@… about the lab report" opens a draft filled in — you
 //               press Send (scripts/halo-mail.py)
 //   your email app  Settings → Default apps → Email (Persist.mailApp): Aerion
@@ -32,12 +33,15 @@ Singleton {
     function fetchEvents() { if (!calEvents.running) calEvents.running = true; }
     Process {
         id: calEvents
-        command: [root.scripts + "/halo-ics.py", "events", "30"]
+        command: [root.scripts + "/halo-ics.py", "events", "62", "month"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let d = []; try { d = JSON.parse(text); } catch (e) { return; }
                 root.calError = d.filter(x => x.error).map(x => x.error).join("; ");
-                root.events = d.filter(x => !x.error).map(e => Object.assign({ external: true, source: "calendar" }, e));
+                // a calendar that can't be reached now keeps what it had
+                const lost = d.filter(x => x.error).map(x => x.error.split(": ")[0]);
+                root.events = d.filter(x => !x.error).map(e => Object.assign({ external: true, source: "calendar", detail: [e.location, e.calendar].filter(x => x && !/^https?:/.test(x)).join(" · ") }, e))
+                               .concat(root.events.filter(e => lost.includes(e.calendar)));
             }
         }
     }
@@ -52,29 +56,64 @@ Singleton {
     property var unread: []
     property string mailError: ""
     property var seenUids: []
+    // connected or changed in Settings, which is its own process
+    FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lumen/mail.json"; preload: false; printErrors: false; watchChanges: true
+               onFileChanged: { root.restarting = true; root.mailFirst = true; root.unread = []; again.restart(); } }
+    Timer { id: again; interval: 800; onTriggered: { root.restarting = false; root.refreshMail(); } }
+    FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lumen/calendars.json"; preload: false; printErrors: false; watchChanges: true
+               onFileChanged: root.refreshCalendars() }
     function refreshMail() { if (!mailStatus.running) mailStatus.running = true; }
     Process { id: mailStatus; running: true; command: [root.scripts + "/halo-mail.py", "status"]
               stdout: StdioCollector { onStreamFinished: { try { root.mail = JSON.parse(text); } catch (e) {} if (root.mail.configured) root.checkMail(); } } }
-    function checkMail() { if (mail.configured && !mailCheck.running) mailCheck.running = true; }
+    function checkMail() { if (server.running) tell({ do: "check" }); else if (mail.configured && !active && !mailCheck.running) mailCheck.running = true; }
+    // The main shell stays connected, so mail shows up as it arrives; elsewhere (Settings) one look
+    Process { id: mailCheck; command: [root.scripts + "/halo-mail.py", "unread", "25"]
+              stdout: StdioCollector { onStreamFinished: { let d; try { d = JSON.parse(text); } catch (e) { return; } root.gotMail(Array.isArray(d) ? { unread: d } : d); } } }
     Process {
-        id: mailCheck
-        command: [root.scripts + "/halo-mail.py", "unread", "25"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let d = []; try { d = JSON.parse(text); } catch (e) { return; }
-                if (!Array.isArray(d)) { root.mailError = d.error ?? ""; return; }
-                root.mailError = "";
-                const fresh = root.seenUids.length ? d.filter(m => !root.seenUids.includes(m.uid)) : [];
-                root.unread = d;
-                root.seenUids = d.map(m => m.uid).concat(root.seenUids).slice(0, 200);
-                if (fresh.length && root.active)
-                    Halo.say({ key: "mail", icon: "mail", title: fresh.length === 1 ? "Email from " + fresh[0].from : fresh.length + " new emails",
-                               text: fresh.slice(0, 4).map(m => (fresh.length > 1 ? m.from + ": " : "") + m.subject).join("\n"), level: "chatter", duration: 9000,
-                               actions: [{ label: "Open " + root.mailAppName, icon: "open_in_new", run: () => root.openInbox() }] });
-            }
-        }
+        id: server
+        command: [root.scripts + "/halo-mail.py", "serve"]
+        running: root.mail.configured && Persist.automates && !root.restarting
+        stdinEnabled: true
+        stdout: SplitParser { onRead: line => { let r; try { r = JSON.parse(line); } catch (e) { return; } root.gotMail(r); } }
     }
-    Timer { interval: 10 * 60000; repeat: true; running: root.mail.configured && root.active; onTriggered: root.checkMail() }
+    property bool restarting: false             // connected anew after a change of account
+    property bool mailFirst: true
+    property var mailText: ({})                 // uid → its text, once you opened it
+    property var gone: []                       // read or archived here, before the server has said so
+    readonly property var inbox: unread.filter(m => !gone.includes(m.uid))
+    function tell(r) { if (server.running) server.write(JSON.stringify(r) + "\n"); }
+    function openMail(m) { if (mailText[m.uid] === undefined) tell({ do: "read", uid: m.uid }); }
+    function markRead(m) { gone = gone.concat([m.uid]); tell({ do: "seen", uid: m.uid }); }
+    function archive(m) { gone = gone.concat([m.uid]); tell({ do: "archive", uid: m.uid }); }
+    function copyCode(m) { tell({ do: "code", uid: m.uid }); }
+    function reply(m) { compose(m.email, /^re:/i.test(m.subject) ? m.subject : "Re: " + m.subject, ""); }
+    function gotMail(r) {
+        if (r.error !== undefined && r.re === undefined) { mailError = r.away ? "" : r.error; return; }
+        if (r.error) { gone = []; Island.system("error", r.error, ""); return; }
+        if (r.text !== undefined) { const t = Object.assign({}, mailText); t[r.uid] = r.text; mailText = t; return; }
+        if (r.done === "code") { Island.system("content_paste", "Code copied", ""); return; }
+        if (!Array.isArray(r.unread)) return;
+        mailError = "";
+        const d = r.unread, fresh = mailFirst ? [] : d.filter(m => !seenUids.includes(m.uid));
+        mailFirst = false;
+        unread = d;
+        gone = gone.filter(u => d.some(m => m.uid === u));
+        seenUids = d.map(m => m.uid).concat(seenUids.filter(u => !d.some(m => m.uid === u))).slice(0, 200);
+        if (!fresh.length || !active) return;
+        const one = fresh.length === 1 ? fresh[0] : null, coded = fresh.find(m => m.code);
+        Halo.say({ key: "mail", icon: coded ? "password" : "mail", title: one ? one.from : fresh.length + " new emails",
+                   text: one ? one.subject : fresh.slice(0, 4).map(m => m.from + ": " + m.subject).join("\n"), level: coded ? "important" : "chatter", duration: coded ? 20000 : 9000,
+                   actions: (coded ? [{ label: "Copy " + coded.code, icon: "content_copy", run: () => root.copyCode(coded) }] : [])
+                            .concat([{ label: "Read", icon: "mail", run: () => Planner.openTab("mail") }])
+                            .concat(one && !coded ? [{ label: "Mark read", icon: "done", run: () => root.markRead(one) }] : []) });
+    }
+    // Dev only (LUMEN_DEV): a pretend inbox and calendar
+    IpcHandler {
+        target: "accountsTest"
+        enabled: Quickshell.env("LUMEN_DEV") === "1"
+        function mail(json: string): void { root.dev = true; root.mail = { configured: true, user: "sam@example.org", host: "imap.example.org" }; root.gotMail(JSON.parse(json)); }
+        function events(json: string): void { root.events = JSON.parse(json).events.map(e => Object.assign({ external: true, source: "calendar" }, e)); }
+    }
     function setMail(host, user, password, then) {
         const p = mailSet;
         p.cb = then;
@@ -88,7 +127,7 @@ Singleton {
         property string pw: ""
         stdinEnabled: true
         onStarted: { write(pw + "\n"); pw = ""; }
-        stdout: StdioCollector { onStreamFinished: { let r = {}; try { r = JSON.parse(text); } catch (e) {} const f = mailSet.cb; mailSet.cb = null; root.refreshMail(); if (f) f(r); } }
+        stdout: StdioCollector { onStreamFinished: { let r = {}; try { r = JSON.parse(text); } catch (e) {} const f = mailSet.cb; mailSet.cb = null; if (r.ok) root.refreshMail(); else root.mailError = r.error ?? ""; if (f) f(r); } }
     }
     function removeMail() { job([scripts + "/halo-mail.py", "remove"], () => { unread = []; refreshMail(); }); }
     // ── the email app ──
@@ -118,7 +157,7 @@ Singleton {
         const l = q.toLowerCase().replace(/[?.!]+$/, "").trim();
         let m;
         if (/^(any (new )?(e-?mails?|mail)|check (my )?(e-?mail|mail|inbox)|(do i have|have i got) (any )?(new )?(e-?mails?|mail)|my (e-?mails?|inbox)|unread (e-?mails?|mail))$/.test(l)) {
-            if (!mail.configured) return { glyph: "mail", title: "Email isn't set up", own: () => Halo.say({ key: "mail", icon: "mail", title: "Email isn't set up", text: "Add your inbox in Settings → Halo → Calendar & email (read-only, with an app password).", level: "asked", actions: [{ label: "Set it up", icon: "settings", run: () => SettingsState.launch("ai") }] }) };
+            if (!mail.configured) return { glyph: "mail", title: "Email isn't set up", own: () => Halo.say({ key: "mail", icon: "mail", title: "Email isn't set up", text: "Add your inbox in Settings → Calendar & mail, with an app password.", level: "asked", actions: [{ label: "Set it up", icon: "settings", run: () => SettingsState.launch("accounts") }] }) };
             return { glyph: "mail", title: "Your inbox", own: () => { checkMail(); Halo.say({ key: "mail", icon: "mail", title: unread.length ? unread.length + " unread" : "No unread email",
                 text: unread.slice(0, 6).map(m => m.from + ": " + m.subject).join("\n"), level: "asked", duration: 14000,
                 actions: [{ label: "Open " + root.mailAppName, icon: "open_in_new", run: () => root.openInbox() }].concat(unread.length > 2 && Ai.configured ? [{ label: "Summarise", icon: "auto_awesome", run: () => root.summariseMail() }] : []) }); } };

@@ -42,6 +42,7 @@ PanelWindow {
     SystemClock { id: clock; precision: SystemClock.Minutes }
     property string tab: "today"
     readonly property var tabs: [{ id: "today", label: "Today" }, { id: "calendar", label: "Calendar" }, { id: "week", label: "Week" }]
+                                  .concat(Accounts.mail.configured ? [{ id: "mail", label: "Mail" + (Accounts.inbox.length ? " " + Accounts.inbox.length : "") }] : [])
     property bool forecast: false       // the weather line, opened
     function go(t) { tab = tabs.some(x => x.id === t) ? t : "today"; }       // ("todo" was a tab once)
     // What's next today: the class you're in or the next one, or the next event
@@ -67,6 +68,17 @@ PanelWindow {
         return m <= 0 ? "now" : m < 60 ? "in " + m + " min" : "in " + Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
     }
 
+    component MailButton: HoverTarget {
+        id: mb
+        property string icon: ""
+        property string text: ""
+        Accessible.role: Accessible.Button; Accessible.name: text
+        width: mbRow.implicitWidth + 20; height: 28
+        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: "transparent"; border.width: 1; border.color: Theme.border }
+        Row { id: mbRow; anchors.centerIn: parent; spacing: 5
+              LIcon { icon: mb.icon; size: 14; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
+              LText { role: "panelCaption"; text: mb.text; anchors.verticalCenter: parent.verticalCenter } }
+    }
     // A section: a heading (with room for a control), then its rows
     component Section: Column {
         id: section
@@ -549,43 +561,68 @@ PanelWindow {
 
             // ── Agenda ──
             Section {
-                visible: tabMotion.presentedKey !== "week"
-                title: "Agenda"
+                id: agenda
+                readonly property var day: tabMotion.presentedKey === "calendar" ? Planner.picked : null
+                readonly property var list: { Planner.events; return day ? Planner.onDay(day) : Planner.upcoming.slice(0, tabMotion.presentedKey === "calendar" ? 12 : 5); }
+                visible: ["today", "calendar"].includes(tabMotion.presentedKey)
+                title: day ? Qt.formatDate(day, "dddd d MMMM") : "Agenda"
                 Column {
                     width: parent.width
                     spacing: Theme.space.s1
                     Repeater {
-                        model: Planner.upcoming.slice(0, 5)
-                        delegate: Item {
+                        model: agenda.list
+                        delegate: HoverTarget {
+                            id: ev
                             required property var modelData
-                            width: parent.width; height: 38
-                            HoverHandler { id: eventHover }
-                            readonly property bool soon: !modelData.allDay && modelData.when - clock.date.getTime() < 60 * 60 * 1000
-                            Rectangle { width: 3; height: 26; radius: 1.5; anchors.verticalCenter: parent.verticalCenter
-                                        color: parent.soon ? Theme.accent : Theme.withAlpha(Theme.textMuted, 0.5) }
+                            readonly property bool own: !modelData.external
+                            readonly property string link: Planner.callOf(modelData)
+                            readonly property bool soon: !modelData.allDay && modelData.when - clock.date.getTime() < 60 * 60 * 1000 && !agenda.day
+                            x: -Theme.space.s2; width: parent.width + Theme.space.s2 * 2; height: 42; radius: Theme.radius.sm
+                            hoverFeedback: own
+                            cursorShape: own ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            // yours: click to change it
+                            onClicked: if (own) { Planner.editing = modelData.index; eventField.text = Planner.typed(modelData.index); eventField.input.forceActiveFocus(); }
+                            Rectangle { x: Theme.space.s2; width: 3; height: 26; radius: 1.5; anchors.verticalCenter: parent.verticalCenter
+                                        color: ev.soon ? Theme.accent : Theme.withAlpha(Theme.textMuted, 0.5) }
                             Column {
-                                anchors { left: parent.left; leftMargin: Theme.space.s3; right: del.left; verticalCenter: parent.verticalCenter }
-                                LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; text: modelData.title }
-                                LText { width: parent.width; elide: Text.ElideRight; role: "panelCaption"; color: parent.parent.soon ? Theme.accent : Theme.textMuted
-                                        text: Planner.whenLabel(modelData.when, modelData.allDay) + (modelData.detail ? " · " + modelData.detail : "") }
+                                anchors { left: parent.left; leftMargin: Theme.space.s2 + Theme.space.s3; right: evEnd.left; rightMargin: Theme.space.s1; verticalCenter: parent.verticalCenter }
+                                LText { width: parent.width; elide: Text.ElideRight; role: "bodyStrong"; textFormat: Text.PlainText; text: ev.modelData.title }
+                                LText { width: parent.width; elide: Text.ElideRight; role: "panelCaption"; color: ev.soon ? Theme.accent : Theme.textMuted; textFormat: Text.PlainText
+                                        text: Planner.about(ev.modelData, !!agenda.day) }
                             }
-                            // From AmazeCC (VTOP): read-only here
-                            LIcon { visible: !!modelData.external; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
-                                    icon: "school"; size: 14; color: Theme.textMuted }
-                            HoverTarget { id: del; visible: !modelData.external; width: 24; height: 24; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                          activeFocusOnTab: true; Accessible.role: Accessible.Button; Accessible.name: "Remove " + modelData.title
-                                          Keys.onReturnPressed: Planner.removeEvent(modelData.index)
-                                          opacity: eventHover.hovered || activeFocus ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
-                                          onClicked: Planner.removeEvent(modelData.index)
-                                          LIcon { anchors.centerIn: parent; icon: "close"; size: 14; color: Theme.textMuted } }
+                            Row {
+                                id: evEnd
+                                anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
+                                spacing: 2
+                                HoverTarget { visible: ev.link !== ""; width: joinT.implicitWidth + 20; height: 26; Accessible.role: Accessible.Button; Accessible.name: "Join"
+                                              onClicked: { Planner.open = false; Qt.openUrlExternally(ev.link); }
+                                              Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: ev.soon ? Theme.accent : "transparent"; border.width: ev.soon ? 0 : 1; border.color: Theme.border }
+                                              LText { id: joinT; anchors.centerIn: parent; role: "panelCaption"; text: "Join"; color: ev.soon ? Theme.accentInk : Theme.text } }
+                                // From VTOP or a linked calendar: read-only here
+                                LIcon { visible: !ev.own; anchors.verticalCenter: parent.verticalCenter; icon: ev.modelData.source === "calendar" ? "calendar_month" : "school"; size: 14; color: Theme.textMuted }
+                                HoverTarget { visible: ev.own; width: 24; height: 24; activeFocusOnTab: true; Accessible.role: Accessible.Button; Accessible.name: "Remove " + ev.modelData.title
+                                              Keys.onReturnPressed: Planner.removeEvent(ev.modelData.index)
+                                              opacity: ev.containsMouse || containsMouse || activeFocus ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
+                                              onClicked: Planner.removeEvent(ev.modelData.index)
+                                              LIcon { anchors.centerIn: parent; icon: "close"; size: 14; color: Theme.textMuted } }
+                            }
                         }
                     }
-                    LText { visible: Planner.upcoming.length === 0; role: "panelCaption"; color: Theme.textMuted; text: "Nothing coming up." }
+                    HoverTarget {
+                        visible: !!Planner.removed
+                        x: -Theme.space.s2; width: undoRow.implicitWidth + Theme.space.s2 * 2; height: 28; radius: Theme.radius.sm
+                        onClicked: Planner.putBack()
+                        Row { id: undoRow; anchors.centerIn: parent; spacing: 6
+                              LIcon { icon: "undo"; size: 14; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                              LText { role: "panelCaption"; color: Theme.accent; textFormat: Text.PlainText; text: "Put “" + (Planner.removed?.title ?? "") + "” back"; anchors.verticalCenter: parent.verticalCenter } }
+                    }
+                    LText { visible: agenda.list.length === 0; role: "panelCaption"; color: Theme.textMuted; text: agenda.day ? "Nothing on this day" : "Nothing coming up" }
                     LField {
                         id: eventField
                         width: parent.width
-                        icon: "add"
-                        placeholder: "Add: “tomorrow 9:30 Standup”, “fri 6pm Gym”"
+                        icon: Planner.editing >= 0 ? "edit" : "add"
+                        placeholder: agenda.day ? "Add: “6-7pm Gym @ Hall”" : "Add: “tomorrow 9:30 Standup”, “fri 6-7pm Gym every week”"
+                        onTextChanged: if (text === "") Planner.editing = -1
                         onAccepted: t => { if (!Planner.addEvent(t) && t.trim()) { eventField.text = t; hint.bad = true; } }
                     }
                     // Live preview of what will be added
@@ -597,7 +634,58 @@ PanelWindow {
                         onParsedChanged: bad = false
                         role: "panelCaption"
                         color: bad ? Theme.error : Theme.textMuted
-                        text: parsed ? "→ " + parsed.title + " · " + Planner.whenLabel(parsed.when, parsed.allDay) : "Type a title (and optionally a day and time)"
+                        text: parsed ? "→ " + parsed.title + " · " + Planner.about(parsed) : "Type a title (and optionally a day and time)"
+                    }
+                }
+            }
+
+            // ── Mail: what's unread. Opening one doesn't mark it ──
+            Column {
+                id: mailList
+                property string openUid: ""
+                visible: tabMotion.presentedKey === "mail"
+                width: parent.width
+                spacing: 2
+                Row {
+                    spacing: Theme.space.s2
+                    MailButton { icon: "open_in_new"; text: "Open " + Accounts.mailAppName; onClicked: { Planner.open = false; Accounts.openInbox(); } }
+                    MailButton { icon: "edit"; text: "Write"; onClicked: { Planner.open = false; Accounts.compose("", "", ""); } }
+                }
+                Item { width: 1; height: Theme.space.s2 }
+                LText { visible: Accounts.mailError !== ""; width: parent.width; wrapMode: Text.Wrap; role: "panelCaption"; color: Theme.error; text: Accounts.mailError }
+                LText { visible: Accounts.inbox.length === 0 && Accounts.mailError === ""; color: Theme.textMuted; text: "Nothing unread" }
+                Repeater {
+                    model: ScriptModel { values: Accounts.inbox; objectProp: "uid" }
+                    delegate: HoverTarget {
+                        id: mailRow
+                        required property var modelData
+                        readonly property bool opened: mailList.openUid === modelData.uid
+                        x: -Theme.space.s2; width: mailList.width + Theme.space.s2 * 2; height: mailCol.implicitHeight + Theme.space.s2 * 2; radius: Theme.radius.sm
+                        highlighted: opened
+                        onClicked: { mailList.openUid = opened ? "" : modelData.uid; if (mailList.openUid) Accounts.openMail(modelData); }
+                        Column {
+                            id: mailCol
+                            x: Theme.space.s2; y: Theme.space.s2; width: parent.width - Theme.space.s2 * 2
+                            spacing: 2
+                            Item {
+                                width: parent.width; height: fromT.implicitHeight
+                                LText { id: fromT; anchors { left: parent.left; right: whenT.left; rightMargin: Theme.space.s2 } elide: Text.ElideRight; role: "bodyStrong"; textFormat: Text.PlainText; text: mailRow.modelData.from }
+                                LText { id: whenT; anchors { right: parent.right; baseline: fromT.baseline } role: "panelCaption"; color: Theme.textMuted; text: Notifications.relativeTime(mailRow.modelData.date, clock.date.getTime()) }
+                            }
+                            LText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; wrapMode: mailRow.opened ? Text.Wrap : Text.NoWrap; text: mailRow.modelData.subject }
+                            LText { visible: !mailRow.opened && text !== ""; width: parent.width; elide: Text.ElideRight; role: "panelCaption"; color: Theme.textMuted; textFormat: Text.PlainText; text: mailRow.modelData.snippet ?? "" }
+                            LText { visible: mailRow.opened; topPadding: Theme.space.s2; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 40; elide: Text.ElideRight; color: Theme.textSecondary; textFormat: Text.PlainText
+                                    text: Accounts.mailText[mailRow.modelData.uid] ?? mailRow.modelData.snippet ?? "" }
+                            Flow {
+                                visible: mailRow.opened || !!mailRow.modelData.code
+                                topPadding: Theme.space.s2
+                                width: parent.width; spacing: Theme.space.s2
+                                MailButton { visible: !!mailRow.modelData.code; icon: "content_copy"; text: "Copy " + (mailRow.modelData.code ?? ""); onClicked: Accounts.copyCode(mailRow.modelData) }
+                                MailButton { visible: mailRow.opened; icon: "reply"; text: "Reply"; onClicked: { Planner.open = false; Accounts.reply(mailRow.modelData); } }
+                                MailButton { visible: mailRow.opened; icon: "done"; text: "Mark read"; onClicked: Accounts.markRead(mailRow.modelData) }
+                                MailButton { visible: mailRow.opened; icon: "archive"; text: "Archive"; onClicked: Accounts.archive(mailRow.modelData) }
+                            }
+                        }
                     }
                 }
             }

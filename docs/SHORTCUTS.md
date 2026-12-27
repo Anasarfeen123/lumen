@@ -6,6 +6,7 @@
 
 | Keys | Action |
 |---|---|
+| <kbd>Super</kbd> + <kbd>Enter</kbd> | Terminal |
 | <kbd>Super</kbd> + <kbd>E</kbd> | Files |
 | <kbd>Super</kbd> + <kbd>W</kbd> | Browser |
 | <kbd>Super</kbd> + <kbd>C</kbd> | Code editor |
@@ -20,7 +21,7 @@
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | New note |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>A</kbd> | AmazeCC |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> | Messages |
-| <kbd>Super</kbd> + <kbd>Enter</kbd> | Terminal |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>K</kbd> | Passwords and codes |
 
 ## Halo
 
@@ -71,6 +72,7 @@
 
 | Keys | Action |
 |---|---|
+| <kbd>Super</kbd> + <kbd>K</kbd> | Snap layouts |
 | <kbd>Super</kbd> + <kbd>← → ↑ ↓</kbd> | Focus |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Move window |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>→</kbd> | Take window to next / previous workspace |
@@ -84,7 +86,6 @@
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Tab</kbd> | Next tab |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | Previous tab |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Swap windows |
-| <kbd>Super</kbd> + <kbd>K</kbd> | Snap layouts |
 
 ## Workspaces
 
@@ -219,7 +220,9 @@
 | Ctrl + Super + scroll | Volume (+Shift: brightness) |
 | Super + Alt + scroll | Zoom |
 | Super + middle-click | Float / tile the window |
-| Right-click workspaces / island | Apps in the background (tray) |
+| Right-click a workspace | Its windows: close, send, bring here, swap |
+| Right-click an app in the bar | Its menu |
+| Right-click the island | Apps in the background (tray) |
 | Middle-click the island | Play / pause |
 | Click the island timer | Pause / resume (right-click stops) |
 | Swipe a notification → | Dismiss it |

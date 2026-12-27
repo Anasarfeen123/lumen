@@ -112,6 +112,7 @@ Singleton {
             property string mailApp: "auto"       // email: "auto" | "aerion" | "web" (services/Accounts.qml)
             property int inkColour: 0             // Ink: the last colour and size you drew with
             property real inkWidth: 5
+            property int remindBefore: 10         // minutes before an event; -1 = never
             property bool faceLight: true         // Face ID: in the dark, light your face with the screen
             property string faceStart: "plugged"  // when it looks by itself: "plugged" | "always" | "ask" (F2)
             property var lockedApps: []           // window classes that ask for your face or password (services/AppLock.qml)

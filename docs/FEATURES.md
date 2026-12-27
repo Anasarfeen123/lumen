@@ -30,7 +30,8 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 - **Context:** hover the resting island while you work. In an editor or terminal it shows the project, its git branch and changes, and live CPU, GPU and memory; in a game, frame-relevant stats. During a presentation it holds notifications and keeps the screen awake.
 - **Island gestures:** scroll to scrub the **Now timeline** (the last hour: notifications, devices, screenshots, and what's coming up; ←/→ step, Esc closes), or change the volume instead (Settings → Bar & Island → Scroll on the island); middle-click to play or pause, right-click for background apps.
 - **App menu:** the focused app's name sits next to the workspaces. Click it (or press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>) for window actions: float, maximise, fullscreen, pin, move to a workspace, screenshot, close, force quit.
-- **Tray drawer:** apps running in the background (Discord, Steam, WARP…) collapse into one button. Their menus are drawn by Lumen inside the drawer.
+- **Tray drawer:** apps running in the background (Discord, Steam, WARP…) collapse into one button. Their menus are drawn by Lumen inside the drawer. Right-click one of the icons in the bar for that app's own menu.
+- **Workspace menu:** right-click a workspace for its windows: close one, send this window there, bring its windows here, swap the two, open an app here.
 
 ## Control centre and notifications (right sidebar)
 
@@ -47,7 +48,9 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 ## Planner (left sidebar, <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>)
 
 - **Weather** in one line under the date, from Open-Meteo, with no account; click it for the next days or to change the place. You type a city once; nothing is sent before that.
-- **Agenda** in plain language: `fri 7pm Concert`, `tomorrow 9:30 Standup`, `3/10 Birthday`. The island reminds you ten minutes before.
+- **Agenda** in plain language: `fri 7pm Concert`, `tomorrow 9:30 Standup`, `6-7pm Gym @ Hall`, `every mon 10am Lab for 2h`. Click one to change it; deleting can be undone. The island reminds you first (when: Settings → Calendar & mail).
+- **Your other calendars** (Google, Outlook, iCloud, any iCal link, or a file) show in the same list and in the month. Meetings have a **Join** button, in the agenda and in the reminder.
+- **Mail** (*needs setup*: IMAP with an app password): new mail arrives in the island as it lands, with **Copy code** when it holds a sign-in code. The planner's Mail tab lists what's unread: open, reply, mark read, archive.
 - **To-dos** under the agenda, as a list or a board. **Calendar** and **Week** (screen time) have their own tabs, and the scratchpad opens in Lumen Notes. Everything is stored in plain files under `~/.local/state/lumen`.
 
 ## Finding and switching
@@ -98,6 +101,8 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 - **Connects where Wi-Fi won't:** Settings → Phone notices networks that keep devices apart (hostels, campuses, cafés) and offers ways around it: connect by the phone's address, a USB cable with USB tethering, Bluetooth, or the phone's hotspot.
 - **From anywhere:** with Tailscale on the phone and this computer (same account), Lumen gives KDE Connect the phone's address there by itself.
 - The island announces your phone with its battery, warns when it's low, and tells you when a file arrives (Open / Show).
+- **In the control centre:** your phone gets a tile. It opens to send files, the clipboard or part of the screen, look through the phone's files, ring it, and play, pause or skip what it's playing.
+- **The other way round:** let the phone lock this computer, put it to sleep, play or pause, skip, or ask for a picture of the screen (off until you turn it on; KDE Connect → Run command). Music here can pause while the phone rings.
 - Settings → Phone shows the battery and how it's linked. Ring, send a file, send the clipboard and send a screenshot are in the launcher. Phone notifications arrive in the notification centre.
 
 ## WhatsApp (through your WhatsApp Web session) · *needs setup, experimental*
@@ -211,7 +216,9 @@ The assistant built into the desktop. It's off until you choose where answers co
   - a big clock with now playing, battery, calendar and notification counts (never their content);
   - macOS-style transitions;
   - a glowing avatar (Settings → Lock screen → picture).
-- **Face ID** (Gaze, *needs a supported camera*): lock screen only. Your password always works, and on battery the camera starts only when you press <kbd>F2</kbd>.
+- **Face ID** (Gaze, *needs a supported camera*): the lock screen, Passwords and locked apps, and, if you turn them on, admin prompts and `sudo` in a terminal. Your password always works. On battery the camera starts only when you press <kbd>F2</kbd>, unless you choose otherwise. In the dark the lock screen can light your face.
+- **Locked apps:** choose apps that stay covered until it's you, previews included. It keeps people beside you out; it isn't encryption.
+- **Passwords and sign-in codes** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>K</kbd>, *needs `python3-pykeepass`*): one KeePass file, on this computer only, that KeePassXC and the KeePass apps on phones open too. The entry that fits your window comes first; <kbd>Enter</kbd> copies the password (cleared after 30 seconds), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> types name and password for you, <kbd>Ctrl</kbd>+<kbd>T</kbd> copies the code, <kbd>Ctrl</kbd>+<kbd>N</kbd> adds one. Codes can be read from a QR on the screen, Google Authenticator's export included, and a browser's passwords from its CSV. It's hidden from screenshots and screen sharing.
 - **Admin prompts:** Lumen is the polkit agent, and draws a clear card saying what's asking.
 - **Settings → Security:** firewall, SSH, Secure Boot, disk encryption, SELinux and recent logins at a glance (read-only).
 
@@ -227,6 +234,7 @@ Twenty-four pages in five groups, all searchable; the sidebar scrolls and keeps 
 
 ## Little things
 
+- **Draw on the screen** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>D</kbd>): pen, highlighter, line, arrow, box, circle, text, eraser and a pointer that fades. Hold still at the end of a stroke and it straightens. <kbd>W</kbd> gives a board, <kbd>K</kbd> keeps the ink while you use your apps, <kbd>S</kbd> takes a picture with it.
 - **Scratchpads:**
   - <kbd>Super</kbd>+<kbd>S</kbd> for general use;
   - <kbd>Super</kbd>+<kbd>`</kbd> for a drop-down terminal;

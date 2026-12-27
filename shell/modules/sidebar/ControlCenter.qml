@@ -1,5 +1,5 @@
 // Control centre (DESIGN.md §26): the Controls tab of the right sidebar.
-//   tiles    Wi-Fi · Bluetooth
+//   tiles    Wi-Fi · Bluetooth · your phone, once one is linked
 //   toggles  up to four, yours to choose (services/QuickToggles.qml)
 //   sliders  volume (→ output picker) · brightness
 //   music    only while something is playing or paused
@@ -19,7 +19,7 @@ Item {
     id: root
 
     property bool motionActive: Sidebar.open
-    property string detail: ""          // "" | wifi | bluetooth | output | focus | caffeine
+    property string detail: ""          // "" | wifi | bluetooth | phone | output | focus | caffeine
     implicitHeight: body.height
 
     function focusFirstToggle() { toggles.focusFirst(); }
@@ -45,7 +45,7 @@ Item {
     Connections {
         target: Sidebar
         function onOpenChanged() {
-            if (Sidebar.open) { Vpn.refresh(); Warp.refresh(); }
+            if (Sidebar.open) { Link.refresh(); Vpn.refresh(); Warp.refresh(); }
             root.rescan();
         }
     }
@@ -88,47 +88,67 @@ Item {
             x: bodyMotion.offset
 
             // Connectivity: wide tiles (they open detail lists)
-            Row {
-                id: tiles
-                transform: Rise { step: 0 }
+            Column {
                 width: parent.width
                 spacing: Theme.space.s2
-                readonly property real tileWidth: Bluetooth.available ? (width - spacing) / 2 : width
+                Row {
+                    id: tiles
+                    transform: Rise { step: 0 }
+                    width: parent.width
+                    spacing: Theme.space.s2
+                    readonly property real tileWidth: Bluetooth.available ? (width - spacing) / 2 : width
+
+                    QuickTile {
+                        id: wifiTile
+                        width: tiles.tileWidth
+                        Keys.onDownPressed: toggles.focusFirst()
+                        icon: Network.icon === "lan" ? (Network.wifiEnabled ? "wifi" : "wifi_off") : Network.icon
+                        label: "Wi-Fi"
+                        sublabel: !Network.wifiEnabled ? (Network.wired ? "Off · Ethernet in use" : "Off")
+                                : Network.connecting ? "Connecting…"
+                                : Network.connected ? Network.ssid
+                                : Network.wired ? "Ethernet in use" : "Not connected"
+                        active: Network.wifiEnabled
+                        busy: Network.connecting
+                        hasDetail: true
+                        onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
+                        onDetailRequested: root.detail = "wifi"
+                    }
+                    QuickTile {
+                        id: btTile
+                        width: tiles.tileWidth
+                        visible: Bluetooth.available
+                        Keys.onDownPressed: toggles.focusFirst()
+                        icon: Bluetooth.icon
+                        label: "Bluetooth"
+                        sublabel: !Bluetooth.enabled ? "Off"
+                                : Bluetooth.pairing ? "Pairing…"
+                                : Bluetooth.connectedDevices.length > 1 ? Bluetooth.connectedDevices.length + " devices"
+                                : Bluetooth.hasConnection ? (Bluetooth.primary?.name ?? "Connected")
+                                    + (Bluetooth.primary?.batteryAvailable ? " · " + Math.round(Bluetooth.primary.battery * 100) + "%" : "")
+                                : "Not connected"
+                        active: Bluetooth.enabled
+                        busy: Bluetooth.pairing !== null
+                        hasDetail: true
+                        onToggled: Bluetooth.setEnabled(!Bluetooth.enabled)
+                        onDetailRequested: root.detail = "bluetooth"
+                    }
+                }
 
                 QuickTile {
-                    id: wifiTile
-                    width: tiles.tileWidth
+                    id: phoneTile
+                    visible: !!Link.phone
+                    width: parent.width
+                    transform: Rise { step: 0.5 }
                     Keys.onDownPressed: toggles.focusFirst()
-                    icon: Network.icon === "lan" ? (Network.wifiEnabled ? "wifi" : "wifi_off") : Network.icon
-                    label: "Wi-Fi"
-                    sublabel: !Network.wifiEnabled ? (Network.wired ? "Off · Ethernet in use" : "Off")
-                            : Network.connecting ? "Connecting…"
-                            : Network.connected ? Network.ssid
-                            : Network.wired ? "Ethernet in use" : "Not connected"
-                    active: Network.wifiEnabled
-                    busy: Network.connecting
+                    icon: Link.connected ? "smartphone" : "mobile_off"
+                    label: Link.phone?.name ?? ""
+                    sublabel: !Link.connected ? "Not here now"
+                            : [Link.phone.battery >= 0 ? Link.phone.battery + "%" + (Link.phone.charging ? ", charging" : "") : "", Link.viaLabel(Link.phone.via)].filter(x => x).join(" · ")
+                    active: Link.connected
                     hasDetail: true
-                    onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
-                    onDetailRequested: root.detail = "wifi"
-                }
-                QuickTile {
-                    id: btTile
-                    width: tiles.tileWidth
-                    visible: Bluetooth.available
-                    Keys.onDownPressed: toggles.focusFirst()
-                    icon: Bluetooth.icon
-                    label: "Bluetooth"
-                    sublabel: !Bluetooth.enabled ? "Off"
-                            : Bluetooth.pairing ? "Pairing…"
-                            : Bluetooth.connectedDevices.length > 1 ? Bluetooth.connectedDevices.length + " devices"
-                            : Bluetooth.hasConnection ? (Bluetooth.primary?.name ?? "Connected")
-                                + (Bluetooth.primary?.batteryAvailable ? " · " + Math.round(Bluetooth.primary.battery * 100) + "%" : "")
-                            : "Not connected"
-                    active: Bluetooth.enabled
-                    busy: Bluetooth.pairing !== null
-                    hasDetail: true
-                    onToggled: Bluetooth.setEnabled(!Bluetooth.enabled)
-                    onDetailRequested: root.detail = "bluetooth"
+                    onToggled: root.detail = "phone"
+                    onDetailRequested: root.detail = "phone"
                 }
             }
 
@@ -260,6 +280,7 @@ Item {
             enabled: root.detail === bodyMotion.presentedKey
             sourceComponent: bodyMotion.presentedKey === "wifi" ? wifiDetail
                            : bodyMotion.presentedKey === "bluetooth" ? btDetail
+                           : bodyMotion.presentedKey === "phone" ? phoneDetail
                            : bodyMotion.presentedKey === "output" ? outputDetail
                            : bodyMotion.presentedKey === "focus" ? focusDetail
                            : bodyMotion.presentedKey === "caffeine" ? caffeineDetail : null
@@ -269,6 +290,7 @@ Item {
 
     Component { id: wifiDetail; WifiDetail { onBack: root.detail = "" } }
     Component { id: btDetail; BluetoothDetail { onBack: root.detail = "" } }
+    Component { id: phoneDetail; PhoneDetail { onBack: root.detail = "" } }
     Component { id: outputDetail; OutputDetail { onBack: root.detail = "" } }
     Component { id: focusDetail; FocusDetail { onBack: root.detail = "" } }
     Component { id: caffeineDetail; CaffeineDetail { onBack: root.detail = "" } }

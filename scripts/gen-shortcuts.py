@@ -34,7 +34,7 @@ GESTURES = [
     ("Scroll on the bar", "Switch workspace"), ("Scroll on the island", "Now timeline (or volume: Settings → Bar & Island)"),
     ("Super + scroll", "Switch workspace (+Shift: take the window along)"), ("Ctrl + Super + scroll", "Volume (+Shift: brightness)"),
     ("Super + Alt + scroll", "Zoom"), ("Super + middle-click", "Float / tile the window"),
-    ("Right-click workspaces / island", "Apps in the background (tray)"), ("Middle-click the island", "Play / pause"),
+    ("Right-click a workspace", "Its windows: close, send, bring here, swap"), ("Right-click an app in the bar", "Its menu"), ("Right-click the island", "Apps in the background (tray)"), ("Middle-click the island", "Play / pause"),
     ("Click the island timer", "Pause / resume (right-click stops)"), ("Swipe a notification →", "Dismiss it"),
 ]
 

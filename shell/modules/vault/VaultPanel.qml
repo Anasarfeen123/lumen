@@ -1,7 +1,7 @@
 // Passwords (Ctrl+Super+K, services/Vault.qml), from under the island.
 //   list   type to find; what fits the window you came from is first
 //          Enter copies the password · Ctrl+Enter types name and password into that window
-//          Ctrl+B copies the name · Ctrl+T the code · → opens it
+//          Ctrl+B copies the name · Ctrl+T the code · → opens it · Ctrl+N a new one
 //   entry  see, change, delete · new  with a made-up password, or a code's QR from the screen
 // Esc steps back, then closes.
 import QtQuick
@@ -105,6 +105,7 @@ PanelWindow {
     function keysFor(e) {
         const ctrl = e.modifiers & Qt.ControlModifier, a = win.at;
         if (e.key === Qt.Key_Escape) win.back();
+        else if (ctrl && e.key === Qt.Key_N && Vault.state === "open" && win.stage === "list") win.edit(null);
         else if (Vault.state !== "open" || !["list", "entry"].includes(win.stage) || !a) return;
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (ctrl) typeInto(a); else copyAndGo(a, a.password ? "password" : "code"); }
         else if (ctrl && e.key === Qt.Key_B) copyAndGo(a, "user");

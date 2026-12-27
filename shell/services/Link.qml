@@ -120,6 +120,30 @@ Singleton {
         run(["notify", to, text], "");    // background: no island noise when the phone is away
         return true;
     }
+    function browse(id) { const n = nameOf(id ?? phone?.id); Island.system("folder_open", "Opening " + n + "'s files", ""); run(["browse", id ?? phone?.id], "Couldn't open its files"); }
+
+    // ── what plays on the phone (asked only while someone looks) ──
+    property var media: null            // { player, playing, title, artist }
+    property bool lookingAtMedia: false
+    Timer { running: root.lookingAtMedia && root.connected && !root.mock; interval: 3000; repeat: true; triggeredOnStart: true; onTriggered: if (!mediaProc.running) mediaProc.running = true }
+    Process { id: mediaProc; command: [root.script, "media", root.phone?.id ?? ""]
+              stdout: StdioCollector { onStreamFinished: { try { root.media = JSON.parse(text); } catch (e) { root.media = null; } } } }
+    function mediaDo(what) {
+        run(["media", phone?.id, what], "Couldn't reach " + nameOf(phone?.id));
+        if (what === "PlayPause" && media) media = Object.assign({}, media, { playing: !media.playing });
+    }
+
+    // ── its switches: pause music while it rings, and what it may press here ──
+    property string pauseOnCall: ""     // "on" | "off" | "" (unknown)
+    property string mayControl: ""
+    function refreshSwitches() {
+        if (mock || !phone?.id) return;
+        switches.command = ["sh", "-c", '"$1" plugin "$2" pausemusic status; "$1" commands "$2" status', "sh", script, phone.id];
+        if (!switches.running) switches.running = true;
+    }
+    Process { id: switches; stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); root.pauseOnCall = l[0] ?? ""; root.mayControl = l[1] ?? ""; } } }
+    function setPauseOnCall(on) { pauseOnCall = on ? "on" : "off"; run(["plugin", phone?.id, "pausemusic", pauseOnCall], "Couldn't change it"); }
+    function setMayControl(on) { mayControl = on ? "on" : "off"; run(["commands", phone?.id, mayControl], "Couldn't change it"); }
     function pickAndSend(id) { run(["pick-and-share", id ?? phone?.id]); }
     function screenshotToPhone(id) { run(["screenshot", id ?? phone?.id]); }
     function pair(id) { run(["pair", id], "Couldn't pair with " + nameOf(id)); refreshSoon.restart(); }
@@ -376,11 +400,12 @@ Singleton {
         enabled: Quickshell.env("LUMEN_DEV") === "1"
         function mock(): void {
             root.mock = true; root.available = true; root.backends = { lan: true, bluetooth: false };
-            root.clipSync = "on";
-            root.devices = [{ id: "mock1", name: "Anas's Phone", type: "smartphone", paired: true, reachable: true, battery: 82, charging: false, via: "wifi", signal: 3 }];
+            root.clipSync = "on"; root.pauseOnCall = "on"; root.mayControl = "off";
+            root.media = { player: "Music", playing: true, title: "Night Drive", artist: "The Paper Kites" };
+            root.devices = [{ id: "mock1", name: "Pixel", type: "smartphone", paired: true, reachable: true, battery: 82, charging: false, via: "wifi", signal: 3 }];
         }
         function connect(): void { root.announceConnected(root.devices[0]); }
-        function receive(): void { root.onEvent({ e: "received", id: "mock1", url: "file:///home/anas07/Downloads/IMG_2041.jpg" }); }
+        function receive(): void { root.onEvent({ e: "received", id: "mock1", url: "file:///tmp/IMG_2041.jpg" }); }
         function low(): void { root.warned = {}; root.onEvent({ e: "battery", id: "mock1", charge: 12, charging: false }); }
         function away(): void { root.devices = root.devices.map(d => Object.assign({}, d, { reachable: false, via: "" })); }
         function none(): void { root.mock = true; root.available = true; root.devices = []; }

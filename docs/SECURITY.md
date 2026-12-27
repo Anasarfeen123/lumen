@@ -9,21 +9,38 @@ Only through `pkexec`, so polkit asks for your password each time. Each helper a
 | Helper | Accepts | Does |
 |---|---|---|
 | `scripts/power-admin.sh` | `charge-limit 60…100` | Sets the battery charge limit and keeps it across reboots (one tmpfiles entry) |
-| `scripts/gaze-admin.sh` | `liveness on/off`, `threshold 0.05…0.95`, `debug on/off` | Edits only Gaze's `[liveness]` section (keeping a one-time backup), then restarts `gazed` |
+| `scripts/gaze-admin.sh` | `liveness on/off`, `threshold 0.05…0.95`, `debug on/off`, `sudo on/off`, `prompts on/off` | Edits Gaze's `[liveness]` section and its "confirm" switch. For `sudo` and `prompts`, adds or removes one marked block in `/etc/pam.d/sudo` or `/etc/pam.d/polkit-1`. Keeps a one-time backup, then restarts `gazed` |
 | `scripts/update-admin.sh` | `upgrade` | Runs your package manager's full upgrade (`dnf`, `pacman`, `apt-get` or `zypper`) |
 
 The installer uses `sudo` only for your package manager and, if you ask, for one login-screen entry.
 
 ## Face ID
 
-- **Lock screen only.** Face ID uses its own PAM service (`hyprlock-gaze`) and is never added to `sudo`, login or polkit.
+- **Where it works:** the lock screen, and Passwords and locked apps if you use them. Admin prompts and `sudo` are off until you turn them on in Settings → Face ID; a match there still waits for your Enter, so a program can't use your face while you happen to look at the screen. It is never used to log in.
 - **Your password always works** alongside it.
-- **The camera starts only on intent:** a key, the pointer, or opening the lid. On battery it never starts by itself; press <kbd>F2</kbd>.
+- **The camera starts only on intent:** a key, the pointer, or opening the lid. On battery it doesn't start by itself unless you choose that; press <kbd>F2</kbd>.
 - **The anti-photo check (liveness)** is Gaze's setting and your choice. Lumen never changes it for you.
+
+## Passwords and codes
+
+- **One KeePass file** (KDBX 4) that you can open with other KeePass apps. Lumen has no server and sends it nowhere. If it sits in a folder you sync, it goes where that folder goes, still encrypted.
+- **Your master password can't be recovered.** Without it the file can't be opened.
+- The open file is only in the memory of `scripts/vault.py`. It locks after a few minutes, with the screen, and on sleep.
+- A copied password isn't kept in the clipboard history and is cleared after 30 seconds.
+- **Unlocking with your face** keeps the master password in your login keyring, which is open while you're logged in. A program running as you could read it there. Leave it off if that matters to you.
+- Keeping sign-in codes beside passwords is handy, but one unlocked file then holds both.
+
+## Locked apps
+
+A locked app is covered until it's you. This keeps people beside you out of a window. It is not encryption, and it doesn't stop programs running as you.
+
+## Letting your phone control this computer
+
+Off until you turn it on. A paired phone can then lock, sleep, play or pause, skip, and ask for a picture of the screen, and nothing else (`scripts/link.sh remote`). It works while this computer is locked too: a picture then shows the lock screen.
 
 ## Admin prompts
 
-Lumen is the session's polkit agent. polkit itself checks the password, and Lumen only draws the prompt and passes your typed text through. The prompt takes exclusive keyboard focus, so nothing you type there reaches another app. "Details" shows the exact action being authorised.
+Lumen is the session's polkit agent. polkit itself checks the password (or your face, if you turned that on), and Lumen only draws the prompt and passes your typed text through. The prompt takes exclusive keyboard focus, so nothing you type there reaches another app. "Details" shows the exact action being authorised.
 
 ## What goes online
 
@@ -35,6 +52,8 @@ Nothing goes online until you set it up:
 | Lumen Halo, Claude | Only when you press Enter | Your question, plus the selection or screenshot, but only if you turned those chips on |
 | Lumen Halo, Ollama | Only when you press Enter | Nothing leaves your computer |
 | WhatsApp | Never by Lumen | Lumen only reads notifications WhatsApp Web already shows and opens chats with text filled in; you send. Message text stays in memory, never on disk |
+| Calendars | After you add a link | A normal download of that link, from whoever hosts it |
+| Mail | After you add an account | Your address and app password, over TLS, to your own mail server. Mail text stays in memory; the password is in a mode 600 file |
 | Lyrics | Only while the expanded player is open (Settings → Sound) | The song's artist, title, album and length, to lrclib.net |
 | Halo model downloads | Only when you press Download in Settings → Halo | The model name, to Ollama's registry (the same one `ollama pull` uses) |
 | Updates | Every 6 hours in a real session | Your package manager's normal metadata check |

@@ -16,9 +16,10 @@ import ".."
 
 Page {
     id: page
-    Component.onCompleted: { Link.watching = true; Link.search(); Link.refresh(); Link.diagnose(); }
+    Component.onCompleted: { Link.watching = true; Link.refreshSwitches(); Link.search(); Link.refresh(); Link.diagnose(); }
     Component.onDestruction: Link.watching = false
 
+    Connections { target: Link; function onPhoneChanged() { Link.refreshSwitches(); } }
     readonly property var doc: Link.doctor ?? ({})
     readonly property bool trouble: Link.available && Link.devices.length === 0
 
@@ -50,6 +51,20 @@ Page {
             title: "Share clipboard with " + (Link.phone?.name ?? "your phone")
             description: Link.clipSync === "on" ? "Copy on one, paste on the other. Passwords stay hidden." : "Off: nothing you copy leaves this computer"
             LSwitch { checked: Link.clipSync === "on"; onToggled: Link.setClipSync(!checked) }
+        }
+        SetRow {
+            visible: Link.pauseOnCall !== ""
+            icon: "phone_paused"
+            title: "Pause music while the phone rings"
+            description: "And during the call"
+            LSwitch { checked: Link.pauseOnCall === "on"; onToggled: Link.setPauseOnCall(!checked) }
+        }
+        SetRow {
+            visible: Link.phone?.paired ?? false
+            icon: "settings_remote"
+            title: "Let the phone control this computer"
+            description: "Lock, sleep, play or pause, next track, send it the screen. On the phone: KDE Connect, Run command."
+            LSwitch { checked: Link.mayControl === "on"; onToggled: Link.setMayControl(!checked) }
         }
         SetRow {
             icon: "notifications"

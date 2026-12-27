@@ -16,6 +16,13 @@
 #   link.sh backend lan|bluetooth on|off   KDE Connect's own link backends
 #   link.sh refresh                         look for devices again
 #   link.sh clip-sync <id> on|off|status   KDE Connect's clipboard plugin for that phone (shares both ways)
+#   link.sh plugin <id> <name> on|off|status   any KDE Connect plugin of that phone (pausemusic: pause while a call rings)
+#   link.sh browse <id>                     open the phone's files in the file manager
+#   link.sh media <id>                      JSON: what plays on the phone {player, playing, title, artist}
+#   link.sh media <id> PlayPause|Next|Previous
+#   link.sh commands <id> on|off|status     what the phone may press here ("Run command" in its app): lock, sleep,
+#                                           play/pause, next track, a picture of the screen. Your own ones stay.
+#   link.sh remote lock|sleep|play|next|screen [id]   …and what each of those does
 #   link.sh pan status                      JSON: the phone's Bluetooth network profile (NetworkManager PANU)
 #   link.sh pan up                          bring it up (Bluetooth connect first); refuses unless it can never
 #                                           become the default route, so the internet stays on Wi-Fi
@@ -176,16 +183,110 @@ events)
 parse-events)   # (testing) parse dbus-monitor text from stdin
     parse_events ;;
 clip-sync)
-    id=${2:?device id}
+    exec "$0" plugin "${2:?device id}" clipboard "${3:-status}" ;;
+plugin)
+    id=${2:?device id}; name=${3:?plugin}
+    printf '%s' "$name" | grep -Eqx '[a-z]{1,40}' || exit 2
+    shift
     printf '%s' "$id" | grep -Eqx '[A-Za-z0-9_-]{1,64}' || exit 2
     path="$OBJ/devices/$id"
     case ${3:-status} in
         on|off)
             v=true; [ "$3" = off ] && v=false
-            busctl --user call "$DEST" "$path" org.kde.kdeconnect.device setPluginEnabled sb kdeconnect_clipboard "$v" >/dev/null ;;
+            busctl --user call "$DEST" "$path" org.kde.kdeconnect.device setPluginEnabled sb "kdeconnect_$name" "$v" >/dev/null ;;
         status)
-            busctl --user call "$DEST" "$path" org.kde.kdeconnect.device isPluginEnabled s kdeconnect_clipboard 2>/dev/null |
+            busctl --user call "$DEST" "$path" org.kde.kdeconnect.device isPluginEnabled s "kdeconnect_$name" 2>/dev/null |
                 awk '{print ($2 == "true") ? "on" : "off"}' ;;
+        *) exit 2 ;;
+    esac ;;
+browse)
+    id=${2:?device id}
+    printf '%s' "$id" | grep -Eqx '[A-Za-z0-9_-]{1,64}' || exit 2
+    p="$OBJ/devices/$id/sftp"; i=org.kde.kdeconnect.device.sftp
+    [ "$(busctl --user --timeout=40 call "$DEST" "$p" $i mountAndWait 2>/dev/null)" = "b true" ] || exit 1
+    # the phone names the folders it shares; the first is its storage
+    dir=$(busctl --user --json=short call "$DEST" "$p" $i getDirectories 2>/dev/null | jq -r '.data[0] | to_entries | sort_by(.key | length) | .[0].key // empty')
+    [ -d "$dir" ] || dir=$(busctl --user --json=short call "$DEST" "$p" $i mountPoint 2>/dev/null | jq -r '.data[0]')
+    [ -d "$dir" ] && exec xdg-open "$dir" ;;
+media)
+    id=${2:?device id}
+    printf '%s' "$id" | grep -Eqx '[A-Za-z0-9_-]{1,64}' || exit 2
+    p="$OBJ/devices/$id/mprisremote"; i=org.kde.kdeconnect.device.mprisremote
+    case ${3:-} in
+        PlayPause|Next|Previous) busctl --user call "$DEST" "$p" $i sendAction s "$3" >/dev/null ;;
+        '') busctl --user --json=short call "$DEST" "$p" org.freedesktop.DBus.Properties GetAll s $i 2>/dev/null |
+                jq -c '.data[0] | {player: (.player.data // ""), playing: (.isPlaying.data // false), title: (.title.data // ""), artist: (.artist.data // "")}' ;;
+        *) exit 2 ;;
+    esac ;;
+commands)
+    id=${2:?device id}
+    printf '%s' "$id" | grep -Eqx '[A-Za-z0-9_-]{1,64}' || exit 2
+    python3 -I - "${XDG_CONFIG_HOME:-$HOME/.config}/kdeconnect/$id/kdeconnect_runcommand/config" "${3:-status}" "$(readlink -f "$0")" "$id" <<'PY' || exit 1
+import json, os, re, sys
+path, what, me, dev = sys.argv[1:5]
+try:
+    text = open(path, encoding="utf-8").read()
+except OSError:
+    text = ""
+m = re.search(r'^commands=(.*)$', text, re.M)
+raw = m[1] if m else ""
+if raw.startswith('"') and raw.endswith('"'):
+    raw = raw[1:-1]
+esc = {"n": "\n", "t": "\t"}
+raw = re.sub(r"\\(x[0-9a-fA-F]{1,4}|.)", lambda k: chr(int(k[1][1:], 16)) if k[1][0] == "x" and len(k[1]) > 1 else esc.get(k[1], k[1]), raw)
+if raw.startswith("@ByteArray(") and raw.endswith(")"):
+    raw = raw[11:-1]
+    try:                                   # its bytes, one character each
+        raw = raw.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        pass
+try:
+    have = json.loads(raw) if raw else {}
+except ValueError:
+    sys.exit("The phone's command list can't be read; left alone")
+ours = {k for k in have if k.startswith("lumen-")}
+if what == "status":
+    print("on" if ours else "off")
+    sys.exit()
+if what not in ("on", "off"):
+    sys.exit(2)
+for k in ours:
+    del have[k]
+if what == "on":
+    q = "'" + me.replace("'", "'\\''") + "'"
+    for k, name in (("lock", "Lock"), ("sleep", "Sleep"), ("play", "Play or pause"), ("next", "Next track"), ("screen", "Send me the screen")):
+        have["lumen-" + k] = {"name": name, "command": f"{q} remote {k} {dev}"}
+# ASCII only, so the file reads the same whatever wrote it
+value = 'commands="@ByteArray(' + json.dumps(have).replace("\\", "\\\\").replace('"', '\\"') + ')"'
+if m:
+    text = text[:m.start()] + value + text[m.end():]
+elif re.search(r"^\[General\]$", text, re.M):
+    text = re.sub(r"^\[General\]$", lambda k: "[General]\n" + value, text, count=1, flags=re.M)
+else:
+    text = "[General]\n" + value + "\n" + text
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".new", "w", encoding="utf-8") as f:
+    f.write(text)
+os.replace(path + ".new", path)
+PY
+    [ "${3:-status}" = status ] || busctl --user call "$DEST" "$OBJ/devices/$id" org.kde.kdeconnect.device reloadPlugins >/dev/null 2>&1 || true ;;
+remote)
+    # KDE Connect runs these from its own surroundings: find the session on screen
+    run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+    if [ ! -S "$run/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-none}/.socket.sock" ]; then
+        s=$(ls -t "$run"/hypr/*/.socket.sock 2>/dev/null | head -1); s=${s%/.socket.sock}
+        HYPRLAND_INSTANCE_SIGNATURE=${s##*/}; export HYPRLAND_INSTANCE_SIGNATURE
+    fi
+    ipc=$(dirname "$(readlink -f "$0")")/../bin/lumen-shell-ipc
+    case ${2:-} in
+        lock) exec "$ipc" lock lock ;;
+        sleep) exec systemctl suspend ;;
+        play) exec "$ipc" media toggle ;;
+        next) exec "$ipc" media next ;;
+        screen)
+            out=$run/lumen-link-screen-$(date +%s).png
+            [ -n "${WAYLAND_DISPLAY:-}" ] || for w in "$run"/wayland-[0-9]; do [ -S "$w" ] && { WAYLAND_DISPLAY=${w##*/}; export WAYLAND_DISPLAY; break; }; done
+            grim "$out" && kdeconnect-cli -d "${3:?device id}" --share "$out" ;;
         *) exit 2 ;;
     esac ;;
 from-phone)

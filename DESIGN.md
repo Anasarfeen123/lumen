@@ -662,12 +662,18 @@ Where preferences live:
 - shell-only (island date, workspace announcements, hot corners, night light) → `shell.json` (Persist),
   watched by every Lumen process.
 
-## 16. Face ID (lock screen only)
+## 16. Face ID
 
-Gaze (`pam.d/hyprlock-gaze`), run as a second, independent PAM conversation next to the password one.
-The camera starts on intent (a key or pointer movement, or waking from sleep), never within 2.5 s of a manual
-lock, and at most once per 2.5 s. A miss hands over to the password silently and is never counted as a
-password failure. Unlock happens only on PamResult.Success. Never used for sudo, polkit or login.
+Gaze (`pam.d/hyprlock-gaze`). On the lock screen it runs as a second, independent PAM conversation next to
+the password one. The camera starts on intent (a key or pointer movement, or waking from sleep), never within
+2.5 s of a manual lock, and at most once per 2.5 s. A miss hands over to the password silently and is never
+counted as a password failure; after three misses it stops until you ask. Unlock happens only on
+PamResult.Success. In the dark the screen turns white for one more look (`faceLight`).
+
+Everything else in the shell that must know it's you asks **`shell/services/Verify.qml`** (face first, then
+your password): Passwords and locked apps (`AppLock.qml`, covered by `modules/applock/AppLockCover.qml`, and
+their previews hidden everywhere). Admin prompts and `sudo` go through PAM itself: `gaze-admin.sh` adds or
+removes one marked block, off by default, and a match there waits for Enter. Never used for login.
 
 ## 17. Hyprland config is Lua ✓ (ported 2026-09-26)
 
@@ -703,8 +709,8 @@ not available to Wayland shells for most toolkits, so Lumen offers the window's 
 
 ## 20. Face ID power rule
 
-On AC, Face ID starts on intent (a key, the pointer, or lid open). On battery the camera never starts by
-itself: press **F2** on the lock screen. Diagnosis tool: Settings → Face ID → Details (Gaze's own
+On AC, Face ID starts on intent (a key, the pointer, or lid open). On battery the camera doesn't start by
+itself: press **F2** on the lock screen. Settings → Face ID can make it always look, or only when asked. Diagnosis tool: Settings → Face ID → Details (Gaze's own
 per-step scores).
 
 ## 21. Tray drawer
@@ -713,8 +719,12 @@ Background apps (Discord, Steam, WARP, KDE Connect…) get one quiet button in t
 of their icons overlapped and desaturated, with an accent dot when one wants attention. It opens the
 **tray drawer**, a frosted list with every app's name and status line, in colour. Click opens the app,
 right-click or ⋯ opens its own menu, and middle-click runs its secondary action. The drawer also opens with
-a right-click on the workspaces pill or on the resting island, with **Super+Alt+T**, or with
+a right-click on the resting island, with **Super+Alt+T**, or with
 `ipc call tray toggle`. The button hides when nothing is in the tray.
+
+**Right-click means "this thing's menu"**, never the same drawer everywhere: a tray icon opens that app's own
+menu, an app in the bar opens the app menu, a workspace opens the workspace menu (its windows, send, bring,
+swap). Menus share `components/MenuRow.qml`.
 
 ## 22. Idle, and why it checks the session
 
@@ -736,8 +746,8 @@ laptop while you work in KDE or ii. (That was the "random sleep" bug of 2026-09-
 dimmed desktop with exclusive keyboard focus, showing what is asking, as whom (switchable if there are
 several admins) and a password well. Enter authenticates and Esc cancels; clicks outside do nothing.
 A wrong password gets a red edge, a shake and polkit's own message. "Details" shows the action id.
-polkit checks the password itself (PAM `polkit-1`) and Lumen only passes it through, so Face ID is never
-involved. The agent is not registered in the Settings app or in nested sessions. If registration fails,
+polkit checks the password itself (PAM `polkit-1`) and Lumen only passes it through. Face ID takes part
+only if you turned it on for admin prompts (§16), and then the prompt shows it is looking and asks for Enter. The agent is not registered in the Settings app or in nested sessions. If registration fails,
 the shell starts KDE's agent, so prompts are never left unanswered. Dev review without a real agent:
 `ipc call polkit mock | mockFail | mockClose` (LUMEN_DEV only).
 

@@ -71,7 +71,7 @@ Everything else Halo can do is **experimental**: cloud providers and Smart routi
 <td valign="top">
 
 ### Calm and secure by default
-Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the sunset. A lock screen with widgets and **Face ID** that only ever unlocks the lock screen. Admin password prompts drawn by the desktop itself.
+Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the sunset. A lock screen with widgets and **Face ID** for the lock screen, your passwords and the apps you lock (for admin prompts and `sudo` only if you say so). Admin password prompts drawn by the desktop itself.
 
 </td>
 <td><img src="docs/showcase/img/09-lock-screen.jpg" alt="Lock screen"></td>
@@ -85,7 +85,10 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 - **The Ribbon:** with windows open the island stretches into one bar: your windows, now playing, your next event, a call on air, battery time left, and **Peek** (hover for live previews with CPU and memory).
 - **WhatsApp** (experimental, needs setup), through your own WhatsApp Web session: messages in the island and Ribbon, quick reply (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd>), "Send to WhatsApp", and Halo drafts ("tell Arya I'll send the build tonight"). Lumen never sends; you press Enter.
 - **Drop Zone:** drag files to the right edge to send, compress, open with, move or ask Halo.
-- **Lumen Link** (needs KDE Connect on your phone): your phone over KDE Connect even on hostel/campus Wi-Fi (Bluetooth network set up automatically, internet stays on Wi-Fi), clipboard from your phone.
+- **Lumen Link** (needs KDE Connect on your phone): your phone over KDE Connect even on hostel/campus Wi-Fi (Bluetooth network set up automatically, internet stays on Wi-Fi), clipboard from your phone. Send files, browse the phone's, control its music, or let it lock this computer.
+- **Passwords and sign-in codes** in one KeePass file on your computer, with your face or a master password (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>K</kbd>).
+- **Calendars and mail:** your calendars in the planner with Join buttons, and new mail in the island with sign-in codes ready to copy.
+- **Draw on the screen** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>D</kbd>): shapes that straighten themselves, a board, and ink that can stay while you work.
 - **The island, deeper:** synced lyrics, a scrubbable Now timeline of the last hour, Meeting mode, battery forecast.
 - **Your server:** its health, a terminal and its files, daily backups to it, and one folder shared by laptop, server and phone (over Tailscale and Syncthing).
 - **Backups & recovery:** hard-link snapshots to a USB drive; `lumen recovery` from a TTY.
@@ -139,7 +142,7 @@ Inside any Wayland desktop, `bin/lumen-session` runs Lumen in a window, so nothi
 | <kbd>Super</kbd>+<kbd>L</kbd> · <kbd>Super</kbd>+<kbd>I</kbd> | Lock · Settings |
 | <kbd>Super</kbd>+<kbd>/</kbd> | Every shortcut |
 
-All 128 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
+All 132 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
 
 ## Documentation
 
