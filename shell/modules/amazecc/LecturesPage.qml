@@ -28,9 +28,9 @@ AppPage {
     title: "Lectures"
     subtitle: allRows.length ? allRows.filter(r => r.date <= today).length + " of " + allRows.length + " classes covered" : ""
     readonly property string today: Qt.formatDate(new Date(), "yyyy-MM-dd")
-    onCourseChanged: findSyllabi()
+    onCourseChanged: { findSyllabi(); loadFiles(); }
     onCChanged: findSyllabi()                // (the course list loads a moment after the page)
-    Component.onCompleted: { load(); findSyllabi(); }
+    Component.onCompleted: { load(); findSyllabi(); loadFiles(); }
     function load() { reader.running = true; }
     function findSyllabi() {
         if (!c?.folder) { syllabi = []; return; }
@@ -42,14 +42,39 @@ AppPage {
         command: ["cat", (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lumen/study/lectures.json"]
         stdout: StdioCollector { onStreamFinished: { try { page.plan = JSON.parse(text); } catch (e) {} } }
     }
+    // the files your teacher put on VTOP (asked for with the lecture plan)
+    property var files: []
+    property bool filesBusy: false
+    property string filesNote: ""
+    property bool allFiles: false
+    // folded: the latest few up to today (before the first class, the first few)
+    readonly property var shownFiles: {
+        const past = files.filter(f => f.date <= today);
+        return allFiles || files.length <= 6 ? files : past.length ? past.slice(-5) : files.slice(0, 5);
+    }
+    readonly property var newFiles: files.filter(f => !f.exists)
+    function loadFiles() { const code = course; filesNote = ""; files = []; allFiles = false; if (code) Study.run(["materials", code], r => { if (code === course) files = r.files ?? []; }); }
+    function getFiles(id) {
+        const code = course;
+        filesBusy = true; filesNote = "";
+        Study.run(["materials", code, "--get", id], r => {
+            filesBusy = false;
+            if (code !== course) return;
+            if (r.files) files = r.files;
+            filesNote = r.ok ? "" : "Couldn't save " + ((r.saved ?? []).length ? "some of them" : "it") + ". " + (r.error ?? "");
+            if (id !== "all" && r.saved?.length) Quickshell.execDetached(["xdg-open", r.saved[0]]);
+        });
+    }
     Process {
         id: finder
         stdout: StdioCollector { onStreamFinished: page.syllabi = text.split("\n").filter(x => x) }
     }
 
     headerRight: [
-        CollegeButton { text: "Update from VTOP"; icon: "sync"; onActivated: Study.run(["lectures", "sync"], () => page.load()) }
+        CollegeButton { text: Study.lecturesBusy ? "Asking VTOP…" : "Update from VTOP"; icon: "sync"; enabled: !Study.lecturesBusy; onActivated: Study.syncLectures(true) }
     ]
+
+    Connections { target: Study; function onLecturesBusyChanged() { if (!Study.lecturesBusy) { page.load(); page.findSyllabi(); page.loadFiles(); } } }
 
     CoursePicker { current: page.course; onPicked: id => page.course = id }
 
@@ -79,6 +104,34 @@ AppPage {
                     }
                 }
             }
+        }
+    }
+
+    // the teacher's files
+    Card {
+        visible: page.files.length > 0
+        width: parent.width; title: "From your teacher"; icon: "folder_shared"
+        headerRight: CollegeButton { visible: page.newFiles.length > 0; icon: "download"; enabled: !page.filesBusy
+                                     text: page.filesBusy ? "Saving…" : page.newFiles.length === 1 ? "Save it" : "Save all " + page.newFiles.length; onActivated: page.getFiles("all") }
+        Column {
+            width: parent.width; spacing: 2
+            LText { visible: page.filesNote !== ""; width: parent.width; wrapMode: Text.Wrap; color: Theme.error; text: page.filesNote }
+            Repeater {
+                model: page.shownFiles
+                Item {
+                    id: mf
+                    required property var modelData
+                    width: parent.width; height: 42
+                    LText { width: 88; anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted
+                            text: mf.modelData.date ? Qt.formatDate(new Date(mf.modelData.date + "T12:00"), "ddd d MMM") : "" }
+                    LText { x: 100; width: parent.width - x - fb.width - Theme.space.s3; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                            text: (mf.modelData.topic || mf.modelData.label) + (/\bI[IVX]+$|\bV$/.test(mf.modelData.label) ? " · " + mf.modelData.label : "") }
+                    CollegeButton { id: fb; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                    enabled: mf.modelData.exists || !page.filesBusy; text: mf.modelData.exists ? "Open" : "Save and open"
+                                    onActivated: mf.modelData.exists ? Quickshell.execDetached(["xdg-open", mf.modelData.path]) : page.getFiles(String(mf.modelData.id)) }
+                }
+            }
+            CollegeButton { visible: page.files.length > 6; text: page.allFiles ? "Show fewer" : "Show all " + page.files.length; onActivated: page.allFiles = !page.allFiles }
         }
     }
 

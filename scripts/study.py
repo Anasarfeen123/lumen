@@ -12,13 +12,17 @@ VTOP's lecture plans and syllabi, and your progress. Standard library only.
                                    copy your own papers into <course>/Exams & Question Papers/Added
   study.py addcard <code> <question> <answer>  a flashcard of your own (flashcards.json)
   study.py pick [title] [--folder] a file picker (kdialog / zenity)
-  study.py lectures sync           VTOP's lecture plan for each course (date, slot, topic)
-                                   and its syllabus PDF (into <course>/Syllabus/) → lectures.json
+  study.py lectures sync [--force] VTOP's lecture plan for each course (date, slot, topic)
+                                   and its syllabus PDF (into <course>/Syllabus/) → lectures.json;
+                                   notes which files the teacher uploaded → materials.json
+  study.py materials <code> [--get <id>|all]
+                                   those files; --get saves them into the course's notes folder
   study.py missed                  classes you were marked absent for (from the attendance
                                    history), with that day's topic from the lecture plan
   study.py attendance              classes left this semester per course, and how many you
                                    can still miss and stay at or above 75 %
-  study.py topics <code>           how often each lecture-plan topic shows up in the course's PYQs
+  study.py topics <code>           what comes up: the course's topics.json if it has one, else how often
+                                   each lecture-plan (or syllabus) topic shows up in its past papers
   study.py index                   (re)build the text index of your notes and PDFs (incremental)
   study.py search <words…>         files by name and by what's inside them
   study.py classify <file>         which course and subfolder a file probably belongs in
@@ -35,10 +39,11 @@ VTOP's lecture plans and syllabi, and your progress. Standard library only.
   study.py buses [stop]            bus routes and their stops
   study.py overview                everything the Study app shows, in one JSON
 
-State: ~/.local/state/lumen/study/ (700). Downloads only from the MIC PYQ site
-and Google Drive links it lists, and from your own AmazeCC API.
+State: ~/.local/state/lumen/study/ (700). Downloads only from the paper collections
+(MIC, AmazeCC, ExamCooker, GitHub) and from your own AmazeCC API.
 """
 import datetime as dt
+import difflib
 import glob
 import html
 import json
@@ -416,6 +421,35 @@ def from_examcooker(st, known, hashes, cs, codes, budget):
     return new
 
 
+QBANK = "https://api.amazecc.com/api/qbank"
+
+
+def from_qbank(st, known, hashes, cs, budget):
+    """AmazeCC's own question bank: papers students upload, once they're approved."""
+    new = []
+    for c in cs:
+        body, _ = fetch(QBANK + "/papers?course=" + urllib.parse.quote(c["code"]), timeout=40)
+        for p in (json.loads(body) or {}).get("data") or []:
+            sid = str(p.get("source_id") or "")
+            pid = "aq:" + sid
+            if not re.fullmatch(r"[0-9a-f-]{36}", sid) or p.get("approval_status") != "APPROVED" or pid in known or budget[0] <= 0:
+                continue
+            ex = exam_type(p.get("source_type"))
+            slot = (re.findall(r"\b[A-G][12]\b", (p.get("title") or "").upper()) or [""])[0]
+            url = p.get("file_url") or ""
+            did = drive_id(url)
+            budget[0] -= 1
+            time.sleep(1)
+            r = add_paper(st, known, hashes, c, pid, ex if ex in ("CAT 1", "CAT 2", "FAT") else "Paper", str(p.get("exam_year") or ""), slot, "AmazeCC",
+                          url if url.startswith("https://") else "https://amazecc.com",
+                          (lambda d, i=did: download_drive(i, d)) if did else (lambda d, i=sid: download_url(QBANK + "/papers/download/" + i, d)),
+                          {"sourceTitle": p.get("title") or ""})
+            if r:
+                new.append(r)
+        time.sleep(0.5)
+    return new
+
+
 def github_tree(repo, branch):
     """a repo's PDF paths: cached a day; through your gh login when there is one (GitHub
     allows 60 anonymous requests an hour, shared by everything on this computer)."""
@@ -486,7 +520,8 @@ def cmd_pyq_sync(force=False):
     except RuntimeError as e:
         errors.append(str(e))
         codes = {}
-    for name, fn in (("ExamCooker", lambda: from_examcooker(st, known, hashes, cs, codes, budget)),
+    for name, fn in (("AmazeCC", lambda: from_qbank(st, known, hashes, cs, budget)),
+                     ("ExamCooker", lambda: from_examcooker(st, known, hashes, cs, codes, budget)),
                      ("GitHub", lambda: from_github(st, known, hashes, cs, budget, errors))):
         try:
             new += fn()
@@ -642,42 +677,91 @@ def course_page(A, base, fd):
     return (A.post(API, "course-page", dict(base, formData=fd), timeout=120) or {}).get("results") or {}
 
 
-def lecture_plan(A, base, sem, c):
-    """VTOP's course page: your class (your slot and teacher) → its lecture plan."""
+def name_key(s):
+    """a teacher's name for comparing: "12345 - Dr. A B - SCOPE" and "A B" alike."""
+    parts = [p for p in re.split(r"\s+-\s+", s or "") if not re.fullmatch(r"\d+", p.strip())]
+    return re.sub(r"[^a-z]", "", re.sub(r"(?i)\b(dr|prof|mr|mrs|ms)\b\.?", "", parts[0] if parts else "").lower())
+
+
+def class_rows(r):
+    """the classes a course page offers: (class id, kind of course)"""
+    got = [x.get("classId") for x in r.get("classOptions") or []]
+    return [x for x in got or [x.get("Class Id") for t in r.get("tables") or [] for x in t.get("rows", [])] if x]
+
+
+def find_classes(A, base, sem, c):
+    """Your classes on VTOP's course page → {class id: {course, slot, faculty, lab}}.
+    VTOP only opens a class through its slot and teacher. Neither is known when the
+    timetable has no slots yet, so every slot is tried until your class id turns up."""
+    want, found = set(c["ids"]), {}
+    emp, name, mine = (re.findall(r"\d{4,}", c["faculty"]) or [""])[0], name_key(c["faculty"]), set(c["slots"])
     r1 = course_page(A, base, {"semesterSubId": sem})
-    opts = [o for o in r1.get("selectOptions", {}).get("courseCode", []) if o["value"] and o["text"].upper().startswith(c["code"].upper())]
-    emp = (re.findall(r"\d{4,}", c["faculty"]) or [""])[0]
-    mine = set(c["slots"])
-    rows = []
-    for o in opts:
-        r2 = course_page(A, base, {"semesterSubId": sem, "courseCode": o["value"]})
-        for s in r2.get("selectOptions", {}).get("slotId", []):
-            if not s["value"] or not (set(re.split(r"[+/ ]+", s["text"])) & mine):
-                continue
-            r3 = course_page(A, base, {"semesterSubId": sem, "courseCode": o["value"], "slotId": s["value"]})
-            fac = [f["value"] for f in r3.get("selectOptions", {}).get("faculty", []) if f["value"] and (not emp or f["value"] == emp or emp in f["text"])]
-            if not fac:
-                continue
-            r4 = course_page(A, base, {"semesterSubId": sem, "courseCode": o["value"], "slotId": s["value"], "faculty": fac[0]})
-            row = ((r4.get("tables") or [{}])[0].get("rows") or [{}])[0]
-            if not row.get("Class Id"):
-                continue
-            r5 = course_page(A, base, {"viewDetail": True, "semSubId": sem, "erpId": fac[0], "classId": row["Class Id"],
-                                       "slotId": s["value"], "faculty": fac[0]})
-            for t in r5.get("tables", []):
-                if "Topic" in t.get("headers", []):
-                    for x in t.get("rows", []):
-                        d = x.get("Date") or ""
-                        try:
-                            iso = dt.datetime.strptime(d, "%d-%m-%Y").date().isoformat()
-                        except ValueError:
-                            continue
-                        rows.append({"date": iso, "slot": (x.get("Day Order/ Slot") or "").split("/")[-1].strip(),
-                                     "topic": re.sub(r"\s+", " ", x.get("Topic") or "").strip(), "classId": row["Class Id"],
-                                     "kind": "lab" if o["text"].rstrip().endswith(("LO", "ELA", "LA")) else "theory"})
-            break
-    rows.sort(key=lambda r: r["date"])
-    return rows
+    for o in r1.get("selectOptions", {}).get("courseCode", []):
+        if not o["value"] or not o["text"].upper().startswith(c["code"].upper()):
+            continue
+        fd = {"semesterSubId": sem, "courseCode": o["value"]}
+        lab = o["text"].rstrip().endswith(("LO", "ELA", "LA"))
+        slots = [s for s in course_page(A, base, fd).get("selectOptions", {}).get("slotId", []) if s["value"]]
+        # teachers named like yours (VTOP spells names differently from page to page); the class id decides
+        tries = []
+        for s in slots:
+            for f in course_page(A, base, dict(fd, slotId=s["value"])).get("selectOptions", {}).get("faculty", []):
+                if f["value"]:
+                    same = 1.0 if emp and emp in (f["value"] + " " + f["text"]) else difflib.SequenceMatcher(None, name_key(f["text"]), name).ratio()
+                    if same >= 0.6 or not name:
+                        tries.append((-same, not (set(re.split(r"[+/ ]+", s["text"])) & mine), len(tries), s["value"], f["value"]))
+            if tries and min(tries)[0] <= -0.95 and mine & set(re.split(r"[+/ ]+", s["text"])):
+                break                                                                    # no need to ask about the other slots
+        for _, _, _, slot, fac in sorted(tries):
+            hit = next((i for i in class_rows(course_page(A, base, dict(fd, slotId=slot, faculty=fac))) if i in want), None)
+            if hit:
+                found[hit] = {"course": o["value"], "slot": slot, "faculty": fac, "lab": lab}
+                break
+    return found
+
+
+def class_pages(A, base, sem, c, force=False):
+    """each of your classes in a course: (class id, where it is, its page)"""
+    p = os.path.join(STATE, "classes.json")
+    known = read_json(p, {}) or {}
+    # a class VTOP doesn't list yet takes minutes of asking: again once a week, or when the timetable changes
+    looked, key = known.setdefault("looked", {}), ",".join(c["ids"] + c["slots"])
+    e = looked.get(c["code"]) or {}
+    if not all(i in known for i in c["ids"]) and (force or e.get("key") != key or now_ms() - e.get("at", 0) > 7 * 86400000):
+        known.update(find_classes(A, base, sem, c))
+        looked[c["code"]] = {"key": key, "at": now_ms()}
+        write_json(p, known)
+    for i in c["ids"]:
+        k = known.get(i)
+        if k:
+            yield i, k, course_page(A, base, {"viewDetail": True, "semSubId": sem, "erpId": k["faculty"], "classId": i,
+                                              "slotId": k["slot"], "faculty": k["faculty"]})
+
+
+def plan_rows(cid, k, page):
+    """a class page's lectures, and the files the teacher put with them"""
+    rows, files = [], []
+
+    def iso(d):
+        try:
+            return dt.datetime.strptime(d or "", "%d-%m-%Y").date().isoformat()
+        except ValueError:
+            return ""
+    kind = "lab" if k["lab"] else "theory"
+    got = (page.get("materials") or {}).get("rows")
+    if got is None:                                            # an older AmazeCC API: only the page's tables
+        got = [{"date": x.get("Date"), "slot": x.get("Day Order/ Slot"), "topic": x.get("Topic")}
+               for t in page.get("tables", []) if "Topic" in t.get("headers", []) for x in t.get("rows", [])]
+    for x in got:
+        d, topic = iso(x.get("date")), re.sub(r"\s+", " ", x.get("topic") or "").strip()
+        if d:
+            rows.append({"date": d, "slot": (x.get("slot") or "").split("/")[-1].strip(), "topic": topic, "classId": cid, "kind": kind})
+        for m in x.get("materials") or []:
+            if m.get("materialId"):
+                # VTOP numbers the files of each lecture alike (19, 20, …): only class + day + number is one file
+                files.append({"id": ":".join((cid, m.get("materialDate") or d, str(m["materialId"]))), "ref": m["materialId"], "label": m.get("label") or "", "date": d, "topic": topic, "kind": kind, "classId": cid,
+                              "materialDate": m.get("materialDate") or "", "classRef": m.get("classId") or cid, "sem": m.get("semSubId") or ""})
+    return rows, files
 
 
 def save_syllabus(c):
@@ -721,26 +805,35 @@ def save_syllabus(c):
     return saved
 
 
-def cmd_lectures_sync():
+def cmd_lectures_sync(force=False):
     A = amazecc()
     try:
         base = vtop_session(A)
     except Exception as e:
         return out({"ok": False, "error": str(e)})
-    sem = A.default_semester()
+    sem = snapshot().get("semester") or A.default_semester()       # the semester your courses are from
     st = read_json(os.path.join(STATE, "lectures.json"), {}) or {}
-    errors, syllabi = [], []
+    mats = read_json(os.path.join(STATE, "materials.json"), {}) or {}
+    errors, syllabi, fresh = [], [], []
     for c in courses():
+        rows, files, pages = [], [], 0
         try:
-            rows = lecture_plan(A, base, sem, c)
+            for cid, k, page in class_pages(A, base, sem, c, force):
+                r, f = plan_rows(cid, k, page)
+                rows, files, pages = rows + r, files + f, pages + 1
         except Exception as e:                            # one course failing doesn't stop the rest
             errors.append("%s: %s" % (c["code"], e))
             continue
+        rows.sort(key=lambda r: r["date"])
         if rows:
             st[c["code"]] = {"title": c["title"], "rows": rows, "fetchedAt": now_ms()}
-        elif c["code"] not in st:
-            # nothing for your slot and teacher: say so, don't show an empty plan
-            st[c["code"]] = {"title": c["title"], "rows": [], "fetchedAt": now_ms(), "missing": "Your teacher hasn't published a lecture plan on VTOP"}
+        elif not st.get(c["code"], {}).get("rows"):
+            st[c["code"]] = {"title": c["title"], "rows": [], "fetchedAt": now_ms(),
+                             "missing": "Your teacher hasn't published a lecture plan on VTOP yet" if pages else "VTOP doesn't show your class on its course page yet"}
+        if pages:
+            had = {m["id"] for m in mats.get(c["code"], {}).get("files", [])}
+            fresh += [dict(f, code=c["code"], course=c["title"]) for f in files if f["id"] not in had]
+            mats[c["code"]] = {"title": c["title"], "sem": sem, "files": files, "fetchedAt": now_ms()}
         try:
             p = save_syllabus(c)
             if p:
@@ -748,7 +841,83 @@ def cmd_lectures_sync():
         except Exception as e:
             errors.append("%s syllabus: %s" % (c["code"], e))
     write_json(os.path.join(STATE, "lectures.json"), st)
-    out({"ok": not errors or bool(st), "courses": {k: len(v["rows"]) for k, v in st.items()}, "syllabi": syllabi, "errors": errors})
+    write_json(os.path.join(STATE, "materials.json"), mats)
+    out({"ok": not errors or bool(st), "courses": {k: len(v["rows"]) for k, v in st.items()}, "syllabi": syllabi,
+         "newFiles": [{"code": f["code"], "course": f["course"], "topic": f["topic"]} for f in fresh], "errors": errors})
+
+
+# ── the teacher's files ─────────────────────────────────────────────────────
+
+FILE_KINDS = ((b"%PDF-", ".pdf"), (b"\xd0\xcf\x11\xe0", ".ppt"), (b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"))
+
+
+def material_ext(body, name):
+    """from what the file is, not what it's called; None when it isn't study material"""
+    for magic, ext in FILE_KINDS:
+        if body.startswith(magic):
+            low = os.path.splitext(name)[1].lower()
+            return low if ext == ".ppt" and low in (".ppt", ".doc", ".xls") else ext
+    if body.startswith(b"PK\x03\x04"):
+        import io, zipfile
+        try:
+            names = zipfile.ZipFile(io.BytesIO(body)).namelist()
+        except zipfile.BadZipFile:
+            return None
+        return next((e for d, e in (("ppt/", ".pptx"), ("word/", ".docx"), ("xl/", ".xlsx")) if any(n.startswith(d) for n in names)), ".zip")
+    return None
+
+
+def material_path(c, m, ext):
+    sub = existing_sub(c["folder"], "Lecture Slides & Notes")
+    nth = (re.findall(r"\b[IVX]+$", m["label"].strip()) or ["I"])[0]           # "Reference Material II": the lecture's second file
+    base = " ".join(x for x in (m["date"], m["topic"][:70].strip(), "(lab)" if m["kind"] == "lab" else "", nth if nth != "I" else "") if x)
+    return os.path.join(c["folder"], sub, "From your teacher", (safe_name(base) or "Material") + ext)
+
+
+def cmd_materials(code, get=None):
+    """the teacher's files of a course; get: one id, or "all" new ones"""
+    c = course_of(code)
+    if not c:
+        return out({"ok": False, "error": "Unknown course " + code})
+    p = os.path.join(STATE, "materials.json")
+    mats = read_json(p, {}) or {}
+    e = mats.get(c["code"]) or {}
+    got = read_json(os.path.join(STATE, "materials-got.json"), {}) or {}
+    saved, errors = [], []
+    if get:
+        if not c["folder"]:
+            return out({"ok": False, "error": "This course has no folder in Academics yet"})
+        todo = [m for m in e.get("files", []) if (get == "all" and m["id"] not in got) or str(m["id"]) == get]
+        if todo:
+            try:
+                base = vtop_session(amazecc())
+            except Exception as x:
+                return out({"ok": False, "error": str(x)})
+        for m in todo:
+            try:
+                req = urllib.request.Request(API + "/api/course-page/material", method="POST", headers={"Content-Type": "application/json"},
+                                             data=json.dumps(dict(base, action="reference-material", semSubId=m["sem"] or e.get("sem"), classId=m["classRef"],
+                                                                  materialId=m["ref"], materialDate=m["materialDate"])).encode())
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    body = r.read(80 * 2**20 + 1)
+                    name = r.headers.get_filename() or ""
+                ext = material_ext(body, name) if len(body) <= 80 * 2**20 else None
+                if not ext:
+                    raise ValueError("VTOP didn't send a file that can be opened")
+                dest = material_path(c, m, ext)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                if not (os.path.exists(dest) and open(dest, "rb").read() == body):
+                    dest = unique_path(dest)
+                    with open(dest, "wb") as f:
+                        f.write(body)
+                got[m["id"]] = dest
+                saved.append(dest)
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as x:
+                errors.append("%s: %s" % (m["topic"][:40] or m["id"], x))
+        write_json(os.path.join(STATE, "materials-got.json"), got)
+    files = [{"id": m["id"], "label": m["label"], "date": m["date"], "topic": m["topic"], "kind": m["kind"], "path": got.get(m["id"], ""),
+              "exists": os.path.exists(got.get(m["id"], ""))} for m in e.get("files", [])]
+    out({"ok": not errors, "code": c["code"], "checked": e.get("fetchedAt", 0), "files": files, "saved": saved, "error": "; ".join(errors)[:300]})
 
 
 def lectures():
@@ -842,29 +1011,87 @@ def pdf_text(path, ocr=True):
     return text
 
 
+def exam_pack(c):
+    """a hand-checked topic table saved with the course's revision notes (topics.json)"""
+    if not c or not c["folder"]:
+        return None
+    for p in sorted(glob.glob(os.path.join(glob.escape(c["folder"]), "*", "topics.json"))):
+        d = read_json(p, None)
+        if isinstance(d, dict) and isinstance(d.get("topics"), list) and isinstance(d.get("papers"), dict):
+            return dict(d, dir=os.path.dirname(p))
+    return None
+
+
+def syllabus_topics(c):
+    """[{module, topic}] from the course's syllabus PDF, when there's no lecture plan"""
+    res = []
+    for p in sorted(glob.glob(os.path.join(glob.escape(c["folder"] or "/nowhere"), "Syllabus", "*.pdf"))):
+        if re.search(r"\b(ELA|LA|LO)\b", os.path.basename(p)):
+            continue
+        res = parse_syllabus(pdf_text(p, ocr=False))
+        if res:
+            break
+    return res
+
+
+def parse_syllabus(text):
+    res, seen = [], set()
+    for num_, body in re.findall(r"(?ms)^\s*Module\s*:\s*(\d)\b[^\n]*\n(.*?)(?=^\s*Module\s*:\s*\d|^\s*Total\s+(?:Lecture|hours)|^\s*(?:Text\s*Book|Reference)|\Z)", text):
+        body = re.sub(r"(?m)^.*Proceedings of the .*$", "", body)
+        body = re.sub(r"-\s*\n\s*", " - ", body)
+        body = re.sub(r"\s+", " ", body)
+        for t in re.split(r"\s*[-–—]\s+|\s+[-–—]\s*|[;:.]\s+|,\s*(?![^()]*\))", body):
+            t = t.strip(" .;,-–")
+            k = norm(t)
+            if len(t) > 3 and len(t) < 90 and words(t) and k not in seen and "contemporary" not in t.lower():
+                seen.add(k)
+                res.append({"module": int(num_), "topic": t})
+    return res
+
+
 def cmd_topics(code):
-    rows = lectures().get(code, {}).get("rows", [])
-    papers = [p for p in pyq_state().get("papers", []) if p["code"] == code and os.path.exists(p["path"])]
+    c = course_of(code)
+    pack = exam_pack(c)
+    if pack:
+        n = pack["papers"]
+        tot = sum(n.values())
+        rows = []
+        for t in pack["topics"]:
+            by = {"FAT": t.get("fat") or 0, "CAT 1": t.get("cat1") or 0, "CAT 2": t.get("cat2") or 0}
+            if isinstance(t.get("fat"), list):
+                by["FAT"] = len(t["fat"])
+            rows.append({"topic": t["topic"], "module": t.get("module"), "papers": sum(by.values()), "by": by, "marks": t.get("marks", ""),
+                         "asks": t.get("asks", ""), "book": t.get("book") or {}, "exams": [k for k, v in by.items() if v]})
+        rows.sort(key=lambda r: -(3 * r["by"]["FAT"] + r["by"]["CAT 1"] + r["by"]["CAT 2"]))
+        guides = sorted(f for f in glob.glob(os.path.join(glob.escape(pack["dir"]), "*.pdf")))
+        return out({"ok": True, "code": code, "source": "pack", "note": pack.get("note", ""), "papersRead": tot, "papersTotal": tot,
+                    "of": {"FAT": n.get("FAT", 0), "CAT 1": n.get("CAT-1", 0), "CAT 2": n.get("CAT-2", 0)}, "topics": rows,
+                    "new": [x if isinstance(x, dict) else {"topic": x} for x in pack.get("new", [])], "guides": guides})
+    rows, source = [dict(r, topic=part) for r in lectures().get(code, {}).get("rows", []) if r.get("kind") != "lab"
+                    for part in re.split(r"\s+[-–]\s+|;|,(?![^()]*\))", r["topic"])], "plan"
+    if not rows and c:
+        rows, source = syllabus_topics(c), "syllabus"
+    papers = [p for p in pyq_state().get("papers", []) if p["code"] == code and os.path.exists(p.get("path") or "")]
     texts = [(p, pdf_text(p["path"]).lower()) for p in papers]
     texts = [(p, t) for p, t in texts if t.strip()]
     res = []
     for r in rows:
-        if r.get("kind") == "lab":
+        kw = words(r["topic"])
+        if not kw:
             continue
-        for part in re.split(r"\s+[-–]\s+|;|,(?![^()]*\))", r["topic"]):
-            kw = words(part)
-            if not kw:
-                continue
-            hits = [p for p, t in texts if sum(1 for w in kw if w in t) >= max(1, (len(kw) + 1) // 2)]
-            res.append({"topic": part.strip(), "date": r["date"], "papers": len(hits),
-                        "exams": sorted({p["exam"] for p in hits})})
+        hits = [p for p, t in texts if sum(1 for w in kw if w in t) >= max(1, (len(kw) + 1) // 2)]
+        by = {}
+        for p in hits:
+            by[p["exam"]] = by.get(p["exam"], 0) + 1
+        res.append({"topic": r["topic"].strip(), "module": r.get("module"), "date": r.get("date", ""), "papers": len(hits), "by": by,
+                    "exams": sorted(by)})
     seen, uniq = set(), []
     for x in sorted(res, key=lambda x: -x["papers"]):
         k = norm(x["topic"])
         if k and k not in seen:
             seen.add(k)
             uniq.append(x)
-    out({"ok": True, "code": code, "papersRead": len(texts), "papersTotal": len(papers), "topics": uniq[:60]})
+    out({"ok": True, "code": code, "source": source if uniq else "", "papersRead": len(texts), "papersTotal": len(papers), "topics": uniq[:60]})
 
 
 # ── search index ────────────────────────────────────────────────────────────
@@ -1113,6 +1340,13 @@ def clean_md(t):
     return re.sub(r"\s+", " ", t).strip().strip(":").strip()
 
 
+def card_question(term):
+    """"What is X?", but not "What is Why GBN…?" """
+    if re.match(r"(?i)(why|how|when|where|what|which|who)\b", term):
+        return term.rstrip("?") + "?"
+    return "What is " + term + "?"
+
+
 def parse_cards(text, src):
     cards = []
     for q, a in re.findall(r"(?mi)^\s*Q[:.]\s*(.+)\n\s*A[:.]\s*(.+)$", text):
@@ -1133,7 +1367,7 @@ def parse_cards(text, src):
         term = clean_md(m.group(1))
         if not term or term.lower().startswith(("note", "example", "tip", "warning", "answer")):
             continue
-        q = ("%s — %s?" % (section, term)) if term.lower() in plain and section else ("What is " + term + "?")
+        q = ("%s — %s?" % (section, term)) if term.lower() in plain and section else card_question(term)
         cards.append((q, m.group(2).strip()))
     # sections: "## Heading" + its first lines; a generic heading takes its parent's
     # name ("Theorem" under "Pumping Lemma" → "Pumping Lemma: Theorem")
@@ -1297,6 +1531,7 @@ def cmd_overview():
         c["lectures"] = len(rows)
         c["lecturesDone"] = sum(1 for r in rows if r["date"] <= today)
         c["lastTopic"] = next((r["topic"] for r in reversed(rows) if r["date"] <= today), "")
+        c["pack"] = exam_pack(c) is not None
         c["modules"] = prog.get("modules", {}).get(c["code"], {})
         c["subs"] = sorted(d for d in os.listdir(c["folder"]) if os.path.isdir(os.path.join(c["folder"], d))) if c["folder"] else []
     st = prog.get("sessions", [])
@@ -1325,7 +1560,7 @@ def main():
             undo = flag("--undo")
             cmd_done(rest[0], undo)
         elif cmd == "lectures" and rest[:1] == ["sync"]:
-            cmd_lectures_sync()
+            cmd_lectures_sync(force="--force" in rest)
         elif cmd == "addpaper" and len(rest) >= 2:
             # study.py addpaper <code> <file>… [--exam E] [--year Y] [--slot S]
             opts = {}
@@ -1344,6 +1579,10 @@ def main():
             cmd_attendance()
         elif cmd == "topics" and rest:
             cmd_topics(rest[0].upper())
+        elif cmd == "materials" and rest:
+            # study.py materials <code> [--get <id>|all]
+            i = rest.index("--get") if "--get" in rest else -1
+            cmd_materials(rest[0], rest[i + 1] if 0 <= i < len(rest) - 1 else None)
         elif cmd == "index":
             cmd_index()
         elif cmd == "search":

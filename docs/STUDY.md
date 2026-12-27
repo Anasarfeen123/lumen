@@ -9,8 +9,9 @@ the work and `shell/services/Study.qml` runs it in the background.
 
 | What | Source | Saved to |
 |---|---|---|
-| Past papers (PYQs) | four collections: **MIC PYQs** (`pyq.microsoftinnovationsclub.in`, which carries vhelp's papers), **ExamCooker** (ACM-VIT, its public course pages), and the GitHub repos **Nirant07/VIT-Papers** and **puneet-chandna/VIT-PYQPs-Paaji** — matched to your courses by code, title or the short name a collection uses (DBMS, TOC, OS, Java); the same paper from two collections (identical file) is kept once, and nothing you already have in your own folders is fetched again | `<course>/Exams & Question Papers/PYQs/CAT 1 2025 Slot B2.pdf` |
+| Past papers (PYQs) | five collections: **MIC PYQs** (`pyq.microsoftinnovationsclub.in`, which carries vhelp's papers), **AmazeCC's question bank** (approved uploads), **ExamCooker** (ACM-VIT, its public course pages), and the GitHub repos **Nirant07/VIT-Papers** and **puneet-chandna/VIT-PYQPs-Paaji** — matched to your courses by code, title or the short name a collection uses (DBMS, TOC, OS, Java); the same paper from two collections (identical file) is kept once, and nothing you already have in your own folders is fetched again | `<course>/Exams & Question Papers/PYQs/CAT 1 2025 Slot B2.pdf` |
 | Lecture plans | VTOP's course page for *your* slot and teacher, through your AmazeCC API | `~/.local/state/lumen/study/lectures.json` |
+| Teachers' files | the same course page; you choose what to save | `<course>/<notes folder>/From your teacher/<date> <topic>.pptx` |
 | Syllabi | VTOP's curriculum page (a course with theory and lab gets both) | `<course>/Syllabus/<code> Syllabus ETH (VTOP).pdf` |
 | Missed classes | AmazeCC's daily attendance history (a class where the total went up but you didn't) | — |
 | Events, buses | your AmazeCC API's public pages | — |
@@ -29,7 +30,10 @@ Course folders are found by the code at the start of the folder's name
 ## In the background
 
 - **Daily:** new past papers → a Halo card ("3 new past papers · Database Systems").
-- **Every 3 days:** lecture plans and syllabi from VTOP.
+- **Every 3 days:** lecture plans and syllabi from VTOP; new files from a teacher → a Halo card.
+  VTOP only opens a class by slot and teacher, so finding yours the first time takes a few
+  minutes; it's remembered. A class VTOP doesn't list yet is looked for again once a week, when
+  your timetable changes, or with **Update from VTOP**.
 - **Every 6 hours:** the search index (only what changed).
 - **Before an exam (6 days out):** once a day, "FAT in 4 days — 8 past FAT papers, 2 done",
   with Past papers and Revise 45 min.
@@ -46,12 +50,31 @@ in the FAT for S/A/B/C on VIT's absolute scale; missed classes and their topics;
 the backup; making the next semester's folders) · **Past papers** (search; filter by subject,
 exam, year, collection, practised or not, with an answer key; sort; every subject is listed
 with its count; tick what you've practised; **Add papers** or drop files on the page — copied
-into `Exams & Question Papers/Added`, never moved; count which lecture topics come up most;
+into `Exams & Question Papers/Added`, never moved; **What comes up**, see below;
 ask Halo about a paper) · **Lectures** (search topics; all / covered / coming / missed /
-theory / lab; syllabus PDFs; a module checklist) · **Flashcards** (from `**Term:** meaning`
+theory / lab; your teacher's files, saved one by one or all; syllabus PDFs; a module checklist) · **Flashcards** (from `**Term:** meaning`
 lines and headed sections in your cheat sheets, plus `flashcards.json`; **Add a card**;
 Again / Hard / Good / Easy) · **Find notes** (by subject, file type, and name vs contents)
 · **Events & buses** (search, kind, this week / month, free).
+
+## What comes up
+
+For a chosen subject, Past papers shows its topics by how often the papers ask them. The
+topics come from your teacher's lecture plan, else from the syllabus PDF, and the count is a
+text match, so treat it as a hint.
+
+A course can carry a better table: a `topics.json` in one of its folders (next to the
+revision notes). Then the page shows that, with marks, what is asked and book pages, follows
+the exam filter, and opens the PDFs lying next to it.
+
+```json
+{"papers": {"FAT": 11, "CAT-1": 17, "CAT-2": 15},
+ "topics": [{"topic": "CRC", "module": 2, "fat": 6, "cat1": 5, "cat2": 0,
+             "marks": "5–10", "asks": "Divide, send, check", "book": "Peterson 2.4.3"}],
+ "new": [{"topic": "SCTP"}]}
+```
+
+`new` lists syllabus topics no paper has asked yet.
 
 ## Launcher and Halo
 
@@ -63,9 +86,8 @@ Again / Hard / Good / Easy) · **Find notes** (by subject, file type, and name v
 
 ## Not available
 
-- Faculty course **materials** can be listed on VTOP but your AmazeCC API has no route to
-  download the files; the question bank (`/api/qbank`) needs the API's database; the class
-  average (`marks/stats`) needs AmazeCC's class sharing; the teacher search returns nothing.
+- The class average (`marks/stats`) needs AmazeCC's class sharing; the teacher search returns
+  nothing. Teachers' files need an AmazeCC API from December 2026 or later.
 - AR/VR and Soft Skills have no papers in any of the collections yet (checked daily); Java's
   come from the GitHub collections.
 - AR/VR's and Models of Computation's teachers haven't published lecture plans on VTOP.

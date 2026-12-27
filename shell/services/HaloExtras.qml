@@ -90,11 +90,14 @@ Singleton {
     }
     function topicsCard(c) {
         Study.run(["topics", c.code], r => {
-            const t = (r.topics ?? []).slice(0, 7);
-            if (!t.length) { root.say("insights", "No lecture plan to compare", c.title + " has no lecture plan on VTOP — open its past papers and ask me about them.",
-                                      { actions: [{ label: "Past papers", icon: "quiz", run: () => Amazecc.launch("papers:" + c.code) }] }); return; }
-            root.say("insights", "What comes up in " + c.title, t.map(x => x.papers + "/" + r.papersRead + " papers · " + x.topic).join("\n"),
-                     { duration: 25000, actions: [{ label: "Past papers", icon: "quiz", run: () => Amazecc.launch("papers:" + c.code) }] });
+            const papers = { label: "Past papers", icon: "quiz", run: () => Amazecc.launch("papers:" + c.code) };
+            const t = (r.topics ?? []).filter(x => x.papers > 0).slice(0, 7);
+            if (!t.length) { root.say("insights", r.papersRead ? "Nothing to compare the papers with" : "No past papers for " + c.title + " yet",
+                                      r.papersRead ? c.title + " has no lecture plan or syllabus yet. Open its papers and ask me about them." : "", { actions: [papers] }); return; }
+            const fat = r.source === "pack";
+            const guide = (r.guides ?? []).find(g => /guide/i.test(g));
+            root.say("insights", "What comes up in " + c.title, t.map(x => (fat ? x.by["FAT"] + " of " + r.of["FAT"] + " FATs" : x.papers + " of " + r.papersRead + " papers") + " · " + x.topic).join("\n"),
+                     { duration: 25000, actions: (guide ? [{ label: "Revision guide", icon: "menu_book", run: () => Quickshell.execDetached(["xdg-open", guide]) }] : []).concat([papers]) });
         });
     }
 

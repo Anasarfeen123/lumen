@@ -39,6 +39,68 @@ class StudyTests(unittest.TestCase):
             self.assertTrue(ps[2]["gone"])
             self.assertFalse(S.follow_moved(ps))
 
+    def test_finds_your_class_without_a_slot(self):
+        """no slot in the timetable yet: every slot is tried, and your class id decides, not how a name is spelt"""
+        S = self.S
+        asked = []
+
+        def page(A, base, fd):
+            asked.append(fd)
+            if "faculty" in fd:
+                return {"classOptions": [{"classId": "C%s-%s" % (fd["slotId"], fd["faculty"])}]}
+            if "slotId" in fd:
+                return {"selectOptions": {"faculty": [{"value": "", "text": "Choose"}, {"value": "11111", "text": "11111 - Dr. Ada Byron - SCOPE"},
+                                                      {"value": "22222", "text": "22222 - SOMEONE ELSE - SCOPE"}]}}
+            if "courseCode" in fd:
+                return {"selectOptions": {"slotId": [{"value": "", "text": "Choose"}, {"value": "1", "text": "A1+TA1"}, {"value": "2", "text": "B1+TB1"}]}}
+            return {"selectOptions": {"courseCode": [{"value": "x", "text": "BACSE203 - Computer Networks - ETH"}, {"value": "y", "text": "BACSE205 - AI - ETH"}]}}
+        S.course_page = page
+        c = {"code": "BACSE203", "ids": ["C2-11111"], "faculty": "ADDA BYRON", "slots": ["NILL"]}
+        self.assertEqual(S.find_classes(None, {}, "S", c), {"C2-11111": {"course": "x", "slot": "2", "faculty": "11111", "lab": False}})
+        self.assertFalse(any(fd.get("faculty") == "22222" or fd.get("courseCode") == "y" for fd in asked))
+
+    def test_plan_rows_and_files(self):
+        S, k = self.S, {"lab": False}
+        page = {"materials": {"rows": [{"date": "05-01-2027", "slot": "MON / B1", "topic": " Layers  and\nprotocols ",
+                                        "materials": [{"label": "Reference", "materialId": "M9", "materialDate": "x", "classId": "C1", "semSubId": "S"}]},
+                                       {"date": "", "topic": "nothing", "materials": []}]}}
+        rows, files = S.plan_rows("C1", k, page)
+        self.assertEqual([(r["date"], r["slot"], r["topic"]) for r in rows], [("2027-01-05", "B1", "Layers and protocols")])
+        self.assertEqual([(f["id"], f["topic"]) for f in files], [("C1:x:M9", "Layers and protocols")])
+        old = {"tables": [{"headers": ["Date", "Topic"], "rows": [{"Date": "05-01-2027", "Topic": "Layers"}]}]}
+        self.assertEqual(len(S.plan_rows("C1", k, old)[0]), 1)
+
+    def test_teacher_files_are_what_they_are(self):
+        S = self.S
+        self.assertEqual(S.material_ext(b"%PDF-1.7", "x.exe"), ".pdf")
+        self.assertIsNone(S.material_ext(b"<html>login</html>", "notes.pdf"))
+        m = {"id": "9", "date": "2027-01-05", "topic": "../a/b", "kind": "theory", "label": "Reference Material II"}
+        with tempfile.TemporaryDirectory() as d:
+            p = S.material_path({"folder": d}, m, ".pdf")
+            self.assertEqual(os.path.dirname(os.path.realpath(p)), os.path.join(os.path.realpath(d), "Lecture Slides & Notes", "From your teacher"))
+            self.assertTrue(p.endswith(" II.pdf"))
+
+    def test_syllabus_topics(self):
+        got = self.S.parse_syllabus("Module:1   Networking   8 hours\nLayering and Protocols - OSI Model, TCP/IP model; Metrics\n(Delay, Loss).\n"
+                                    "Module:2   Links   9 hours\nError Detection: Hamming Code\nTotal Lecture hours: 45\nReference Books - A Book\n")
+        self.assertEqual([(t["module"], t["topic"]) for t in got], [(1, "Layering and Protocols"), (1, "OSI Model"), (1, "TCP/IP model"),
+                                                                    (1, "Metrics (Delay, Loss)"), (2, "Error Detection"), (2, "Hamming Code")])
+
+    def test_exam_pack(self):
+        S = self.S
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(S.exam_pack({"folder": d}))
+            os.makedirs(d + "/Revision")
+            with open(d + "/Revision/topics.json", "w") as f:
+                f.write('{"papers": {"FAT": 2, "CAT-1": 1}, "topics": [{"topic": "ARQ", "fat": 1}, {"topic": "DNS", "fat": 2}], "new": ["RPC"]}')
+            S.course_of = lambda code: {"code": code, "folder": d}
+            r = S.capture(S.cmd_topics, "X")
+        self.assertEqual((r["source"], [t["topic"] for t in r["topics"]], r["of"]["FAT"], r["new"]), ("pack", ["DNS", "ARQ"], 2, [{"topic": "RPC"}]))
+
+    def test_card_question(self):
+        self.assertEqual(self.S.card_question("Why GBN can't use 2ᵐ"), "Why GBN can't use 2ᵐ?")
+        self.assertEqual(self.S.card_question("Shannon"), "What is Shannon?")
+
     def test_exam_type(self):
         S = self.S
         self.assertEqual(S.exam_type("CAT1"), "CAT 1")

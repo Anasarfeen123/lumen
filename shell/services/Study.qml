@@ -110,7 +110,23 @@ Singleton {
             root.refresh();
         });
     }
-    function syncLectures() { run(["lectures", "sync"], () => root.refresh()); }
+    property bool lecturesBusy: false
+    function syncLectures(force) {
+        if (lecturesBusy) return;
+        lecturesBusy = true;
+        run(force ? ["lectures", "sync", "--force"] : ["lectures", "sync"], r => {
+            root.lecturesBusy = false;
+            const n = r.newFiles ?? [];
+            if (n.length && root.automates) {
+                const by = {};
+                for (const f of n) by[f.course] = (by[f.course] ?? 0) + 1;
+                Halo.say({ key: "study-files", icon: "folder_shared", title: n.length + " new file" + (n.length === 1 ? "" : "s") + " from your teachers",
+                           text: Object.keys(by).map(c => by[c] + " · " + c).join("\n"), level: "important", duration: 15000, speak: false,
+                           actions: [{ label: "Open", icon: "folder_shared", run: () => Amazecc.launch("lectures:" + n[0].code) }] });
+            }
+            root.refresh();
+        });
+    }
     function reindex() { run(["index"]); }
 
     Timer {   // 10 minutes after start, then every 6 hours: each job decides if it's due
@@ -126,7 +142,7 @@ Singleton {
         if (LowPower.defer) { dailyWaiting = true; backupCheck(); return; }
         const now = Date.now();
         if (now - (overview.pyqFetchedAt ?? 0) > 20 * 3600000) syncPapers(false);
-        if (now - (overview.lecturesAt ?? 0) > 3 * 86400000) syncLectures();
+        if (now - (overview.lecturesAt ?? 0) > 3 * 86400000) syncLectures(false);
         reindex();
         run(["events"], r => { if (r.ok) root.events = r.events; });
         backupCheck();
@@ -249,7 +265,7 @@ Singleton {
         target: "study"
         function refresh(): void { root.refresh(); }
         function papers(): void { root.syncPapers(true); }
-        function lectures(): void { root.syncLectures(); }
+        function lectures(): void { root.syncLectures(true); }
         function session(code: string, minutes: int): void { root.startSession(code, minutes); }
         function morning(): void { Persist.data.studySaid = (Persist.data.studySaid ?? []).filter(k => !k.startsWith("study-morning:")); root.morning(); }
         function state(): string { return JSON.stringify({ courses: root.courses.length, papers: root.papers.length, missed: root.missed.length }); }

@@ -1,4 +1,4 @@
-// Past papers: every paper Lumen found for your courses (four collections) and
+// Past papers: every paper Lumen found for your courses (five collections) and
 // the ones in your own folders. Search, filter by subject, exam, year, source
 // and what you've done; sort; tick practised papers; add your own (button or
 // drop files on the page); count which topics come up; ask Halo.
@@ -13,7 +13,7 @@ AppPage {
     property string course: ""             // a course code, or "" for all
     property string exam: ""                // "", "CAT 1", "CAT 2", "FAT", "Other"
     property string year: ""
-    property string source: ""              // "", "mine", "MIC", "ExamCooker", "GitHub"
+    property string source: ""              // "", "mine", "MIC", "ExamCooker", "AmazeCC", "GitHub"
     property string status: ""              // "", "todo", "done"
     property bool keysOnly: false
     property string sort: "newest"          // newest | oldest | exam
@@ -27,7 +27,7 @@ AppPage {
         const t = Study.overview.pyqFetchedAt ?? 0, m = Math.round((Date.now() - t) / 60000);
         return !t ? "never" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
     }
-    function srcKind(p) { return p.source === "your folder" ? "mine" : /exam ?cooker/i.test(p.source) ? "ExamCooker" : /github/i.test(p.source) ? "GitHub" : "MIC"; }
+    function srcKind(p) { return p.source === "your folder" ? "mine" : /exam ?cooker/i.test(p.source) ? "ExamCooker" : /github/i.test(p.source) ? "GitHub" : p.source === "AmazeCC" ? "AmazeCC" : "MIC"; }
     function examKind(p) { return ["CAT 1", "CAT 2", "FAT"].includes(p.exam) ? p.exam : "Other"; }
     readonly property var all: Study.papers.filter(p => p.exists)
     // each filter's options count what the OTHER filters leave, so a chip never leads to nothing
@@ -49,7 +49,15 @@ AppPage {
     function count(f, v) { return all.filter(p => pass(p, f) && (f === "course" ? (!v || p.code === v) : f === "exam" ? (!v || examKind(p) === v) : f === "source" ? (!v || srcKind(p) === v) : f === "status" ? (!v || (v === "done") === !!p.done) : true)).length; }
     function clear() { course = ""; exam = ""; year = ""; source = ""; status = ""; keysOnly = false; query = ""; search.text = ""; }
     readonly property bool filtered: !!(course || exam || year || source || status || keysOnly || query)
-    onCourseChanged: topics = null
+    onCourseChanged: { topics = null; showPack(); }
+    Connections { target: Study; function onOverviewChanged() { page.showPack(); } }
+    // a course with a checked topic table shows it at once; counting waits for the button (it may OCR scans)
+    function showPack() { if (course && !topics && !topicsBusy && Study.courses.find(c => c.code === course)?.pack) countTopics(); }
+    function countTopics() {
+        const code = course;
+        topicsBusy = true;
+        Study.run(["topics", code], r => { topicsBusy = false; if (code === course) topics = r; else showPack(); });
+    }
     Component.onCompleted: if (!Study.papers.length) Study.refresh()
 
     // adding your own papers: to the chosen course, or ask which
@@ -90,7 +98,7 @@ AppPage {
         Pick { any: "Any exam"; field: "exam"; values: ["CAT 1", "CAT 2", "FAT", "Other"].map(e => ({ id: e, label: e })); current: page.exam; onPicked: id => page.exam = id }
         Pick { any: "Any year"; field: "year"; values: page.years.map(y => ({ id: y, label: y })); current: page.year; onPicked: id => page.year = id }
         Pick { any: "Any source"; field: "source"; width: 150; current: page.source; onPicked: id => page.source = id
-               values: [{ id: "mine", label: "Your folders" }, { id: "MIC", label: "MIC / vhelp" }, { id: "ExamCooker", label: "ExamCooker" }, { id: "GitHub", label: "GitHub" }] }
+               values: [{ id: "mine", label: "Your folders" }, { id: "MIC", label: "MIC / vhelp" }, { id: "ExamCooker", label: "ExamCooker" }, { id: "AmazeCC", label: "AmazeCC" }, { id: "GitHub", label: "GitHub" }] }
         Pick { any: "All papers"; field: "status"; width: 150; values: [{ id: "todo", label: "To practise" }, { id: "done", label: "Practised" }]; current: page.status; onPicked: id => page.status = id }
         LDropdown { width: 150; options: [{ id: "newest", label: "Newest first" }, { id: "oldest", label: "Oldest first" }, { id: "exam", label: "By exam" }]; current: page.sort; onPicked: id => page.sort = id }
         CollegeButton { height: 34; text: "With answer key"; selected: page.keysOnly; onActivated: page.keysOnly = !page.keysOnly }
@@ -105,37 +113,87 @@ AppPage {
     }
     LText { visible: page.note !== ""; width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.accent; text: page.note }
 
-    // which topics come up (one subject)
+    // which topics come up (one subject): a checked table when the course has one
+    // (topics.json next to its revision notes), else counted from the papers
     Card {
+        id: tc
         visible: !!page.course
         width: parent.width; title: "What comes up"; icon: "insights"
+        readonly property bool pack: page.topics?.source === "pack"
+        readonly property bool counted: (page.topics?.papersRead ?? 0) > 0
+        property bool all: false
+        // the exam picked in the filter above, else the FAT and both CATs together
+        readonly property string ex: ["FAT", "CAT 1", "CAT 2"].includes(page.exam) ? page.exam : ""
+        readonly property int of: ex && page.topics?.of ? page.topics.of[ex] : page.topics?.papersRead ?? 0
+        function hits(t) { return ex ? (t.by?.[ex] ?? 0) : t.papers; }
+        // both exams together: a FAT weighs as much as three CATs, the order the table is in
+        function weight(t) { return 3 * (t.by?.["FAT"] ?? 0) + (t.by?.["CAT 1"] ?? 0) + (t.by?.["CAT 2"] ?? 0); }
+        function share(t) { return tc.pack && !tc.ex ? tc.weight(t) / Math.max(1, tc.weight(page.topics.topics[0])) : tc.hits(t) / Math.max(1, tc.of); }
+        function count(t) {
+            if (!tc.pack || tc.ex) return tc.hits(t) + " of " + tc.of;
+            const cat = t.papers - t.by["FAT"];
+            return [t.by["FAT"] ? t.by["FAT"] + " FAT" : "", cat ? cat + " CAT" : ""].filter(x => x).join(" · ");
+        }
+        readonly property var rows: {
+            const list = (page.topics?.topics ?? []).filter(t => !tc.counted || tc.hits(t) > 0);
+            return tc.ex ? list.sort((a, b) => tc.hits(b) - tc.hits(a)) : list;      // (unfiltered: already in study order)
+        }
         headerRight: Row {
             spacing: Theme.space.s2
-            CollegeButton { text: page.topicsBusy ? "Reading the papers…" : page.topics ? "Count again" : "Count topics"; icon: "bar_chart"; enabled: !page.topicsBusy
-                            onActivated: { page.topicsBusy = true; Study.run(["topics", page.course], r => { page.topics = r; page.topicsBusy = false; }); } }
-            CollegeButton { text: "Ask Halo"; icon: "auto_awesome"; enabled: page.list.length > 0
+            CollegeButton { visible: !tc.pack; text: page.topicsBusy ? "Reading the papers…" : page.topics ? "Count again" : "Count topics"; icon: "bar_chart"; enabled: !page.topicsBusy
+                            onActivated: page.countTopics() }
+            CollegeButton { text: "Ask Halo"; icon: "auto_awesome"; visible: page.list.length > 0
                             onActivated: { Ai.askAboutFiles(page.list.slice(0, 5).map(p => p.path));
                                            Qt.callLater(() => Ai.send("These are past exam papers for " + (Study.courses.find(c => c.code === page.course)?.title ?? "my course") + ". Which topics and question types come up most often? Then give me a short revision checklist, most likely first.")); } }
         }
         Column {
-            width: parent.width; spacing: 5
-            LText { visible: !page.topics; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary
-                    text: "Matches the topics in your teacher's lecture plan against the text of this subject's papers (scanned ones are read with OCR), to show what's asked most." }
-            LText { visible: !!page.topics && page.topics.topics.length === 0; color: Theme.textMuted
-                    text: "No lecture plan on VTOP for this course to compare with — Ask Halo reads the papers instead." }
-            Repeater {
-                model: page.topics ? page.topics.topics.slice(0, 12) : []
-                Row {
-                    required property var modelData
-                    width: parent.width; spacing: Theme.space.s3
-                    Rectangle {
-                        width: 120; height: 8; radius: height / 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.withAlpha(Theme.text, 0.07)
-                        Rectangle { width: parent.width * Math.min(1, modelData.papers / Math.max(1, page.topics.papersRead)); height: parent.height; radius: height / 2; color: Theme.accent }
-                    }
-                    LText { width: 60; role: "caption"; color: Theme.textMuted; text: modelData.papers + " / " + page.topics.papersRead; anchors.verticalCenter: parent.verticalCenter }
-                    LText { width: parent.width - 200; elide: Text.ElideRight; text: modelData.topic; anchors.verticalCenter: parent.verticalCenter }
+            width: parent.width; spacing: Theme.space.s2
+            Flow {
+                visible: tc.pack && (page.topics.guides ?? []).length > 0
+                width: parent.width; spacing: Theme.space.s2
+                Repeater {
+                    model: tc.pack ? page.topics.guides : []
+                    CollegeButton { required property string modelData; icon: "picture_as_pdf"
+                                    text: modelData.replace(/^.*\//, "").replace(/\.pdf$/, "").replace(/_/g, " "); onActivated: Quickshell.execDetached(["xdg-open", modelData]) }
                 }
             }
+            LText {
+                width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textMuted
+                visible: text !== ""
+                text: !page.topics ? (page.topicsBusy ? "" : "Counts how many of this subject's papers ask each topic.")
+                    : !page.topics.topics?.length ? "No lecture plan or syllabus to count with yet."
+                    : tc.pack ? (tc.ex ? "Counted in " + tc.of + " " + tc.ex + " papers." : "Counted in " + page.topics.of["FAT"] + " FAT, " + page.topics.of["CAT 1"] + " CAT 1 and " + page.topics.of["CAT 2"] + " CAT 2 papers. Study from the top.")
+                    : !tc.counted ? "No papers to count in yet. These are the topics in the syllabus."
+                    : "Topics from " + (page.topics.source === "syllabus" ? "the syllabus" : "your teacher's plan") + ", found in " + page.topics.papersRead + (page.topics.papersRead === 1 ? " paper." : " papers.")
+            }
+            LText { visible: tc.counted && tc.rows.length === 0 && (page.topics?.topics.length ?? 0) > 0; color: Theme.textMuted; text: "None of the topics is in these papers." }
+            Repeater {
+                model: tc.all ? tc.rows : tc.rows.slice(0, 10)
+                Item {
+                    id: tr
+                    required property var modelData
+                    width: parent.width; height: Math.max(24, tcol.implicitHeight + (tc.pack ? 6 : 0))
+                    Rectangle {
+                        id: bar
+                        visible: tc.counted
+                        y: 8; width: 96; height: 6; radius: height / 2; color: Theme.withAlpha(Theme.text, 0.08)
+                        Rectangle { width: parent.width * Math.min(1, tc.share(tr.modelData)); height: parent.height; radius: height / 2; color: Theme.withAlpha(Theme.text, 0.55) }
+                    }
+                    LText { id: cnt; visible: tc.counted; x: 108; y: 2; width: 92; role: "caption"; color: Theme.textMuted; text: tc.count(tr.modelData) }
+                    Column {
+                        id: tcol
+                        x: tc.counted ? 208 : 0; width: parent.width - x - 84
+                        LText { width: parent.width; elide: Text.ElideRight; role: tc.pack ? "bodyStrong" : "body"; text: tr.modelData.topic }
+                        LText { visible: text !== ""; width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
+                                text: [tr.modelData.asks ?? "", typeof tr.modelData.book === "string" && !tr.modelData.book.startsWith("not") ? tr.modelData.book : ""].filter(x => x).join(" · ") }
+                    }
+                    LText { anchors.right: parent.right; y: 2; role: "caption"; color: Theme.textMuted
+                            text: tr.modelData.marks ? tr.modelData.marks + " marks" : tr.modelData.module ? "Module " + tr.modelData.module : "" }
+                }
+            }
+            CollegeButton { visible: tc.rows.length > 10; text: tc.all ? "Show fewer" : "Show all " + tc.rows.length; onActivated: tc.all = !tc.all }
+            LText { visible: tc.pack && (page.topics.new ?? []).length > 0; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary
+                    text: tc.pack ? "New in the syllabus, not asked yet: " + (page.topics.new ?? []).map(t => t.topic).join(", ") + "." : "" }
         }
     }
 
