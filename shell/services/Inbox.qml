@@ -84,7 +84,7 @@ Singleton {
             queueable: true,
             force: true,
             data: { key: c.key, provider: c.provider, title: c.title, isGroup: c.isGroup, avatar: c.avatar,
-                    text: shown, unread: c.unread, kind: m.kind, video: m.video,
+                    text: Notifications.plain(shown), unread: c.unread, kind: m.kind, video: m.video,
                     others: unreadConversations.filter(o => o.key !== c.key).length }
         });
     }

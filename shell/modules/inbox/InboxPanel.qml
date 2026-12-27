@@ -228,10 +228,11 @@ PanelWindow {
                             LText { width: parent.width; elide: Text.ElideRight; role: row.modelData.unread > 0 ? "bodyStrong" : "body"; text: row.modelData.title; textFormat: Text.PlainText }
                             LText {
                                 width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted; textFormat: Text.PlainText
+                                readonly property var last: (row.modelData.previews ?? []).slice(-1)[0] ?? ({})
                                 text: row.modelData.fresh ? "New chat — WhatsApp will ask you to pick them"
                                     : row.modelData.contact ? "From your contact book"
                                     : WhatsApp.cfg.previews && (row.modelData.previews ?? []).length
-                                        ? ((row.modelData.previews[row.modelData.previews.length - 1].sender ? row.modelData.previews[row.modelData.previews.length - 1].sender + ": " : "") + row.modelData.previews[row.modelData.previews.length - 1].text)
+                                        ? Notifications.plain((last.sender ? last.sender + ": " : "") + last.text)
                                         : (row.modelData.isGroup ? "Group" : "Chat") + " · " + Notifications.relativeTime(row.modelData.lastTime, Date.now())
                             }
                         }

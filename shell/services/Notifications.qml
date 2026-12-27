@@ -21,6 +21,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 import qs.theme
+import "plain.js" as Plain
 
 Singleton {
     id: root
@@ -117,7 +118,7 @@ Singleton {
             nid: n.id,
             appName: n.appName || "Notification",
             icon: iconSource(n),
-            summary: n.summary || "",
+            summary: Plain.text(n.summary),
             body: n.body || "",
             urgency: n.urgency,
             time: Date.now(),
@@ -420,10 +421,8 @@ Singleton {
     }
 
     // ── helpers ──
-    function plain(s) {
-        return (s || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
-            .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'");
-    }
+    function plain(s) { return Plain.banner(s); }
+    function rich(s) { return Plain.rich(s); }          // for text that keeps its links and bold
 
     function relativeTime(t, now) {
         const s = Math.max(0, (now - t) / 1000);

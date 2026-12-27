@@ -12,6 +12,10 @@ Item {
     id: root
     property var entry: ({})
     property bool first: false
+    property bool last: true            // of its group: a chat has its buttons once, at the end
+    readonly property bool chat: (entry.chatKey ?? "") !== ""
+    readonly property bool named: !chat                 // the header names the chat, and the text who wrote it
+    signal cleared()                    // the whole chat is done with
     property real now: Date.now()
 
     readonly property int nid: entry.nid ?? 0
@@ -54,7 +58,7 @@ Item {
         id: body
         x: drag.active ? drag.xOffset : 0
         width: parent.width
-        height: content.implicitHeight + (root.first ? Theme.space.s1 : Theme.space.s3) + Theme.space.s3
+        height: content.implicitHeight + content.anchors.topMargin + (root.chat && !root.last ? Theme.space.s1 : Theme.space.s3)
         opacity: 1 - Math.min(0.7, Math.max(0, x) / (width * 0.8))
         Behavior on x { enabled: !drag.active && !root.leaving; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveStandard } }
 
@@ -66,7 +70,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
         }
         Rectangle {        // hairline between entries
-            visible: !root.first
+            visible: !root.first && root.named
             anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: Theme.space.s3; rightMargin: Theme.space.s3 }
             height: 1
             color: Theme.border
@@ -88,40 +92,45 @@ Item {
             onActiveChanged: if (!active && translation.x > body.width * 0.35) root.dismissAnimated()
         }
 
+        // When, or the × while you point at it
+        Item {
+            id: meta
+            z: 1
+            anchors { right: parent.right; rightMargin: Theme.space.s3; top: content.top }
+            width: Math.max(timeLabel.implicitWidth, Theme.space.s8); height: root.named ? title.implicitHeight : Theme.space.s5
+            LText { id: timeLabel; anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: !hover.hovered; role: "panelCaption"; color: Theme.textMuted
+                    text: root.first ? "" : Notifications.relativeTime(root.entry.time ?? 0, root.now) }
+            HoverTarget {
+                visible: hover.hovered
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                width: Theme.space.s8; height: Theme.space.s8
+                onClicked: root.dismissAnimated()
+                LIcon { anchors.centerIn: parent; icon: "close"; size: 14; color: Theme.textSecondary }
+            }
+        }
+
         Column {
             id: content
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space.s3; topMargin: root.first ? Theme.space.s1 : Theme.space.s3; leftMargin: Theme.space.s3 + (root.critical ? 6 : 0) }
-            spacing: Theme.space.s2
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.space.s3; topMargin: root.first || !root.named ? Theme.space.s1 : Theme.space.s3; leftMargin: Theme.space.s3 + (root.critical ? 6 : 0) }
+            spacing: Theme.space.s1
 
             Item {
+                visible: root.named
                 width: parent.width; height: title.implicitHeight
-                LText { id: title; anchors { left: parent.left; right: meta.left; rightMargin: Theme.space.s2 }
+                LText { id: title; anchors { left: parent.left; right: parent.right; rightMargin: meta.width + Theme.space.s2 }
                         role: "panelHeading"; text: root.entry.summary ?? ""; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 1.3; textFormat: Text.PlainText }
-                Item {
-                    id: meta
-                    anchors.right: parent.right
-                    width: Math.max(timeLabel.implicitWidth, Theme.space.s8); height: parent.height
-                    LText { id: timeLabel; anchors.right: parent.right; visible: !hover.hovered; role: "panelCaption"; color: Theme.textMuted
-                            text: root.first ? "" : Notifications.relativeTime(root.entry.time ?? 0, root.now) }
-                    HoverTarget {
-                        visible: hover.hovered
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        width: Theme.space.s8; height: Theme.space.s8
-                        onClicked: root.dismissAnimated()
-                        LIcon { anchors.centerIn: parent; icon: "close"; size: 14; color: Theme.textSecondary }
-                    }
-                }
             }
             LText {
-                width: parent.width
+                width: parent.width - (root.named ? 0 : meta.width + Theme.space.s2)
                 visible: text !== ""
                 role: "body"; color: Theme.textSecondary
-                text: root.entry.body ?? ""
-                textFormat: Text.StyledText
+                // a chat message is only text: "I <3 this" isn't markup
+                text: root.entry.chatKey ? (root.entry.body ?? "") : Notifications.rich(root.entry.body)
+                textFormat: root.entry.chatKey ? Text.PlainText : Text.StyledText
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
-                lineHeight: 1.45
+                lineHeight: root.chat ? 1.25 : 1.35
                 linkColor: Theme.accent
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
@@ -147,7 +156,7 @@ Item {
             // only clears it in Lumen (WhatsApp keeps its own unread state)
             Flow {
                 width: parent.width
-                visible: (root.entry.chatKey ?? "") !== ""
+                visible: root.chat && root.last
                 spacing: Theme.space.s2
                 topPadding: Theme.space.s1
                 Repeater {
@@ -163,8 +172,8 @@ Item {
                         onClicked: {
                             const key = root.entry.chatKey;
                             if (modelData.id === "reply") { Sidebar.hide(); Inbox.showPanel(key); }
-                            else if (modelData.id === "dismiss") { Inbox.dismiss(key); root.dismissAnimated(); }
-                            else { Inbox.mute(key, true); Inbox.dismiss(key); root.dismissAnimated(); }
+                            else if (modelData.id === "dismiss") { Inbox.dismiss(key); root.cleared(); }
+                            else { Inbox.mute(key, true); Inbox.dismiss(key); root.cleared(); }
                         }
                         Row { id: cr; anchors.centerIn: parent; spacing: 4
                               LIcon { icon: modelData.icon; size: 13; color: modelData.primary ? Theme.accent : Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }

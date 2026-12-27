@@ -24,6 +24,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.theme
+import "plain.js" as Plain
 
 Singleton {
     id: root
@@ -155,12 +156,12 @@ Singleton {
     // "Sender @ Group"). Calls are notifications too ("Incoming voice call").
     // Returns null when the notification isn't WhatsApp's.
     function parse(appName, summary, body, desktopEntry) {
-        const plainBody = (body ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'");
+        const plainBody = Plain.text(body);
         const byApp = /zapfast|whatsie|whatsapp/i.test(appName ?? "") || /zapfast|whatsie|whatsapp/i.test(desktopEntry ?? "");
         const byOrigin = /web\.whatsapp\.com/i.test(plainBody);
         if (!byApp && !byOrigin) return null;
         let text = plainBody.split("\n").filter(l => !/^\s*(https?:\/\/)?web\.whatsapp\.com\/?\s*$/i.test(l)).join("\n").trim();
-        let chat = (summary ?? "").trim();
+        let chat = Plain.text(summary).trim();
         // ZapFast: "Chat · account" with several numbers linked; "ZapFast" when its app lock hides who wrote
         if (/zapfast/i.test((appName ?? "") + (desktopEntry ?? ""))) {
             if (/^ZapFast$/i.test(chat)) chat = "WhatsApp";
@@ -175,6 +176,7 @@ Singleton {
         const kind = /incoming (voice |video )?call|is calling|calling you/i.test(text + " " + summary) ? "call"
                    : /missed (voice|video) call/i.test(text + " " + summary) ? "missed"
                    : "message";
+        text = Plain.chat(text);
         return { provider: id, chat, sender, isGroup, text, kind,
                  video: /video/i.test(text + " " + summary) };
     }

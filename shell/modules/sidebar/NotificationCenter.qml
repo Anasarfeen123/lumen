@@ -233,6 +233,8 @@ Item {
                                     width: col.width
                                     entry: modelData
                                     first: index === 0
+                                    last: index === group.shown.length - 1
+                                    onCleared: group.leave(0)
                                     now: clock.date.getTime()
                                 }
                             }
