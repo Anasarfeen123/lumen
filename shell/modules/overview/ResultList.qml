@@ -273,6 +273,7 @@ GlassSurface {
         color: Theme.textMuted
         text: Overview.mode === "clipboard" ? "Clipboard history is empty"
             : Overview.mode === "emoji" ? (Emoji.all.length ? "No emoji found" : "Preparing emoji…")
+            : Overview.query.trim() === ">" ? "Type a command to run"
             : "No results"
     }
 }

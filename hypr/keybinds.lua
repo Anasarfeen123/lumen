@@ -33,6 +33,11 @@ local exec, global = hl.dsp.exec_cmd, hl.dsp.global
 -- ── Apps ──
 group("Apps")
 key("SUPER + Return", exec(terminal), "Terminal")
+-- (kitty opens at the size it last had, whatever the compositor asks: it's told itself)
+local kitty = terminal:match("kitty$") ~= nil
+key("SUPER + SHIFT + Return", hl.dsp.exec_cmd(kitty and terminal .. " -o remember_window_size=no -o initial_window_width=1100 -o initial_window_height=680" or terminal,
+    kitty and { float = true, center = true } or { float = true, center = true, size = { 1100, 680 } }), "Floating terminal")
+key("SUPER + R", exec(ipc .. ' overview search ">"'), "Run a command")
 -- Goes to the app if it's open; press again there for another window
 local jump = require("jump")
 key("SUPER + E", jump.to(A.files, { "dolphin", "nautilus" }, fileManager), "Files")
@@ -262,6 +267,7 @@ key("SUPER + ALT + SHIFT + N", global("lumen:clearNotifications"), "Clear notifi
 group("Capture")
 key("Print", exec(scripts .. "/screenshot.sh screen"), "Screenshot (screen)")
 key("SUPER + SHIFT + S", exec(scripts .. "/screenshot.sh region"), "Capture (picture, recording, text)")
+key("SUPER + SHIFT + E", exec(scripts .. "/screenshot.sh edit"), "Screenshot and mark up")
 key("ALT + Print", exec(scripts .. "/screenshot.sh window"), "Screenshot (window)")
 key("CTRL + SUPER + SHIFT + S", exec(scripts .. "/screenshot.sh scroll"), "Scrolling screenshot (again: finish)")
 group("Tools")

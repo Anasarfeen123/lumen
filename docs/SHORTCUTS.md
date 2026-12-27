@@ -52,6 +52,7 @@
 | <kbd>Alt</kbd> + <kbd>`</kbd> | Switch between this app's windows |
 | <kbd>Super</kbd> + <kbd>H</kbd> | Minimise |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Show minimised windows |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> | Floating terminal |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> | Float and centre |
 
 ## Tools
@@ -147,6 +148,7 @@
 | <kbd>PrtSc</kbd> | Screenshot (screen) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Capture (picture, recording, text) |
 | <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot (window) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | Screenshot and mark up |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Scrolling screenshot (again: finish) |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Record the screen |
 
@@ -157,6 +159,7 @@
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>T</kbd> | Wallpaper picker |
 | <kbd>Super</kbd> + <kbd>=</kbd> | Zoom in |
 | <kbd>Super</kbd> + <kbd>−</kbd> | Zoom out |
+| <kbd>Super</kbd> + <kbd>R</kbd> | Run a command |
 | <kbd>Super</kbd> + <kbd>X</kbd> | Drop Zone shelf |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Folders |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Captures |
