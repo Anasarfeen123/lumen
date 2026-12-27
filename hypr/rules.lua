@@ -71,6 +71,8 @@ rule({ class = "^(steam)$" }, { workspace = "9 silent" })
 
 -- ── Games: tearing allowed; fullscreen keeps the screen awake ──
 rule({ class = "^(steam_app_.*|gamescope)$" }, { immediate = true })
+-- Red Dead Redemption 2 gets the whole screen at once: tiled, it fights over its size as it starts
+rule({ class = "^steam_app_1174180$", title = "^Red Dead Redemption 2$" }, { fullscreen = true })
 rule({ class = ".*" }, { idle_inhibit = "fullscreen" })
 
 -- ── Layers ──
