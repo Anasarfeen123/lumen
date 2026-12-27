@@ -260,26 +260,6 @@ Page {
     }
 
     Group {
-        title: "Memory"
-        SetRow {
-            icon: "bookmarks"
-            title: Halo.memory.length ? "Remembering " + Halo.memory.length + (Halo.memory.length === 1 ? " thing" : " things") : "Nothing remembered yet"
-            description: "Say “remember that…”. Kept on this computer, and used in answers only while this is on."
-            LSwitch { checked: Persist.data.haloUseMemory ?? false; onToggled: Persist.data.haloUseMemory = !checked }
-        }
-        Repeater {
-            model: Halo.memory
-            SetRow {
-                required property var modelData
-                icon: "bookmark"
-                title: modelData.text
-                description: "Since " + Qt.formatDate(new Date(modelData.at), "d MMM yyyy")
-                Button { text: "Forget"; onActivated: Halo.forgetItem(modelData) }
-            }
-        }
-    }
-
-    Group {
         visible: Halo.reminders.length > 0
         title: "Reminders"
         Repeater {

@@ -251,7 +251,6 @@ Singleton {
         { id: "battery",   icon: "battery_status_good", label: "Battery",    hint: "What's using it",                         own: () => "what's using my battery" },
         { id: "tidy",      icon: "cleaning_services", label: "Tidy Downloads", hint: "Sorts files into folders, asks first", own: () => "clean up downloads" },
         { id: "read",      icon: "record_voice_over", label: "Read aloud",   hint: "Reads what you selected",                 own: () => "read the selection" },
-        { id: "remember",  icon: "bookmark_add",     label: "Remember",      hint: "/remember <something about you>",         own: a => "remember that " + a },
         { id: "clear",     icon: "add_comment",      label: "New chat",      hint: "Starts over",                             own: () => "" },
     ]
     function skillFor(text) {
@@ -361,7 +360,6 @@ Singleton {
         + "Only state facts you are sure of. If you don't know, or the answer depends on the user's own files, schedule, "
         + "accounts or live data you weren't given, say so in one short sentence instead of guessing; never make up "
         + "numbers, names, dates, links, file paths or command output. " + Halo.style
-        + (Halo.memoryText ? "\n\n" + Halo.memoryText : "")
 
     // Why the chosen provider can't answer, as specifically as the status allows
     function notReadyReason() {

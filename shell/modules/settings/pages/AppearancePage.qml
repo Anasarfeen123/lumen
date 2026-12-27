@@ -217,12 +217,6 @@ Page {
             }
         }
         SetRow {
-            icon: "wb_twilight"
-            title: "Adapt to the time of day"
-            description: "Warmer accent, calmer motion, briefer banners"
-            LSwitch { checked: Persist.data.adaptiveUi ?? true; onToggled: Persist.data.adaptiveUi = !checked }
-        }
-        SetRow {
             icon: "animation"
             title: "Reduce motion"
             description: "Replace movement with quick fades"

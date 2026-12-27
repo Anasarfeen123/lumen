@@ -16,7 +16,7 @@ The installer uses `sudo` only for your package manager and, if you ask, for one
 
 ## Face ID
 
-- **Where it works:** the lock screen, and Passwords and locked apps if you use them. Admin prompts and `sudo` are off until you turn them on in Settings → Face ID; a match there still waits for your Enter, so a program can't use your face while you happen to look at the screen. It is never used to log in.
+- **Where it works:** the lock screen, and Passwords if you use it. Admin prompts and `sudo` are off until you turn them on in Settings → Face ID; a match there still waits for your Enter, so a program can't use your face while you happen to look at the screen. It is never used to log in.
 - **Your password always works** alongside it.
 - **The camera starts only on intent:** a key, the pointer, or opening the lid. On battery it doesn't start by itself unless you choose that; press <kbd>F2</kbd>.
 - **The anti-photo check (liveness)** is Gaze's setting and your choice. Lumen never changes it for you.
@@ -33,10 +33,6 @@ The installer uses `sudo` only for your package manager and, if you ask, for one
 - Passkeys need `/dev/uhid`, opened for whoever is at the screen by `scripts/passkey-setup.sh on` (with sudo; `off` takes it back). Any program you run could then make a virtual input device too, a pretend keyboard for example. Leave it off if you don't use passkeys.
 - **Phone as mouse and keyboard** (off until you turn it on in Settings → Phone): once you've allowed it, your paired phone can click and type anything you can.
 - Keeping sign-in codes beside passwords is handy, but one unlocked file then holds both.
-
-## Locked apps
-
-A locked app is covered until it's you. This keeps people beside you out of a window. It is not encryption, and it doesn't stop programs running as you.
 
 ## Letting your phone control this computer
 

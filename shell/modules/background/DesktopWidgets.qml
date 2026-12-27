@@ -76,7 +76,7 @@ PanelWindow {
                 z: moving ? 2 : 1
                 scale: (moving && !Theme.reducedMotion ? 1.03 : 1) * (0.94 + 0.06 * rise)
                 Behavior on scale { enabled: !coming.running && !leaving.running; NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
-                readonly property bool wanted: win.editing || modelData !== "music" || (Media.present && !MusicApp.pipVisible)      // no empty card on the wallpaper
+                readonly property bool wanted: win.editing || modelData !== "music" || Media.present      // no empty card on the wallpaper
                 opacity: wanted ? rise : 0
                 visible: opacity > 0
                 // they come up one after another as the desktop clears, and leave together

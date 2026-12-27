@@ -209,14 +209,12 @@ PanelWindow {
         }
     }
 
-    // One frame of a window; an app that is locked shows its lock instead
+    // One frame of a window
     component Still: Item {
         id: still
         property var of: null
-        readonly property bool shut: !!of && AppLock.shut(of)
         anchors.fill: parent
-        ScreencopyView { anchors.centerIn: parent; captureSource: win.showing && still.visible && still.of && !still.shut ? still.of.wayland : null; live: false; constraintSize: Qt.size(still.width, still.height) }
-        LIcon { visible: still.shut; anchors.centerIn: parent; icon: "lock"; size: 20; color: Theme.textMuted }
+        ScreencopyView { anchors.centerIn: parent; captureSource: win.showing && still.visible && still.of ? still.of.wayland : null; live: false; constraintSize: Qt.size(still.width, still.height) }
     }
     component Pill: HoverTarget {
         id: pill

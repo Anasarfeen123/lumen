@@ -139,7 +139,7 @@ Singleton {
 
     // ── Jarvis: things Lumen can simply do ──
     // Returns null (not mine: ask the model) or { ok, title, text, glyph, ask?, run? }
-    // Your phrases and what you mean first, then the exact requests, then slips put right (HaloSense)
+    // What you mean first, then the exact requests, then slips put right (HaloSense)
     function intent(raw) {
         const q = bare(raw);
         return HaloSense.before(q) ?? known(raw) ?? HaloSense.after(q);
@@ -178,22 +178,7 @@ Singleton {
             return { glyph: "school", title: "AmazeCC", own: () => Amazecc.launch(appWant[1] ?? "") };
         if (/^(circle|search) (to search|my screen|the screen|this)|^what'?s this on (my|the) screen|^lens$/i.test(lower))
             return { glyph: "gesture", title: "Circle to search", own: () => Lens.start() };
-        // Memory: "remember that …", "what do you remember", "forget …"
         let mm;
-        if ((mm = /^(?:please )?remember (?:that |this: ?)?(.{3,300})$/i.exec(q)) && !/^remember me\b/i.test(q))
-            return { glyph: "bookmark_add", title: "I'll remember that", plain: true, run: () => root.remember(mm[1]) };
-        if (/^(what do you (remember|know) about me|what have i told you|show (my )?memor(y|ies)|my memor(y|ies))$/.test(lower))
-            return { glyph: "bookmarks", title: "What I remember", own: () => root.say({ key: "memory", icon: "bookmarks", title: memory.length ? "What I remember (" + memory.length + ")" : "Nothing yet",
-                     text: memory.length ? memory.map(x => "• " + x.text).join("\n") : "Tell me “remember that my roll number is …” and I'll keep it — you can see and delete everything in Settings → Halo.",
-                     level: "asked", duration: 15000, actions: memory.length ? [{ label: "Manage", icon: "settings", run: () => SettingsState.launch("ai") }] : [] }) };
-        if ((mm = /^forget (?:that |about |the fact that )?(.+)$/i.exec(q))) {
-            const what = mm[1].toLowerCase();
-            if (/^(everything|all of it|all)$/.test(what))
-                return { glyph: "delete_sweep", title: "Forget everything I remember", ask: true, run: () => { Persist.data.haloMemory = []; } };
-            const hit = memory.find(x => x.text.toLowerCase().includes(what)) ?? memory.find(x => what.split(/\s+/).filter(w => w.length > 3).some(w => x.text.toLowerCase().includes(w)));
-            return hit ? { glyph: "bookmark_remove", title: "Forgotten: " + hit.text, plain: true, run: () => root.forgetItem(hit) }
-                       : { glyph: "bookmark", title: "I don't remember anything like that", already: true };
-        }
         // Quiz me on a topic — your matching note comes along
         if ((mm = /^(?:quiz|test) me(?: on| about)? (.+)$/i.exec(q))) {
             const topic = mm[1].replace(/^(my |the )/i, "").replace(/ notes?$/i, "");
@@ -498,8 +483,6 @@ Singleton {
             return { glyph: "brightness_high", title: "Screen brighter", plain: true, run: () => Brightness.set(Math.min(1, (Brightness.value ?? 0.5) + 0.25)) };
 
         // ── picture in picture ──
-        if (/^(?:show |open )?(?:the )?(?:music )?(?:mini ?player|music pip|music picture in picture)$|^pop (?:the )?music out$/.test(lower))
-            return { glyph: "picture_in_picture_alt", title: "Mini player", plain: true, run: () => MusicApp.showPip() };
         if (/^(picture[- ]in[- ]picture|pip|pop (it|this|the (video|player|window)) out|float (the )?video|mini ?player)( (on|mode))?$/.test(lower))
             return { glyph: "picture_in_picture", title: "Picture in picture", plain: true, run: () => (Media.playing && Pip.playerWindow() ? Pip.popPlayer() : Pip.pop("")) };
         if ((m = /^(?:move|put) (?:the )?(?:pip|video|mini ?player|picture in picture) (?:to )?(?:the )?(top|bottom) (left|right)$/.exec(lower)))
@@ -765,18 +748,6 @@ Singleton {
                                         { label: "Copy", icon: "content_copy", run: () => Ai.copy(answer) }]) } });
         Voice.say(answer);
     }
-
-    // ── memory: what you asked Halo to keep (Settings → Halo shows and deletes it) ──
-    readonly property var memory: Persist.data.haloMemory ?? []
-    function remember(text) {
-        text = text.trim().replace(/[.]+$/, "");
-        if (!text) return;
-        Persist.data.haloMemory = memory.filter(x => x.text.toLowerCase() !== text.toLowerCase()).concat([{ text, at: Date.now() }]).slice(-60);
-    }
-    function forgetItem(item) { Persist.data.haloMemory = memory.filter(x => x.text !== item.text); }
-    // for the model: only if you allow it (Settings → Halo → Memory)
-    readonly property string memoryText: (Persist.data.haloUseMemory ?? false) && memory.length
-        ? "Things the user asked you to remember:\n" + memory.map(x => "- " + x.text).join("\n") : ""
 
     // ── reminders (kept across restarts) ──
     readonly property var reminders: Persist.data.haloReminders ?? []

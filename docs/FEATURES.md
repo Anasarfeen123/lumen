@@ -17,7 +17,7 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 - **Peek:** hover a window icon or a workspace dot for live previews, each with its title, workspace, CPU and memory (the whole process tree) and what it's playing. Click to go there; middle-click closes.
 - **The Dynamic Island** in the middle shows what's happening now:
   - a clock with a live equalizer while music plays;
-  - now playing, which expands on hover: the cover out of focus behind it, a line that ripples while it plays (click or drag to seek), lyrics, shuffle, repeat, a sleep timer, where it plays, the mini player, and a click on the cover or the name opens the app. The mini player, the control centre, the lock screen and the desktop widget use the same buttons and line;
+  - now playing, which expands on hover: the cover out of focus behind it, a line that ripples while it plays (click or drag to seek), lyrics, shuffle, repeat, a sleep timer, where it plays, and a click on the cover or the name opens the app. The control centre, the lock screen and the desktop widget use the same buttons and line;
   - "play clair de lune" to Halo, or `/play`: finds the song on YouTube Music (with yt-dlp; only those words are looked up) and starts it in your music app;
   - notifications with actions, volume and brightness, Caps Lock and keyboard layout;
   - Wi-Fi, Bluetooth, chargers, screenshots and recording, timers, downloads, reminders and updates;
@@ -146,7 +146,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Automatic model choice (local):** your smallest text model answers (it fits in video memory, so it's fast). The model loads in the background when you open Halo. Answers show their speed in tokens per second.
 - **Think harder (local):** with Qwen 3.5 9B downloaded (Settings → Halo), a button under the last answer asks the same question again of that slower, more careful model. Expect up to a minute, longer on battery. It takes about 6 GB of memory while it works and gives it back a minute later. Not for questions with a picture.
 - **Skills:** type `/` for the list: `/explain`, `/summarize`, `/eli5`, `/define`, `/fix`, `/rewrite formal`, `/translate spanish`, `/reply`, `/cmd …` (one shell command, explained), `/diagnose` (reads a system snapshot), `/commit` and `/review` (from your project's diff), `/clip`, `/error`, `/tests`, `/regex`, `/pr`, `/email`, `/shorter`, `/expand`, `/actions`, `/table`, `/ideas`, `/plan`, `/proscons`, `/compare`. They are prompt templates over the same chat; how good the answer is depends on your model.
-- **At once, without a model:** `/remind 20 min stretch`, `/timer`, `/todo`, `/note`, `/event fri 7pm Concert`, `/calc`, `/find`, `/open`, `/play`, `/weather`, `/today`, `/missed`, `/battery`, `/tidy`, `/read`, `/remember`, `/clear`. The same works in words, typed or spoken: "add milk to my to-do list", "note that the key is under the mat", "google quickshell".
+- **At once, without a model:** `/remind 20 min stretch`, `/timer`, `/todo`, `/note`, `/event fri 7pm Concert`, `/calc`, `/find`, `/open`, `/play`, `/weather`, `/today`, `/missed`, `/battery`, `/tidy`, `/read`, `/clear`. The same works in words, typed or spoken: "add milk to my to-do list", "note that the key is under the mat", "google quickshell".
 - **Context you choose:** Selection, Clipboard, Window, System and Project are chips. Nothing is read until its chip is on, and nothing is sent until you press Enter. One exception: a question about the computer itself ("will the battery last?") takes that figure along, and one about your to-dos, events or music takes those, only to a model on this computer.
 - **With an answer:** Copy, **Insert** into the app you came from, **Save to notes**, **Retry**. Shell commands in an answer run in a terminal only after you confirm, and ones that delete or change things are flagged first.
 - **Keyboard:** <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line, <kbd>↑</kbd> recalls earlier questions, <kbd>Ctrl</kbd>+<kbd>L</kbd> starts over, <kbd>Ctrl</kbd>+<kbd>R</kbd> retries, Esc closes.
@@ -161,12 +161,11 @@ The assistant built into the desktop. It's off until you choose where answers co
   - **Several things that change your day:** "find a free hour tomorrow evening, add gym and remind me 15 minutes before". Halo looks at your events, linked calendars and classes, shows the whole list, and does it once you press **Do it**. **Undo** takes it all back. "Find a free hour tomorrow" by itself lists when you're free.
   - **It takes what you mean:** "it's too bright", "my eyes hurt", "I can't hear anything" (it finds out why), "the internet is slow" (it finds where it stops), "I'm going to sleep", "study for 45 minutes", "stop notifications for an hour". Typing slips are put right ("trun on do not distrub").
   - **It follows on:** "a bit more", "too much", "again", "turn it back on", "never mind".
-  - **Teach it:** "when I say study time, turn on do not disturb and volume 20". "My phrases" lists them; "forget the phrase study time".
   - **With a model:** an answer can end with a button for one harmless thing (brightness, volume, a theme, a timer, a song…). Nothing happens until you press it.
 - **Files and PDFs:** `/pdf`, `/file`, `/rename` (you apply, with undo), `/quiz`.
 - **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs an ear: Settings → Halo → Recognition gets Parakeet, 660 MB, on the processor; whisper.cpp works too). Your words show as you speak, and it waits when a sentence is plainly unfinished. It answers out loud while the answer is still being written, with one of four natural voices (Settings → Halo; about 200 MB, offline).
-- **Off until you turn them on** (Settings → Halo): memory, follow-up listening, and the card below.
-- **Memory** you control (Settings → Halo lists and forgets it), plus calendar and email context, college and WhatsApp context.
+- **Off until you turn them on** (Settings → Halo): follow-up listening, and the card below.
+- **What it can look at**, if you allow it: calendar and email context, college and WhatsApp context.
 - **"While you were away":** what you missed, when you come back. Ask any time with "what did I miss", "brief me", "wrap up my day" or "how's my computer?".
 
 ## Capture
@@ -202,14 +201,12 @@ The assistant built into the desktop. It's off until you choose where answers co
   - **Study:** 50/10 cycles, and the planner opens;
   - Work (apps you allow still get through), Game (effects off, performance power mode), Sleep (quiet and warm light).
   Work and Sleep can run on a schedule, and <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>N</kbd> cycles through the modes.
-- **Evening:** after local sunset the accent warms a little, motion calms, and banners are briefer (Settings → Appearance → Adapt to the time of day).
 - **Soften bright windows** (Settings → Display, off by default): after sunset the screen turns down while it's mostly white.
 - **Night light** by hand, from sunset to sunrise (calculated on your machine), or at custom hours.
 - **Battery saver by itself** (Settings → Power): unplugged at 30 % (or 20, 50, never), the power mode goes to Saver, the laptop's screen to 60 Hz, blur off and moving wallpapers still. Plugging in brings it all back. It waits during games, and choosing another power mode yourself turns it off until you next unplug.
 - **Wallpapers:** pick, favourite, shuffle, or add your own pictures and videos; dim or blur them, let them drift with the workspaces, or change by themselves. Videos stop for games, a full screen and (unless you say otherwise) the battery.
 - **Lumen's own wallpapers:** 40 pictures, drawn once at your screen's size and kept (Settings → Wallpaper → Draw them; *needs numpy and Pillow*). The silks, glows and night skies can move (Let it move): the graphics chip draws them live, sharp on any screen, at a calm, slow or lively pace. They rest under tiled windows, a full screen, games, the lock screen and, unless you say otherwise, on battery.
 - **Theme from the wallpaper:** a light picture gets your light theme, a dark one your dark theme (Appearance → Change theme by itself).
-- **Wallpaper by time of day:** dawn, day, dusk and night slots.
 - **Idle:** dim, lock, screen off and sleep, all adjustable. Sleep can be limited to battery only. A Lumen session running on another TTY never suspends the laptop.
 
 ## Look and feel
@@ -228,8 +225,7 @@ The assistant built into the desktop. It's off until you choose where answers co
   - the wallpaper blurs away while you type, and leans a little with the pointer
   - a glowing avatar (Settings → Lock screen → picture).
 - **Login screen** (Settings → Lock & security, *needs SDDM*): the same as the lock screen, with your wallpaper, clock and colours, a session chooser (<kbd>F1</kbd>), sleep and power. One admin password puts it in, one takes it away. Without SDDM, Plasma's login screen gets your wallpaper.
-- **Face ID** (Gaze, *needs a supported camera*): the lock screen, Passwords and locked apps, and, if you turn them on, admin prompts and `sudo` in a terminal. Your password always works. On battery the camera starts only when you press <kbd>F2</kbd>, unless you choose otherwise. In the dark the lock screen can light your face.
-- **Locked apps:** choose apps that stay covered until it's you, previews included. It keeps people beside you out; it isn't encryption.
+- **Face ID** (Gaze, *needs a supported camera*): the lock screen, Passwords, and, if you turn them on, admin prompts and `sudo` in a terminal. Your password always works. On battery the camera starts only when you press <kbd>F2</kbd>, unless you choose otherwise. In the dark the lock screen can light your face.
 - **Passwords and sign-in codes** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>K</kbd>, *needs `python3-pykeepass`*): one KeePass file, on this computer only, that KeePassXC and the KeePass apps on phones open too. In LibreWolf and Firefox the entries for the site you're on come first, by its address, and Lumen warns you before typing one into a different site. In private windows and other apps it goes by the window's title. <kbd>Enter</kbd> copies the password (cleared after 30 seconds), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> types name and password for you, <kbd>Ctrl</kbd>+<kbd>T</kbd> copies the code, <kbd>Ctrl</kbd>+<kbd>N</kbd> adds one. Codes can be read from a QR on the screen, Google Authenticator's export included, and a browser's passwords from its CSV. It's hidden from screenshots and screen sharing.
 - **Passkeys** (*needs `scripts/passkey-setup.sh on` once*): save and use them from Passwords in the browser. They're in the same file, so KeePassXC and KeePassDX can use them too. Turn them on in Passwords → Settings.
 - **Admin prompts:** Lumen is the polkit agent, and draws a clear card saying what's asking.

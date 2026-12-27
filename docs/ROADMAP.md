@@ -139,7 +139,7 @@ Tick items off as they land.
       AmazeCC class, weather and the next to-do.
 
 ### Halo
-- [x] `halo` CLI using the panel's models and memory (`halo "why did this fail" < log`); linked
+- [x] `halo` CLI using the panel's models (`halo "why did this fail" < log`); linked
       into ~/.local/bin with `lumen` at login.
 - [x] "What was I doing?": screen time now keeps a timeline per day (apps, a few window titles,
       this computer only); ask Halo "what was I doing yesterday / this morning / on Monday" and
@@ -169,14 +169,14 @@ Tick items off as they land.
 
 ### Ecosystem
 - [X] Clipboard shared with the phone through Lumen Link, with the source shown in the island.
-- [x] Global search across notes, clipboard, Halo memory and recent files: the launcher adds
-      "Halo remembers" and "Recent files" (open, show in folder, copy path); notes were there,
+- [x] Global search across notes, clipboard and recent files: the launcher adds
+      "Recent files" (open, show in folder, copy path); notes were there,
       the clipboard keeps its own mode.
 - [ ] Multi-monitor island: mirror it or show only a clock on the second screen.
 - [x] Lumen Sync (`lumen sync export|import|list`, "Export my setup" in search): settings, theme,
-      pins, planner, Halo memory, notes, wallpaper, local.lua — no keys or private history; import
-      saves what it replaces first. Was: one-click export/import of the whole setup (settings, pins, notes, Halo
-      memory, accent, wallpaper), building on `backup.sh` and `cloud-backup.sh`.
+      pins, planner, notes, wallpaper, local.lua — no keys or private history; import
+      saves what it replaces first. Was: one-click export/import of the whole setup (settings, pins, notes,
+      accent, wallpaper), building on `backup.sh` and `cloud-backup.sh`.
 - [x] Widget API (docs/WIDGETS.md): sidebar cards and desktop widgets as folders in
       `~/.local/share/lumen/widgets/` (not ~/.config/lumen — that's the repo), given one stable
       `lumen` object; off until turned on in Settings → Appearance → Your widgets. Two examples.

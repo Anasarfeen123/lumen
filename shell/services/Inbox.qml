@@ -80,7 +80,7 @@ Singleton {
             kind: "message",
             key: m.kind === "call" ? "call:" + c.key : "msg:" + c.key,
             priority: m.kind === "call" ? 0 : Island.priority.notification,
-            duration: m.kind === "call" ? 30000 : (Theme.evening ? 3500 : 5000),
+            duration: m.kind === "call" ? 30000 : 5000,
             queueable: true,
             force: true,
             data: { key: c.key, provider: c.provider, title: c.title, isGroup: c.isGroup, avatar: c.avatar,

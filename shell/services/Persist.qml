@@ -106,13 +106,9 @@ Singleton {
             property string nightLightAuto: "off" // "off" | "sun" (sunset→sunrise) | "custom"
             property string nightLightFrom: "21:00"
             property string nightLightTo: "07:00"
-            property bool wallpaperByTime: false
-            property bool adaptiveUi: true       // evening: warmer accent, calmer motion (after local sunset)
             property string musicApp: "auto"      // music scratchpad: "auto" | "ytmrs" (Aeri) | "ytmusic" | "spotify"
             property bool ytmTheme: true          // Aeri's colours follow Lumen's (services/MusicApp.qml)
             property bool studyMusic: true        // a study session resumes your music; its end pauses it
-            property bool musicPip: true          // hiding the music scratchpad while music plays opens the music PiP
-            property string musicPipCorner: "br"
             property bool mailCount: true         // new mail in the bar (from Aerion)
             property int mailSeen: -1             // … how many were unread when you last looked
             property string mailApp: "auto"       // email: "auto" | "aerion" | "web" (services/Accounts.qml)
@@ -121,7 +117,6 @@ Singleton {
             property int remindBefore: 10         // minutes before an event; -1 = never
             property bool faceLight: true         // Face ID: in the dark, light your face with the screen
             property string faceStart: "plugged"  // when it looks by itself: "plugged" | "always" | "ask" (F2)
-            property var lockedApps: []           // window classes that ask for your face or password (services/AppLock.qml)
             property bool vaultFace: false        // Passwords: unlock with Face ID
             property string vaultFile: ""         // …where they are; "" = ~/Shared/Passwords.kdbx, or ~/Documents without it
             property bool vaultPasskeys: false    // …and be a security key for the browser (scripts/passkey.py)
@@ -158,7 +153,6 @@ Singleton {
             property bool wallpaperOnBattery: false   // moving wallpapers move on battery too
             property bool wallpaperLive: false       // Lumen's own pictures that can, move
             property string wallpaperPace: "slow"    // "calm" | "slow" | "lively"
-            property var wallpaperSlots: ({ dawn: "", day: "", dusk: "", night: "" })
             // Shown while locked (Lumen Settings → Lock screen)
             property bool lockMedia: true
             property bool lockTimer: true             // the timer that's running
@@ -180,11 +174,8 @@ Singleton {
             property real haloVoiceRate: 1.0
             property bool haloAway: false         // experimental, opt-in: "while you were away", on your return
             property var haloReminders: []
-            property var haloPhrases: []          // [{ say, does: [..] }] — "when I say …" (HaloSense)
             property real haloQuietUntil: 0       // Do Not Disturb for a while: when it ends (ms)
             property var alarms: []               // services/Alarms.qml: [{ id, time "HH:mm", days [0–6], label, on }]
-            property var haloMemory: []           // [{ text, at }] — what you asked Halo to remember (Settings → Halo lists it)
-            property bool haloUseMemory: false    // experimental, opt-in
             property bool haloConversation: false // experimental, opt-in: after an answer, listen for a follow-up
         }
     }

@@ -138,7 +138,7 @@ PanelWindow {
                             ScreencopyView {
                                 id: live
                                 anchors.fill: parent
-                                captureSource: pop.visible && !AppLock.shut(card.modelData) ? card.modelData.wayland : null
+                                captureSource: pop.visible ? card.modelData.wayland : null
                                 live: true
                                 constraintSize: Qt.size(pop.cardW * 2, pop.cardH * 2)
                             }

@@ -92,12 +92,6 @@ Page {
             LSwitch { checked: Persist.data.ytmTheme ?? true; onToggled: Persist.data.ytmTheme = !checked }
         }
         SetRow {
-            icon: "picture_in_picture_alt"
-            title: "Mini player when you hide the music app"
-            description: "A small player when you hide the music window. Also Ctrl+Super+P."
-            LSwitch { checked: Persist.data.musicPip ?? true; onToggled: Persist.data.musicPip = !checked }
-        }
-        SetRow {
             icon: "headphones"
             title: "Music while studying"
             description: "Study plays your paused music, and pauses it at the end"

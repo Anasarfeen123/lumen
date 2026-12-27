@@ -22,7 +22,7 @@ Item {
     Behavior on implicitHeight { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
 
     // Lyrics are looked up only while this view is on screen
-    Binding { target: Lyrics; property: "wanted"; value: root.visible || MusicApp.pipVisible || MusicApp.lockShowing }
+    Binding { target: Lyrics; property: "wanted"; value: root.visible || MusicApp.lockShowing }
     readonly property bool showLyrics: Lyrics.mode && Lyrics.available
     property string hint: ""
 
@@ -190,8 +190,6 @@ Item {
                 says: "Playing on " + Audio.label(Audio.sink)
                 onActivated: { const s = Audio.sinks; Audio.setSink(s[(s.indexOf(Audio.sink) + 1) % s.length]); }
             }
-            Tool { icon: "picture_in_picture_alt"; on: MusicApp.pipShown; says: on ? "Close mini player" : "Mini player"
-                   onActivated: { if (MusicApp.pipShown) MusicApp.closePip(); else { Island.unpin(); MusicApp.showPip(); } } }
         }
     }
 }

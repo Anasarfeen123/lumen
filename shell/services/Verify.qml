@@ -1,5 +1,5 @@
 pragma Singleton
-// "Is it you?" for Lumen's own things (a locked app, your passwords): your face
+// "Is it you?" for your passwords (services/Vault.qml): your face
 // first, your login password always. The lock screen has its own (services/Lock.qml),
 // and admin prompts and sudo go through the system (scripts/gaze-admin.sh).
 import QtQuick

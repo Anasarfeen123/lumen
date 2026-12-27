@@ -73,15 +73,10 @@ Singleton {
     Fade on textSecondary {}
     property color textMuted: hex("text_muted", "83888f")
     Fade on textMuted {}
-    // Evening (Settings → Appearance → Adapt to the time of day): after sunset
-    // the accent warms a little, motion slows a touch and glows soften.
-    // Set by the shell (SessionSources) from the local sunset time.
-    property bool evening: false
-    property color accent: evening ? Qt.tint(hex("accent", "52d1e9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent", "52d1e9")
+    property color accent: hex("accent", "52d1e9")
     Fade on accent {}
-    property color accentHover: evening ? Qt.tint(hex("accent_hover", "64e2f9"), Qt.rgba(1, 0.62, 0.32, 0.14)) : hex("accent_hover", "64e2f9")
+    property color accentHover: hex("accent_hover", "64e2f9")
     Fade on accentHover {}
-    readonly property real glow: evening ? 0.6 : 1          // multiply decorative glows by this
     // (not "onAccent": QML takes a bound on… name for a signal handler and it stays black)
     property color accentInk: hex("on_accent", "0b181b")
     Fade on accentInk {}
@@ -180,24 +175,23 @@ Singleton {
     property bool arriving: false               // the first second after a reload (services/Reload.qml): nothing moves at all
     readonly property bool reducedMotion: (_motion.reduced ?? false) || calm || arriving
     readonly property QtObject motion: QtObject {
-        readonly property real _pace: root.evening ? 1.15 : 1
-        readonly property int micro: root.reducedMotion ? 0 : Math.round((root._motion.micro ?? 120) * _pace)
-        readonly property int normal: root.arriving ? 0 : root.reducedMotion ? 100 : Math.round((root._motion.normal ?? 220) * _pace)
-        readonly property int large: root.arriving ? 0 : root.reducedMotion ? 100 : Math.round((root._motion.large ?? 320) * _pace)
+        readonly property int micro: root.reducedMotion ? 0 : (root._motion.micro ?? 120)
+        readonly property int normal: root.arriving ? 0 : root.reducedMotion ? 100 : (root._motion.normal ?? 220)
+        readonly property int large: root.arriving ? 0 : root.reducedMotion ? 100 : (root._motion.large ?? 320)
         readonly property real exitRatio: root._motion.exit_ratio ?? 0.7
-        readonly property int surfaceFadeIn: Math.round((root._motion.surfaces?.fade_in ?? 120) * _pace)
-        readonly property int surfaceFadeOut: Math.round((root._motion.surfaces?.fade_out ?? 100) * _pace)
+        readonly property int surfaceFadeIn: (root._motion.surfaces?.fade_in ?? 120)
+        readonly property int surfaceFadeOut: (root._motion.surfaces?.fade_out ?? 100)
         readonly property real popupScale: root._motion.surfaces?.popup_scale ?? 0.985
         readonly property real dialogScale: root._motion.surfaces?.dialog_scale ?? 0.98
-        readonly property int pageOut: Math.round((root._motion.surfaces?.page_out ?? 60) * _pace)
-        readonly property int pageIn: Math.round((root._motion.surfaces?.page_in ?? 140) * _pace)
-        readonly property int pageMove: Math.round((root._motion.surfaces?.page_move ?? 180) * _pace)
+        readonly property int pageOut: (root._motion.surfaces?.page_out ?? 60)
+        readonly property int pageIn: (root._motion.surfaces?.page_in ?? 140)
+        readonly property int pageMove: (root._motion.surfaces?.page_move ?? 180)
         readonly property real springStrength: root._motion.spring_strength ?? 4.2
         readonly property real springDamping: root._motion.spring_damping ?? 0.34
     }
     function surfaceDuration(style, entering) {
         const fallback = ({ popup: [200, 140], sidebar: [260, 170], dialog: [220, 150], sheet: [260, 180] })[style] ?? [200, 140];
-        return Math.round((_motion.surfaces?.[style + (entering ? "_enter" : "_exit")] ?? fallback[entering ? 0 : 1]) * motion._pace);
+        return (_motion.surfaces?.[style + (entering ? "_enter" : "_exit")] ?? fallback[entering ? 0 : 1]);
     }
     readonly property var curveSurface: _curve("surface", [0.16, 1, 0.3, 1])
     // Easing.Bezier wants [x1, y1, x2, y2, 1, 1]

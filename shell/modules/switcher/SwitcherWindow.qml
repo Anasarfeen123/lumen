@@ -113,7 +113,7 @@ PanelWindow {
                         ScreencopyView {
                             id: preview
                             anchors.fill: parent
-                            captureSource: win.showing && card.modelData.toplevel && !AppLock.shut(card.modelData.toplevel) ? card.modelData.toplevel.wayland : null
+                            captureSource: win.showing && card.modelData.toplevel ? card.modelData.toplevel.wayland : null
                             live: true
                             constraintSize: Qt.size(shot.width * 2, shot.height * 2)
                         }

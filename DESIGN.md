@@ -671,8 +671,7 @@ counted as a password failure; after three misses it stops until you ask. Unlock
 PamResult.Success. In the dark the screen turns white for one more look (`faceLight`).
 
 Everything else in the shell that must know it's you asks **`shell/services/Verify.qml`** (face first, then
-your password): Passwords and locked apps (`AppLock.qml`, covered by `modules/applock/AppLockCover.qml`, and
-their previews hidden everywhere). Admin prompts and `sudo` go through PAM itself: `gaze-admin.sh` adds or
+your password): Passwords. Admin prompts and `sudo` go through PAM itself: `gaze-admin.sh` adds or
 removes one marked block, off by default, and a match there waits for Enter. Never used for login.
 
 ## 17. Hyprland config is Lua ✓ (ported 2026-09-26)
@@ -765,7 +764,7 @@ dark colour scheme), so `theme/build.py` also writes `generated/share/color-sche
 a scheme picked inside an app still wins. The overview passes the same variables to apps it launches.
 This holds with either Qt theme plugin. The file picker is a system service that reads only kdeglobals, so in Lumen
 it gets a settings folder of its own (`generated/picker`, switched on by `scripts/picker-look.sh` for this login only).
-**Players**: every one (island, mini player, control centre, lock, desktop) is built from `Transport` and `SeekLine`
+**Players**: every one (island, control centre, lock, desktop) is built from `Transport` and `SeekLine`
 in `modules/island/content`; the cover's colour is theirs alone, the accent isn't used there.
 **Cursor**: GTK apps read it from gsettings, which is user-wide, so Lumen sets it at login and on
 `lumen set cursor`.
@@ -886,8 +885,6 @@ is doing (listening, thinking, speaking) is one icon and a word. Rules:
   sentence as soon as it is written, so it starts within half a second; long answers end with "The rest is on screen". There is no wake word: nothing listens until you ask.
 - **College sense.** Next class, attendance, "can I skip Friday", marks, FAT targets and exams are
   answered from AmazeCC at once, no model needed; class reminders say when attendance is on the line.
-- **It remembers only what you tell it to** ("remember that…"), shows all of it in Settings, and
-  forgets on request.
 - **The panel grows out of the island** (its pill stretches down on a spring, the words arrive once
   there's room) and pulls back into it when it closes.
 - **Circle to search** (Super+Z) freezes the screen; you draw round anything and a sheet rises with

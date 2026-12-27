@@ -1,4 +1,4 @@
-// Face ID (Gaze): the lock screen, apps you choose, your passwords, and, if you
+// Face ID (Gaze): the lock screen, your passwords, and, if you
 // turn them on, admin prompts and sudo. Your password always works. Never login.
 //
 // Enrolment is Gaze's own guided multi-angle capture from the live camera
@@ -217,46 +217,6 @@ Page {
             description: "Turn it on in Passwords itself, Ctrl+Super+K"
             Button { text: "Open"; onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "vault", "toggle"]) }
         }
-    }
-
-    // ── Locked apps ──
-    Group {
-        title: "Locked apps"
-        visible: page.probed
-        Repeater {
-            model: Persist.data.lockedApps ?? []
-            delegate: SetRow {
-                id: lockedRow
-                required property string modelData
-                readonly property var app: Apps.entryFor(modelData)
-                icon: "lock"
-                title: app?.name || modelData
-                description: page.taking === modelData ? (Verify.state === "looking" ? "Looking for you…" : Verify.message || "Your password, to take the lock off") : ""
-                Row {
-                    LField { visible: page.taking === lockedRow.modelData; width: 200; icon: "key"; placeholder: "Your password"; input.echoMode: TextInput.Password
-                             onAccepted: t => Verify.password(t, () => page.unlock(lockedRow.modelData)) }
-                    Button { visible: page.taking !== lockedRow.modelData; text: "Remove"; onActivated: { page.taking = lockedRow.modelData; Verify.face(() => page.unlock(lockedRow.modelData)); } }
-                }
-            }
-        }
-        SetRow {
-            icon: "add"; title: "Lock an app"
-            description: "Its window stays covered until it's you. This keeps people beside you out; it doesn't encrypt anything."
-            LDropdown {
-                width: 200
-                options: page.openApps.filter(c => !(Persist.data.lockedApps ?? []).includes(c)).map(c => ({ id: c, label: Apps.entryFor(c)?.name || c }))
-                placeholder: "An open app"
-                onPicked: id => Persist.data.lockedApps = (Persist.data.lockedApps ?? []).concat([id])
-            }
-        }
-    }
-    property string taking: ""
-    function unlock(cls) { taking = ""; Persist.data.lockedApps = (Persist.data.lockedApps ?? []).filter(a => a !== cls); }
-    property var openApps: []
-    Process {
-        running: true
-        command: ["sh", "-c", "hyprctl -j clients | python3 -c 'import json,sys; print(json.dumps(sorted({c[\"class\"] for c in json.load(sys.stdin) if c[\"class\"] and c[\"class\"] != \"org.quickshell\"})))'"]
-        stdout: StdioCollector { onStreamFinished: { try { page.openApps = JSON.parse(text); } catch (e) {} } }
     }
 
     // ── Calibrate ──

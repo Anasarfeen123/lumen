@@ -113,7 +113,7 @@ PanelWindow {
                         Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                         ScreencopyView {
                             anchors.fill: parent
-                            captureSource: win.showing && cell.modelData.toplevel && !AppLock.shut(cell.modelData.toplevel) ? cell.modelData.toplevel.wayland : null
+                            captureSource: win.showing && cell.modelData.toplevel ? cell.modelData.toplevel.wayland : null
                             live: true
                             constraintSize: Qt.size(card.width * 1.5, card.height * 1.5)
                         }

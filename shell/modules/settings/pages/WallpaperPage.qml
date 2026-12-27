@@ -103,7 +103,7 @@ Page {
         }
     }
 
-    // ── By itself: every so often, or with the sun ──
+    // ── By itself: every so often ──
     Group {
         title: "Change by itself"
         SetRow {
@@ -112,12 +112,12 @@ Page {
             Segmented {
                 width: 380
                 options: [{ id: "0", label: "Never" }, { id: "30", label: "30 min" }, { id: "60", label: "Hour" }, { id: "240", label: "4 hours" }, { id: "1440", label: "Day" }]
-                current: Persist.data.wallpaperByTime ? "0" : String(Persist.data.wallpaperEvery)
-                onPicked: id => { if (id !== "0") { Persist.data.wallpaperByTime = false; Persist.data.wallpaperChanged = Date.now(); } Persist.data.wallpaperEvery = Number(id); }
+                current: String(Persist.data.wallpaperEvery)
+                onPicked: id => { if (id !== "0") Persist.data.wallpaperChanged = Date.now(); Persist.data.wallpaperEvery = Number(id); }
             }
         }
         SetRow {
-            visible: Persist.data.wallpaperEvery > 0 && !Persist.data.wallpaperByTime && Wallpapers.categories.length > 2
+            visible: Persist.data.wallpaperEvery > 0 && Wallpapers.categories.length > 2
             icon: "photo_library"
             title: "Out of"
             Segmented {
@@ -125,47 +125,6 @@ Page {
                 options: Wallpapers.categories.slice(0, 5).map(c => ({ id: c, label: c }))
                 current: Persist.data.wallpaperFrom
                 onPicked: id => Persist.data.wallpaperFrom = id
-            }
-        }
-        SetRow {
-            icon: "wb_twilight"
-            title: "Follow the sun"
-            description: (Persist.data.wallpaperByTime ? "Now: " + Sun.phase + ". " : "") + "Fill a slot with the current wallpaper"
-            LSwitch { checked: Persist.data.wallpaperByTime; onToggled: Persist.data.wallpaperByTime = !checked }
-        }
-    }
-    Row {
-        visible: Persist.data.wallpaperByTime
-        width: parent.width
-        spacing: Theme.space.s3
-        Repeater {
-            model: [{ id: "dawn", label: "Dawn", icon: "wb_twilight" }, { id: "day", label: "Day", icon: "sunny" },
-                    { id: "dusk", label: "Dusk", icon: "routine" }, { id: "night", label: "Night", icon: "bedtime" }]
-            delegate: Column {
-                id: slot
-                required property var modelData
-                readonly property string path: (Persist.data.wallpaperSlots ?? {})[modelData.id] ?? ""
-                width: (parent.width - Theme.space.s3 * 3) / 4
-                spacing: Theme.space.s2
-                ClippingRectangle {
-                    width: parent.width; height: width * 9 / 16
-                    radius: Theme.radius.md
-                    color: Theme.surfaceElevated
-                    border.width: Sun.phase === modelData.id && Persist.data.wallpaperByTime ? 2 : 1
-                    border.color: Sun.phase === modelData.id && Persist.data.wallpaperByTime ? Theme.accent : Theme.border
-                    Image { anchors.fill: parent; visible: slot.path !== ""; source: !slot.path ? "" : Wallpapers.isVideo(slot.path) ? Wallpapers.thumbFor(slot.path) : "file://" + slot.path
-                            fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(320, 180) }
-                    LIcon { anchors.centerIn: parent; visible: slot.path === ""; icon: modelData.icon; size: 28; color: Theme.textMuted }
-                }
-                Row {
-                    spacing: Theme.space.s1
-                    LText { role: "bodyStrong"; text: modelData.label; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row {
-                    spacing: Theme.space.s1
-                    Button { text: "Use current"; onActivated: Wallpapers.setSlot(modelData.id, Wallpapers.chosen) }
-                    Button { visible: slot.path !== ""; icon: "close"; text: ""; onActivated: Wallpapers.setSlot(modelData.id, "") }
-                }
             }
         }
     }

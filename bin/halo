@@ -33,16 +33,9 @@ context=""
 if [ -p /dev/stdin ] || [ -f /dev/stdin ]; then context=$(tail -c 12000); fi
 
 name=$(jq -r '.haloName // "Halo"' "$STATE" 2>/dev/null)
-memory=""
-if [ "$(jq -r '.haloUseMemory // true' "$STATE" 2>/dev/null)" = true ]; then
-    memory=$(jq -r '[.haloMemory[]?.text] | map("- " + .) | join("\n")' "$STATE" 2>/dev/null || true)
-fi
 system="You are $name, the assistant built into the user's Linux desktop (Lumen, on Hyprland, Fedora). \
 You are answering in a terminal: plain text, short, no Markdown headings; put commands on their own lines. \
 Be direct and accurate; say when you're unsure."
-[ -n "$memory" ] && system="$system
-What the user asked you to remember:
-$memory"
 
 text=$q
 [ -n "$context" ] && text="$q

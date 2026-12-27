@@ -208,9 +208,6 @@ Item {
                 Rectangle { width: parent.width; height: 1; color: Theme.border }
                 MenuRow { icon: "screenshot_monitor"; label: "Screenshot this window"; keys: "Alt+PrtSc"
                         onClicked: { menu.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.25; exec \"$1\" window", "sh", Theme.lumenRoot + "/scripts/screenshot.sh"]); } }
-                MenuRow { visible: !root.lumenApp && root.cls !== ""; icon: AppLock.isLocked(root.cls) ? "lock" : "lock_open"; checked: false
-                          label: AppLock.isLocked(root.cls) ? "Stop asking for your face" : "Ask for your face to open"
-                          onClicked: menu.act(() => AppLock.setLocked(root.cls, !AppLock.isLocked(root.cls))) }
                 MenuRow { icon: "close"; label: "Close"; keys: "Super+Q"
                         onClicked: menu.act(() => Hypr.closeWindow(root.address)) }
                 MenuRow { icon: "dangerous"; label: "Force quit"; danger: true

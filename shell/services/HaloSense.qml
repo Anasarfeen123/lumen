@@ -1,7 +1,7 @@
 pragma Singleton
 // How Halo understands what you mean when you don't use its words. No model:
 //
-//   before(q)   phrases you taught it, "a bit more" / "again" / "and tomorrow?",
+//   before(q)   "a bit more" / "again" / "and tomorrow?",
 //               reminders in any order, and things people say instead of asking
 //               ("it's too bright", "I can't hear anything")
 //   after(q)    nothing knew it: the same words with the typing slips put right
@@ -269,34 +269,9 @@ Singleton {
         look("net");
     }
 
-    // ── phrases you taught it: "when I say study time, turn on do not disturb and volume 20" ──
-    readonly property var phrases: Persist.data.haloPhrases ?? []       // [{ say, does: [..] }]
-    function plain(t) { return t.toLowerCase().replace(/["“”.,!?]/g, "").replace(/\s+/g, " ").trim(); }
-    function parts(t) { return t.split(/\s*[,;]\s*(?:and\s+)?(?:then\s+)?|\s+and\s+(?:then\s+)?|\s+then\s+/i).map(x => x.trim()).filter(x => x); }
-    function taught(q, l) {
-        let m;
-        if ((m = /^when(?:ever)? i say ["“']?(.+?)["”']?(?:\s*[,:]\s*|\s+then\s+|["”']\s+)(?:then |please |you should )?(.+)$/i.exec(q))) {
-            const say = plain(m[1]), whole = Halo.known(m[2]), does = whole ? [m[2]] : parts(m[2]);
-            const bad = does.find(d => !Halo.known(d));
-            if (bad) return fact("school", "I can't do that yet", () => tell("school", "I don't know how to “" + bad + "”", "Use things I can do on their own, like “volume 20” or “open files”."));
-            return act("school", "Learned: “" + say + "”", () => { Persist.data.haloPhrases = phrases.filter(p => p.say !== say).concat([{ say, does }]).slice(-40); }, { text: does.join(" · ") });
-        }
-        if (/^(?:what have (?:i|you) (?:taught you|learned)|(?:show |list )?my (?:phrases|routines))$/.test(l))
-            return fact("school", "Your phrases", () => tell("school", phrases.length ? "What you taught me" : "Nothing yet", phrases.length ? phrases.map(p => "“" + p.say + "” → " + p.does.join(", ")).join("\n") : "Say “when I say study time, turn on do not disturb and volume 20”.", { duration: 15000 }));
-        if ((m = /^(?:forget|delete|remove|unlearn) (?:the )?(?:phrase|routine) (.+)$/.exec(l))) {
-            const say = plain(m[1]), hit = phrases.some(p => p.say === say);
-            return hit ? act("school", "Forgotten: “" + say + "”", () => { Persist.data.haloPhrases = phrases.filter(p => p.say !== say); }) : { glyph: "school", title: "No phrase “" + say + "”", already: true };
-        }
-        const p = phrases.find(x => x.say === plain(q));
-        if (!p) return null;
-        const its = p.does.map(d => Halo.known(d)).filter(x => x), asks = its.some(x => x.ask);
-        return { glyph: "school", title: asks ? its.map(x => x.title).join(", ") : p.say.charAt(0).toUpperCase() + p.say.slice(1), plain: true, ask: asks, text: asks ? "" : p.does.join(" · "),
-                 run: () => { for (const x of its) if (!x.already) (x.run ?? x.own)(); } };
-    }
-
     function before(q) {
         const l = q.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ");
-        const t = taught(q, l) ?? follow(l);
+        const t = follow(l);
         if (t) return t;
         const r = reminder(q);
         if (r) return r;

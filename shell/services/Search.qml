@@ -746,12 +746,9 @@ Singleton {
         // a project by its name alone
         if (text.length >= 3 && !out.some(r => r.kind === "project"))
             out.push(...projectHits(text, 600, 2).map(d => projectRow(d, null)));
-        // what you asked Halo to remember, and files you opened lately
+        // files you opened lately
         if (text.length >= 3) {
             const lw = text.toLowerCase();
-            const mem = (Persist.data.haloMemory ?? []).filter(m => (m.text ?? "").toLowerCase().includes(lw)).slice(0, 3);
-            out.push(...mem.map(m => ({ kind: "memory", group: "Halo remembers", title: m.text, glyph: "psychology", badge: "Copy",
-                                        run: () => Quickshell.execDetached(["wl-copy", "--", m.text]) })));
             const home = Quickshell.env("HOME") ?? "";
             const files = SearchMore.recent.filter(f => f.name.toLowerCase().includes(lw)).slice(0, 4);
             out.push(...files.map(f => ({ kind: "file", group: "Recent files", title: f.name, subtitle: f.path.replace(home, "~").replace(/\/[^/]*$/, ""),

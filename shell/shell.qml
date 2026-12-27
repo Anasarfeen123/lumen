@@ -163,9 +163,7 @@ ShellRoot {
     // What to share, when an app wants your screen
     OnDemand { wanted: ShareScreen.open; file: "modules/share/SharePicker.qml" }
     OnDemand { wanted: Vault.open; file: "modules/vault/VaultPanel.qml" }
-    OnDemand { ready: (Persist.data.lockedApps ?? []).length > 0; wanted: AppLock.covered.length > 0; file: "modules/applock/AppLockCover.qml" }
     OnDemand { wanted: Pip.videoShown; file: "modules/pip/VideoPip.qml" }
-    OnDemand { wanted: MusicApp.pipVisible; file: "modules/pip/MusicPip.qml" }
     OnDemand { wanted: FindMy.ringing; file: "modules/findmy/RingOverlay.qml" }
     OnDemand { wanted: SnapLayouts.open; file: "modules/snap/SnapWindow.qml" }
     OnDemand { ready: true; wanted: Games.open; file: "modules/gaming/GameLibrary.qml" }
