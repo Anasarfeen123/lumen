@@ -59,6 +59,7 @@ Singleton {
     }
     // Smart: which provider and model answered (or is answering) the last question
     readonly property bool smart: provider === "smart"
+    signal pickModel()                  // opens the model menu in the panel
     property var routed: null
     // For everything that asks a model (the panel, the phone): the provider
     // and model for this kind of request, routed when Smart is on
@@ -127,6 +128,18 @@ Singleton {
         if (provider === "ollama" && m && !(status.ollamaModels ?? []).includes(m) && (status.ollamaModels ?? []).length) return textModel;
         return (m || defaults[provider]) ?? "";
     }
+    // A local model as people say it ("gemma3:4b" → "Gemma 3"), its size only if you have two of a kind
+    function modelName(id) {
+        const [full, tag] = String(id ?? "").replace(/:latest$/, "").split(":"), base = full.replace(/.*\//, "");
+        const name = base.replace(/([a-z])(\d)/i, "$1 $2").replace(/-/g, " ").replace(/\b[a-z]/g, c => c.toUpperCase());
+        const twins = localInfo.filter(i => i.name.split(":")[0] === full).length > 1;
+        return name + (tag && twins ? " " + tag.toUpperCase() : "");
+    }
+    readonly property var goodFor: ({ "gemma3:4b": ["bolt", "Quick, good for most things, sees pictures"], "llama3.2:3b": ["speed", "The quickest, but makes more mistakes"],
+                                      "qwen3.5:9b": ["psychology", "Best at maths and logic, but slow"], "qwen3.5:4b": ["code", "Good with code"], "qwen2.5-coder:3b": ["code", "Code and commands"] })
+    function modelRank(id) { const i = Object.keys(goodFor).indexOf(id); return i < 0 ? 99 : i; }
+    function modelIcon(id) { return goodFor[id]?.[0] ?? "memory"; }
+    function modelNote(info) { return goodFor[info.name]?.[1] ?? [info.params, (info.size / 1e9).toFixed(1) + " GB", info.vision ? "sees pictures" : ""].filter(x => x).join(" · "); }
     function modelFor(withImage) { return withImage && auto && visionModel ? visionModel : model; }
     readonly property bool local: provider === "ollama" || provider === "mock" || provider === "mocklong"
                                   || (provider === "custom" && /^https?:\/\/(127\.|localhost|\[::1\])/.test(status.custom?.url ?? ""))
@@ -885,6 +898,7 @@ Singleton {
         function mockLong(): void { root.devProvider = "mocklong"; }
         function busy(): bool { return root.busy; }
         function harder(): void { root.harder(); }
+        function menu(): void { root.pickModel(); }
         function lastEnd(): string { return (root.messages[root.messages.length - 1]?.text ?? "").slice(-160); }
         function stop(): void { root.stop(); }
         function clear(): void { root.clear(); }

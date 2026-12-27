@@ -51,13 +51,13 @@ PanelWindow {
     property bool attaching: false          // the + in the prompt box: what Halo may look at
 
     onShowingChanged: {
-        if (!showing) { modelMenu.visible = false; attaching = false; return; }
+        if (!showing) { modelMenu.open = false; attaching = false; return; }
         Qt.callLater(() => { if (win.showing) prompt.forceActiveFocus(Qt.PopupFocusReason); });
         if (!Voice.canListen) Voice.refresh();    // whisper.cpp may have been set up since
     }
 
     function dismiss() {
-        if (modelMenu.visible) modelMenu.visible = false;
+        if (modelMenu.open) modelMenu.open = false;
         else if (Voice.listening) Voice.cancel();
         else if (Voice.speaking) Voice.stop();
         else if (Ai.busy) Ai.stop();
@@ -65,7 +65,8 @@ PanelWindow {
     }
 
     // Click outside the panel closes it
-    MouseArea { id: catcher; anchors.fill: parent; onClicked: { modelMenu.visible = false; Ai.open = false; } }
+    Connections { target: Ai; function onPickModel() { modelMenu.open = !modelMenu.open; } }
+    MouseArea { id: catcher; anchors.fill: parent; onClicked: { modelMenu.open = false; Ai.open = false; } }
 
     readonly property int ringW: 2
     readonly property real panelRadius: Theme.radius.lg
@@ -159,7 +160,7 @@ PanelWindow {
         x: (win.width - width) / 2
         y: startY + (targetY - startY) * Math.min(1, g)
         Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.withAlpha(Theme.bg, 0.55) }
-        MouseArea { anchors.fill: parent; onClicked: modelMenu.visible = false }   // swallow clicks so they don't reach the catcher
+        MouseArea { anchors.fill: parent; onClicked: modelMenu.open = false }   // swallow clicks so they don't reach the catcher
         // Drop files on Halo to ask about them (up to 5)
         DropArea {
             id: drop
@@ -215,15 +216,21 @@ PanelWindow {
                         visible: Ai.provider !== "off"
                         anchors.verticalCenter: parent.verticalCenter
                         height: 24; width: modelRow.implicitWidth + 18
-                        onClicked: modelMenu.visible = !modelMenu.visible
-                        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.text, 0.06); border.width: 1; border.color: Theme.border }
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.ButtonMenu
+                        Accessible.name: "Answers from " + modelLabel.text
+                        Keys.onReturnPressed: clicked(null)
+                        Keys.onSpacePressed: clicked(null)
+                        onClicked: modelMenu.open = !modelMenu.open
+                        Rectangle { anchors.fill: parent; radius: height / 2; z: -1; color: Theme.withAlpha(Theme.text, modelMenu.open ? 0.12 : 0.06); border.width: 1; border.color: modelChip.activeFocus ? Theme.accent : Theme.border }
                         Row {
                             id: modelRow
                             anchors.centerIn: parent
                             spacing: 4
                             LIcon { icon: Ai.local ? "shield_lock" : Ai.smart ? "alt_route" : "cloud"; size: 14; fill: 1; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
-                            LText { role: "caption"; color: Theme.textSecondary; text: Ai.smart ? "Smart" + (Ai.routed ? " · " + Ai.routed.label : "") : Ai.local ? (Ai.modelLoaded || !Ai.busy ? "On this computer" : "Loading the model…") : Ai.providerLabel; anchors.verticalCenter: parent.verticalCenter }
-                            LIcon { icon: "expand_more"; size: 14; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                            LText { id: modelLabel; role: "caption"; color: Theme.textSecondary; text: Ai.smart ? "Smart" + (Ai.routed ? " · " + Ai.routed.label : "") : Ai.provider === "ollama" ? (Ai.modelName(Ai.model) || "On this computer") : Ai.local ? "On this computer" : Ai.providerLabel; anchors.verticalCenter: parent.verticalCenter }
+                            LIcon { icon: "expand_more"; size: 14; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter; rotation: modelMenu.open ? 180 : 0
+                                    Behavior on rotation { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.OutCubic } } }
                         }
                     }
                 }
@@ -980,11 +987,22 @@ PanelWindow {
     // ── Model menu (under the model chip) ──
     Rectangle {
         id: modelMenu
-        visible: false
-        readonly property point at: modelChip.mapToItem(win.contentItem, 0, modelChip.height + 6)
+        property bool open: false
+        // a refresh that finds the same models leaves the rows (and the one you're on) alone
+        readonly property string modelsKey: JSON.stringify(Ai.localInfo.slice().sort((a, b) => Ai.modelRank(a.name) - Ai.modelRank(b.name)))
+        readonly property var models: JSON.parse(modelsKey)
+        visible: open || opacity > 0.01
+        enabled: open
+        opacity: open ? 1 : 0
+        scale: open || Theme.reducedMotion ? 1 : 0.96
+        transformOrigin: Item.TopLeft
+        Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
+        Behavior on scale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.OutCubic } }
+        // mapToItem alone is worked out once, before the panel is in place: follow the panel
+        readonly property point at: { panel.x; panel.y; panel.width; panel.height; win.width; open; return modelChip.mapToItem(win.contentItem, 0, modelChip.height + 6); }
         x: Math.max(Theme.edgeGap, Math.min(at.x, win.width - width - Theme.edgeGap))
         y: Math.max(Theme.edgeGap, Math.min(at.y, win.height - height - Theme.edgeGap))
-        width: Math.max(1, Math.min(280, win.width - Theme.edgeGap * 2))
+        width: Math.max(1, Math.min(320, win.width - Theme.edgeGap * 2))
         height: Math.min(menuCol.implicitHeight + 8, win.height - Theme.edgeGap * 2)
         radius: Theme.radius.md
         color: Theme.surfaceElevated
@@ -993,16 +1011,16 @@ PanelWindow {
             const rows = menuCol.children.filter(c => c.visible && c.enabled && typeof c.choose === "function");
             if (!rows.length) return;
             const current = rows.findIndex(c => c.activeFocus);
-            const index = edge === "first" ? 0 : edge === "last" ? rows.length - 1 : (current + delta + rows.length) % rows.length;
+            const index = edge === "current" ? Math.max(0, rows.findIndex(c => c.current)) : edge === "first" ? 0 : edge === "last" ? rows.length - 1 : (current + delta + rows.length) % rows.length;
             const row = rows[index];
             row.forceActiveFocus(Qt.PopupFocusReason);
             menuFlick.contentY = Math.max(0, Math.min(row.y, menuFlick.contentHeight - menuFlick.height));
         }
-        onVisibleChanged: {
-            if (visible) { Ai.refreshStatus(); Qt.callLater(() => { if (modelMenu.visible) modelMenu.focusRow(0, "first"); }); }
-            else Qt.callLater(() => { if (win.showing && !modelMenu.visible) prompt.forceActiveFocus(Qt.PopupFocusReason); });
+        onOpenChanged: {
+            if (open) { Ai.refreshStatus(); Qt.callLater(() => { if (modelMenu.open) modelMenu.focusRow(0, "current"); }); }
+            else Qt.callLater(() => { if (win.showing && !modelMenu.open) prompt.forceActiveFocus(Qt.PopupFocusReason); });
         }
-        Keys.onEscapePressed: visible = false
+        Keys.onEscapePressed: open = false
         Keys.onPressed: e => {
             if (e.key === Qt.Key_Down) focusRow(1);
             else if (e.key === Qt.Key_Up) focusRow(-1);
@@ -1023,36 +1041,36 @@ PanelWindow {
         Column {
             id: menuCol
             width: parent.width
-            LText { visible: (Ai.status.ollamaModels ?? []).length > 0; leftPadding: 10; topPadding: 6; bottomPadding: 4; role: "caption"; color: Theme.textMuted; text: "On this computer" }
             MenuRow {
-                visible: (Ai.status.ollamaModels ?? []).length > 1
+                visible: Ai.localInfo.length > 1
                 icon: "auto_awesome"; title: "Automatic"
-                sub: Ai.textModel + " for text" + (Ai.visionModel && Ai.visionModel !== Ai.textModel ? ", " + Ai.visionModel + " for your screen" : "")
+                sub: "Picks the best you have: " + Ai.modelName(Ai.textModel)
                 current: Ai.auto
-                onClicked: { Ai.setModel("ollama", "auto"); modelMenu.visible = false; }
+                onClicked: { Ai.setModel("ollama", "auto"); modelMenu.open = false; }
             }
             Repeater {
-                model: Ai.status.ollamaInfo ?? []
+                model: modelMenu.models
                 delegate: MenuRow {
                     required property var modelData
-                    icon: modelData.vision ? "visibility" : "memory"
-                    title: modelData.name.replace(/:latest$/, "")
-                    sub: (modelData.params ? modelData.params + " · " : "") + (modelData.size / 1e9).toFixed(1) + " GB" + (modelData.vision ? " · reads images" : "")
-                    current: Ai.provider === "ollama" && !Ai.auto && Ai.model === modelData.name
-                    onClicked: { Ai.setModel("ollama", modelData.name); modelMenu.visible = false; }
+                    icon: Ai.modelIcon(modelData.name)
+                    title: Ai.modelName(modelData.name)
+                    sub: Ai.modelNote(modelData)
+                    current: Ai.provider === "ollama" && Ai.model === modelData.name && (!Ai.auto || Ai.localInfo.length === 1)
+                    onClicked: { Ai.setModel("ollama", modelData.name); modelMenu.open = false; }
                 }
             }
-            LText { visible: Ai.status.anthropic; leftPadding: 10; topPadding: 6; bottomPadding: 4; role: "caption"; color: Theme.textMuted; text: "Claude" }
+            LText { visible: Ai.status.anthropic; leftPadding: 10; topPadding: 6; bottomPadding: 4; role: "caption"; color: Theme.textMuted; text: "Claude · questions leave this computer" }
             Repeater {
-                model: Ai.status.anthropic ? [{ id: "claude-haiku-4-5-20251001", label: "Haiku 4.5", sub: "Fastest" }, { id: "claude-sonnet-5", label: "Sonnet 5", sub: "Balanced" }, { id: "claude-opus-5-5", label: "Opus 5.5", sub: "Most capable" }] : []
+                model: Ai.status.anthropic ? [{ id: "claude-haiku-5-5", label: "Haiku 5.5", sub: "Fastest" }, { id: "claude-sonnet-5-6", label: "Sonnet 5.6", sub: "Balanced" }, { id: "claude-opus-5-6", label: "Opus 5.6", sub: "Most capable" }] : []
                 delegate: MenuRow {
                     required property var modelData
                     icon: "cloud"; title: modelData.label; sub: modelData.sub
                     current: Ai.provider === "anthropic" && Ai.model === modelData.id
-                    onClicked: { Ai.setModel("anthropic", modelData.id); modelMenu.visible = false; }
+                    onClicked: { Ai.setModel("anthropic", modelData.id); modelMenu.open = false; }
                 }
             }
-            MenuRow { icon: "tune"; title: "Manage models…"; sub: "Download, remove, set up Claude"; onClicked: { modelMenu.visible = false; Ai.open = false; SettingsState.launch("ai"); } }
+            Item { width: parent.width; height: 9; Rectangle { anchors.verticalCenter: parent.verticalCenter; x: 10; width: parent.width - 20; height: 1; color: Theme.border } }
+            MenuRow { height: 36; icon: "tune"; title: "Get or remove models…"; onClicked: { modelMenu.open = false; Ai.open = false; SettingsState.launch("ai"); } }
         }
         }
     }
@@ -1289,7 +1307,7 @@ PanelWindow {
         Keys.onReturnPressed: choose()
         Keys.onEnterPressed: choose()
         Keys.onSpacePressed: choose()
-        width: parent ? parent.width : 0; height: 40
+        width: parent ? parent.width : 0; height: 46
         radius: Theme.radius.sm
         LIcon { id: mrIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; icon: mr.icon; size: 16; color: mr.current ? Theme.accent : Theme.textSecondary }
         Column {

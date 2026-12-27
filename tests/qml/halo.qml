@@ -34,6 +34,8 @@ Scope {
           check: () => {
               expect(Ai.model === "tiny:1b", "auto picks the smallest text model, got " + Ai.model);
               expect(Ai.visionModel === "seeing:4b", "auto knows the model that reads images");
+              const names = ["gemma3:4b", "qwen3.5:9b", "qwen2.5-coder:3b", "mistral:latest"].map(Ai.modelName).join(", ");
+              expect(names === "Gemma 3, Qwen 3.5, Qwen 2.5 Coder, Mistral", "models have plain names, got " + names);
           } },
         { name: "Halo understands plain speech without a model", limit: 3000,
           run: () => {
