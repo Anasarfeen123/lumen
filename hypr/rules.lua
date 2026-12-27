@@ -87,3 +87,12 @@ hl.layer_rule({ match = { namespace = "^(lumen-wallpaper)$" }, blur = false })
 hl.layer_rule({ match = { namespace = "^(lumen-vault)$" }, no_screen_share = true })
 -- Pickers/selectors must appear instantly
 hl.layer_rule({ match = { namespace = "^(hyprpicker|selection)$" }, no_anim = true })
+
+-- ── Borders that say something (services/BorderSignals.qml tags the windows) ──
+local major, minor = tostring(hl.version and hl.version() or ""):match("^(%d+)%.(%d+)")
+if major and (tonumber(major) > 0 or tonumber(minor) >= 57) then
+    -- shown even on a window that is alone
+    for tag, color in pairs({ admin = LM.color.error, wants = LM.color.warning, working = LM.color.success }) do
+        rule({ tag = "lumen-" .. tag }, { border_size = 2, border_color = color .. " " .. color })
+    end
+end

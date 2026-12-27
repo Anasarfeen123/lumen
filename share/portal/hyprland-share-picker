@@ -1,0 +1,131 @@
+#!/usr/bin/python3
+"""Asks what to share when an app wants your screen: a screen, a workspace, a window or an area.
+
+Hyprland's portal starts "hyprland-share-picker" and reads the choice from it; in a Lumen session
+this one comes first in its PATH (scripts/share-picker.sh). The window is the shell's
+(modules/share/SharePicker.qml). Without the shell it hands over to the portal's own picker.
+"""
+import json, os, re, select, shutil, signal, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+IPC = HERE.parent.parent / "bin/lumen-shell-ipc"
+
+
+def windows(text):
+    out = []
+    for part in text.split("[HA>]"):
+        m = re.fullmatch(r"(\d+)\[HC>\](.*?)\[HT>\](.*)\[HE>\](\d+)", part, re.S)
+        if m:
+            out.append({"id": int(m[1]), "cls": m[2], "title": m[3], "address": f"{int(m[4]):x}"})
+    return out
+
+
+def take(raw):
+    """"3:abcrest" → ("abc", "rest"); lengths are in bytes."""
+    n, rest = raw.split(b":", 1)
+    n = int(n)
+    if n < 0 or n > len(rest):
+        raise ValueError("length")
+    return rest[:n].decode("utf-8", "replace"), rest[n:]
+
+
+def workspaces(text):
+    raw, out = text.encode("utf-8", "surrogateescape"), []
+    try:
+        while raw:
+            ident, raw = raw.split(b"[HN>]", 1)
+            name, raw = take(raw)
+            count, raw = raw.removeprefix(b"[HM>]").split(b":", 1)
+            screens = []
+            for _ in range(int(count)):
+                one, raw = take(raw)
+                screens.append(one)
+            if not raw.startswith(b"[HE>]"):
+                break
+            raw = raw[5:]
+            out.append({"id": str(int(ident)), "name": name, "screens": screens})     # 64 bits: text in JSON
+    except ValueError:
+        pass
+    return out
+
+
+def screens(text):
+    raw, out = text.encode("utf-8", "surrogateescape"), []
+    try:
+        while raw:
+            name, raw = take(raw)
+            geometry, raw = raw.removeprefix(b":").split(b";", 1)
+            x, y, w, h = map(int, geometry.split(b":"))
+            out.append({"name": name, "x": x, "y": y, "width": w, "height": h})
+    except ValueError:
+        pass
+    return out
+
+
+def standard():
+    """The portal's own picker, which is next in PATH."""
+    path = os.pathsep.join(d for d in os.environ.get("PATH", "").split(os.pathsep) if d and Path(d).resolve() != HERE)
+    real = shutil.which("hyprland-share-picker", path=path)
+    if not real:
+        sys.exit("hyprland-share-picker isn't installed")
+    os.execve(real, [real] + sys.argv[1:], {**os.environ, "PATH": path})
+
+
+def shell(*words):
+    try:
+        r = subprocess.run([str(IPC), "share", *words], capture_output=True, text=True, timeout=4, stdin=subprocess.DEVNULL)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def area():
+    try:
+        r = subprocess.run(["slurp", "-f", "%o %X %Y %W %H"], capture_output=True, text=True)
+    except OSError:
+        return ""
+    m = re.fullmatch(r"(\S+) (\d+) (\d+) (\d+) (\d+)", r.stdout.strip())
+    return f"region:{m[1]}@{m[2]},{m[3]},{m[4]},{m[5]}" if m and int(m[4]) and int(m[5]) else ""
+
+
+def main():
+    env = os.environ
+    # an older portal lists workspaces another way, or can't share them
+    ask = {"screens": screens(env.get("XDPH_OUTPUT_SHARING_LIST", "")), "windows": windows(env.get("XDPH_WINDOW_SHARING_LIST", "")),
+           "workspaces": workspaces(env.get("XDPH_WORKSPACE_SHARING_LIST_V3", "")), "remember": "--allow-token" in sys.argv[1:],
+           "area": bool(shutil.which("slurp"))}
+    run = env.get("XDG_RUNTIME_DIR")
+    if not run or not ask["screens"]:
+        standard()
+    file = Path(run) / f"lumen-share-{os.getpid()}.json"
+    reply = Path(f"{file}.reply")
+    choice = ""
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    try:
+        os.umask(0o077)
+        file.write_text(json.dumps(ask))
+        os.mkfifo(reply)
+        if shell("ask", str(file)) != "ok":
+            choice = "standard"
+        else:
+            pipe = os.open(reply, os.O_RDWR | os.O_NONBLOCK)
+            while not choice:
+                if select.select([pipe], [], [], 3)[0]:
+                    choice = os.read(pipe, 4096).decode("utf-8", "replace").strip() or "none"
+                elif shell("asking") != "true":           # the shell went away with the question
+                    choice = "none"
+    finally:
+        file.unlink(missing_ok=True)
+        reply.unlink(missing_ok=True)
+    if choice == "standard":
+        standard()
+    keep, _, what = choice.partition(" ")                 # "keep|once screen:eDP-1"
+    if what == "area":
+        what = area()
+    if re.match(r"(screen|window|workspace-id|region):.", what):
+        print(f"[SELECTION]{'r' if keep == 'keep' else ''}/{what}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

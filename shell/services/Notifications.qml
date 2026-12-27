@@ -175,6 +175,7 @@ Singleton {
     // only if Settings → Notifications says so.
     function shouldPopup(entry, quiet) {
         if (quiet || entry.urgency === NotificationUrgency.Low) return false;
+        if (ShareScreen.active && Persist.data.shareQuiet) return false;       // others would read it too
         // Critical used to always break through, which is why DND still made
         // noise: an urgent app could ring regardless. That is now a choice, and
         // off by default — DND means quiet. (Everything still lands in history.)

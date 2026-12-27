@@ -60,6 +60,17 @@ Page {
     }
 
     Group {
+        visible: page.canWobble
+        title: "Borders"
+        SetRow {
+            icon: "select_all"
+            title: "Colour by what's running"
+            description: "Red: something runs as admin. Green: Claude or Codex is working. Amber: it wants you"
+            LSwitch { checked: Persist.data.borderSignals; onToggled: Persist.data.borderSignals = !checked }
+        }
+    }
+
+    Group {
         title: "Motion & focus"
         SetRow {
             icon: "speed"
@@ -78,6 +89,13 @@ Page {
             title: "Wobbly windows"
             description: "They sway a little as you move them. Not in games or with reduced motion"
             LSwitch { checked: (prefs.wobble ?? "off") === "on"; onToggled: set("wobble", checked ? "off" : "on") }
+        }
+        SetRow {
+            visible: page.canWobble
+            icon: "motion_blur"
+            title: "Motion blur"
+            description: "Windows blur as they move. Not in games, battery saver or with reduced motion"
+            LSwitch { checked: (prefs.motion_blur ?? "off") === "on"; onToggled: set("motion_blur", checked ? "off" : "on") }
         }
         SetRow {
             icon: "mouse"

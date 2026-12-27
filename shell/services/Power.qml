@@ -39,6 +39,7 @@ Singleton {
 
     function applyBlur() {
         Hypr.set(`{ decoration = { blur = { enabled = ${saver ? "false" : "true"} } } }`);
+        if (Theme.tokens.prefs?.motion_blur === "on") Hypr.set(`{ decoration = { motion_blur = { enabled = ${saver || Theme.reducedMotion ? "false" : "true"} } } }`);
     }
     onSaverChanged: applyBlur()
     Component.onCompleted: if (saver) applyBlur()

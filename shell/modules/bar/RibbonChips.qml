@@ -98,6 +98,7 @@ Item {
         Chip {
             id: messages
             readonly property var waiting: Inbox.unreadConversations
+            readonly property bool hush: ShareScreen.active && Persist.data.shareQuiet       // others see the bar too
             want: WhatsApp.enabled && WhatsApp.cfg.ribbon && (Inbox.call !== null || waiting.length > 0)
             // Click: reply (or open WhatsApp for a call) · right/middle-click: clear
             onClicked: m => {
@@ -118,8 +119,8 @@ Item {
                 role: "barCaption"
                 width: Math.min(implicitWidth, 150)
                 elide: Text.ElideRight
-                text: Inbox.call ? Inbox.call.title + " · calling"
-                    : messages.waiting.length === 1 ? messages.waiting[0].title + (messages.waiting[0].unread > 1 ? " · " + messages.waiting[0].unread : "")
+                text: Inbox.call ? (messages.hush ? "Call" : Inbox.call.title + " · calling")
+                    : messages.waiting.length === 1 && !messages.hush ? messages.waiting[0].title + (messages.waiting[0].unread > 1 ? " · " + messages.waiting[0].unread : "")
                     : Inbox.unreadTotal + " in " + messages.waiting.length + " chats"
             }
         }

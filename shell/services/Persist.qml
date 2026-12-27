@@ -72,6 +72,8 @@ Singleton {
             property var widgetsEnabled: []           // your widgets that are turned on (services/Widgets.qml)
             property int captureDelay: 0              // seconds before a picture: 0 | 3 | 10 (services/Capture.qml)
             property string recordSound: "computer"   // recordings: "off" | "computer" | "mic"
+            property bool shareQuiet: true            // no banners while an app watches your screen
+            property bool borderSignals: true         // coloured borders for admin terminals and agents (services/BorderSignals.qml)
             property bool desktopWidgets: false       // widgets on the wallpaper (services/Desktop.qml)
             property var desktopLayout: ([{ kind: "clock", x: 0, y: 1, size: 1, style: "large" }, { kind: "weather", x: 1, y: 0, size: 1, style: "days" }, { kind: "music", x: 1, y: 1, size: 1, style: "card" }])
             property bool workspaceIcons: true        // the bar's workspaces: each one's app icon (false: dots)

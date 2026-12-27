@@ -25,6 +25,9 @@ if [ -z "${LUMEN_NESTED:-}" ]; then
     # The file picker (uploads, Save as…) in Lumen's colours, for this login
     "$LUMEN_ROOT/scripts/picker-look.sh" on >>"$LOG" 2>&1
 
+    # What an app gets when it asks to see your screen: Lumen's picker, for this login
+    "$LUMEN_ROOT/scripts/share-picker.sh" on >>"$LOG" 2>&1
+
     # Enter systemd's graphical session (xdg-desktop-portal requires it).
     # Skipped if another desktop (e.g. Plasma) already holds it: its portals
     # stay theirs rather than being pointed at this display.

@@ -160,6 +160,8 @@ ShellRoot {
     OnDemand { ready: true; file: "modules/capture/RecordingFrame.qml" }
     OnDemand { wanted: Markup.active; file: "modules/capture/MarkupWindow.qml" }
     OnDemand { wanted: DrawState.open || DrawState.kept; file: "modules/lens/DrawOverlay.qml" }
+    // What to share, when an app wants your screen
+    OnDemand { wanted: ShareScreen.open; file: "modules/share/SharePicker.qml" }
     OnDemand { wanted: Vault.open; file: "modules/vault/VaultPanel.qml" }
     OnDemand { ready: (Persist.data.lockedApps ?? []).length > 0; wanted: AppLock.covered.length > 0; file: "modules/applock/AppLockCover.qml" }
     OnDemand { wanted: Pip.videoShown; file: "modules/pip/VideoPip.qml" }

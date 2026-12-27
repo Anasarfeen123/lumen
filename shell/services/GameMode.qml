@@ -46,6 +46,7 @@ Singleton {
         if (!on || !prefs.gameEffects) return;
         Hypr.set("{ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false }, rounding = 0 }, " +
                  "general = { gaps_in = 0, gaps_out = 0, border_size = 1 } }");
+        if (Theme.tokens.prefs?.motion_blur === "on") Hypr.set("{ decoration = { motion_blur = { enabled = false } } }");
     }
     function restore(done) {
         const b = prefs.gameBefore ?? {};

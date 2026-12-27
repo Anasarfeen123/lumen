@@ -127,6 +127,7 @@ if major and (tonumber(major) > 0 or tonumber(minor) >= 57) then
         decoration = {
             blur = { variant = LM.blur_style or "frost", acrylic = { clarity = 0.5, tint = "rgba(00000000)" } },
             wobble = { enabled = LM.wobble or false, intensity = 0.12, stiffness = 240, damping = 16 },
+            motion_blur = { enabled = LM.motion_blur or false, samples = 7 },
         },
     })
     if LM.wobble then hl.window_rule({ match = { class = "^(steam_app_.*|gamescope)$" }, no_wobble = true }) end

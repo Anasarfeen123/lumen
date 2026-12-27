@@ -109,6 +109,12 @@ Page {
             LSwitch { checked: Persist.data.uiSounds; onToggled: Persist.data.uiSounds = !checked }
         }
         SetRow {
+            icon: "screen_share"
+            title: "No banners while you share your screen"
+            description: "They wait in the list, and the bar leaves out who wrote"
+            LSwitch { checked: Persist.data.shareQuiet; onToggled: Persist.data.shareQuiet = !checked }
+        }
+        SetRow {
             icon: "do_not_disturb_on"
             title: "Urgent alerts through Do Not Disturb"
             description: "When an app marks an alert critical"

@@ -101,6 +101,7 @@ systemctl --user stop lumen-session.target 2>/dev/null || true
 systemctl --user unmask --runtime mako.service 2>/dev/null || true
 # The file picker reads your own KDE settings again
 "$LUMEN_ROOT/scripts/picker-look.sh" off 2>/dev/null || true
+"$LUMEN_ROOT/scripts/share-picker.sh" off 2>/dev/null || true
 # Hand D-Bus activation back without Lumen's app theming (lumen-startup set it),
 # so a Plasma login afterwards doesn't inherit Lumen colours
 systemctl --user unset-environment KDE_COLOR_SCHEME_PATH 2>/dev/null || true

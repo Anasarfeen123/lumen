@@ -363,11 +363,7 @@ Singleton {
     }
 
     // ── sharing your screen: Halo keeps its cards to itself ──
-    property bool sharing: false
-    Connections {
-        target: Hyprland
-        function onRawEvent(ev) { if (ev.name === "screencast") root.sharing = ev.data.startsWith("1"); }
-    }
+    readonly property bool sharing: ShareScreen.active
 
     SystemClock { id: clock; precision: SystemClock.Hours }
     // ── lecture recording (with whisper.cpp: a transcript and notes too) ──
