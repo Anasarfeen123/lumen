@@ -144,6 +144,11 @@ Singleton {
         // "find deadlock in my notes", "search my notes for normal forms"
         if ((m = /^(?:find|search(?: for)?)\s+(.+?)\s+in my (?:notes|academics|files)$|^search my (?:notes|academics) for\s+(.+)$/.exec(l)))
             return { glyph: "manage_search", title: "Searching your notes", plain: true, run: () => Amazecc.launch("find:" + (m[1] ?? m[2])) };
+        // "mock test for cn", "test me on dbms", "practice exam in os"
+        if ((m = /^(?:(?:start |give me )?(?:a )?(?:mock|practice)(?: test| exam| paper)?|test me)\s+(?:for|on|in|of)\s+(.+)$|^(.+?)\s+mock(?: test| exam)?$/.exec(l))) {
+            const c = Study.match(m[1] ?? m[2]);
+            if (c) return { glyph: "timer", title: "Mock test · " + c.title, plain: true, run: () => Amazecc.launch("mock:" + c.code) };
+        }
         // "quiz me on moc"
         if ((m = /^quiz me (?:on|in|about)\s+(.+)$/.exec(l))) {
             const c = Study.match(m[1]);

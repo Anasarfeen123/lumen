@@ -81,14 +81,45 @@ the exam filter, and opens the PDFs lying next to it.
  "new": [{"topic": "SCTP"}]}
 ```
 
-`new` lists syllabus topics no paper has asked yet.
+`new` lists syllabus topics no paper has asked yet. A course that joins two older ones can give a
+topic its own total, `"of": {"FAT": 8, "CAT-1": 7, "CAT-2": 6}`: the papers that could have asked it.
+
+## Mock test
+
+Study → Mock test (or "mock test for cn"): CAT 1 and CAT 2 are 50 marks in 90 minutes from modules 1–2
+and 3–4, the FAT is 100 marks in 3 hours from all of them. You write on paper; at the end the answers
+appear, you give yourself marks, and topics under 60 % are listed to practise again. The next test
+prefers questions you haven't had lately and topics the real exams ask often. A running test goes on
+if you close the app.
+
+The questions come from a `mock.json` next to the course's revision notes:
+
+```json
+{"questions": [{"id": "crc1", "module": 2, "topic": "CRC", "source": "FAT Apr/May 2026", "marks": 10,
+                "q": "Markdown", "a": "Markdown"}]}
+```
+
+A course without one gets one of its past papers instead, with the clock but no answers.
+
+## Ask your notes
+
+"What is a deadlock from my notes", "what do my books say about B+ trees", `/notes …`, or the My notes
+chip in Halo. Lumen finds the pages that answer it best in your notes, slides, books and papers, Halo
+answers from those, and each fact has the number of the page: press it to open the PDF there (in
+Okular). Name a course ("… in os") to look there first. With no model set up you get the pages
+themselves.
+
+The search happens on this computer. Those few pages then go to the model you chose in Halo; with a
+model on this computer, nothing leaves it. Scanned books without text can't be searched (scanned
+question papers can: they are read with OCR). The index is `~/.cache/lumen/study/pages.db`.
 
 ## Launcher and Halo
 
 - Launcher: `s deadlock` (your notes), `pyq dbms` (that course's papers), `revise os 30`,
   and the entries Study, Past papers, Lecture plan, Flashcards, Find in my notes.
 - Halo: "past papers for dbms", "what did I miss in OS", "study moc for 30 minutes",
-  "what comes up in the dbms fat", "find deadlock in my notes", "quiz me on java".
+  "what comes up in the dbms fat", "find deadlock in my notes", "quiz me on java", "mock test for cn",
+  "what is a deadlock from my notes".
   (Course names: code, title, initials, or the abbreviation in your folder name.)
 
 ## Not available

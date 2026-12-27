@@ -23,8 +23,12 @@ VTOP's lecture plans and syllabi, and your progress. Standard library only.
                                    and end at that minimum, and when you're back at it
   study.py topics <code>           what comes up: the course's topics.json if it has one, else how often
                                    each lecture-plan (or syllabus) topic shows up in its past papers
+  study.py mock <code> <CAT 1|CAT 2|FAT>     a timed mock test from the course's mock.json (real past
+                                   questions with answers), else one of its past papers; --resume: the running one
+  study.py mockdone [scores]       ends it; the marks stay with the course
   study.py index                   (re)build the text index of your notes and PDFs (incremental)
   study.py search <words…>         files by name and by what's inside them
+  study.py ask <question>          the pages of your notes and books that answer it best
   study.py classify <file>         which course and subfolder a file probably belongs in
   study.py file <file> <code> <subfolder>    move it there (never overwrites: adds " (2)")
   study.py recent [n]              files in Academics you opened or changed lately
@@ -553,7 +557,7 @@ def paper_fields(path):
     return ex, yr, slot
 
 
-def cmd_pyq_list():
+def all_papers():
     st, prog = pyq_state(), progress()
     done = prog.get("pyqDone", {})
     own, keys = [], []
@@ -595,7 +599,11 @@ def cmd_pyq_list():
         k = next((k for k in keys if sig(k) == sig(p)), None)
         if k:
             p["key"] = k["path"]
-    out({"ok": True, "papers": allp, "fetchedAt": st.get("fetchedAt", 0)})
+    return allp
+
+
+def cmd_pyq_list():
+    out({"ok": True, "papers": all_papers(), "fetchedAt": pyq_state().get("fetchedAt", 0)})
 
 
 def cmd_add_paper(paths, code, exam="", year="", slot=""):
@@ -1042,7 +1050,7 @@ def pdf_text(path, ocr=True):
                 pages.append(subprocess.run(["tesseract", img, "-", "-l", "eng"], capture_output=True, text=True, timeout=120).stdout)
         except (OSError, subprocess.TimeoutExpired):
             return text
-    text = "\n".join(pages)
+    text = "\f".join(pages)
     os.makedirs(os.path.dirname(cached), exist_ok=True)
     with open(cached, "w") as f:
         f.write(text)
@@ -1149,39 +1157,87 @@ def walk_academics():
             yield os.path.join(root, f)
 
 
+def page_index():
+    """every page of your notes, books and papers, searchable by words (SQLite FTS)"""
+    import sqlite3
+    os.makedirs(CACHE, mode=0o700, exist_ok=True)
+    p = os.path.join(CACHE, "pages.db")
+    db = sqlite3.connect(p, timeout=20)
+    os.chmod(p, 0o600)
+    db.execute("CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, m REAL, pages INT)")
+    db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(text, path UNINDEXED, page UNINDEXED, head UNINDEXED, tokenize='porter unicode61')")
+    return db
+
+
+def file_pages(path):
+    """[(page, heading, text)]: a PDF's pages; a text file's sections (page 0)"""
+    ext = os.path.splitext(path)[1].lower()
+    squash = lambda s: re.sub(r"\s+", " ", s).strip()
+    if ext == ".pdf":
+        # (OCR only for question papers: slides are usually text already, and OCR is slow)
+        text = pdf_text(path, ocr="Exams & Question Papers" in path)
+        parts = text.split("\f")
+        return [(i + 1 if len(parts) > 1 else 0, "", squash(t)) for i, t in enumerate(parts) if len(t.strip()) > 20]
+    try:
+        text = open(path, errors="replace").read(4000000)
+    except OSError:
+        return []
+    res, secs = [], []                   # [heading, text]
+    for sec in re.split(r"(?m)^(?=#{1,4} )", text) if ext == ".md" else [text]:
+        m = re.match(r"#{1,4} +(.+)", sec)
+        head = re.sub(r"[*`\\]", "", m.group(1)).strip() if m else ""
+        if secs and len(secs[-1][1].strip()) < 160:      # a heading with nothing under it belongs to the next part
+            secs[-1] = [head or secs[-1][0], secs[-1][1] + sec]
+        else:
+            secs.append([head, sec])
+    for head, sec in secs:
+        s = squash(sec)
+        res += [(0, head, s[i:i + 3000]) for i in range(0, len(s), 3000) if s[i:i + 3000].strip()]
+    return res
+
+
 def cmd_index(quiet=False):
-    p = os.path.join(CACHE, "index.json")
-    idx = read_json(p, {}) or {}
+    db = page_index()
+    had = {p: (m, n) for p, m, n in db.execute("SELECT path, m, pages FROM files")}
     fresh, live = 0, set()
-    for path in walk_academics():
+    for path in sorted(walk_academics(), key=lambda p: "Exams & Question Papers" in p):      # scans to read come last
         ext = os.path.splitext(path)[1].lower()
         if ext not in TEXT_EXT and ext != ".pdf":
             continue
-        live.add(path)
         try:
             m = os.path.getmtime(path)
         except OSError:
             continue
+        live.add(path)
         # unchanged — unless it's a question paper that had no text (a scan, OCR it now)
-        if idx.get(path, {}).get("m") == m and (idx[path]["t"].strip() or "Exams & Question Papers" not in path):
+        if path in had and had[path][0] == m and (had[path][1] or "Exams & Question Papers" not in path):
             continue
-        # (OCR only for question papers: slides are usually text already, and OCR is slow)
-        text = pdf_text(path, ocr="Exams & Question Papers" in path) if ext == ".pdf" else open(path, errors="replace").read(400000)
-        # photos turned into text by `study.py ocr` sit next to them as .ocr.txt
-        idx[path] = {"m": m, "t": re.sub(r"\s+", " ", text)[:200000]}
+        pages = file_pages(path)
+        if path in had:
+            db.execute("DELETE FROM pages WHERE path = ?", (path,))
+        db.executemany("INSERT INTO pages(text, path, page, head) VALUES (?,?,?,?)", [(t, path, n, h) for n, h, t in pages])
+        db.execute("INSERT OR REPLACE INTO files VALUES (?,?,?)", (path, m, len(pages)))
+        db.commit()                      # a stop half-way keeps what's done
         fresh += 1
-    for path in list(idx):
-        if path not in live:
-            del idx[path]
-    os.makedirs(CACHE, exist_ok=True)
-    write_json(p, idx)
+    for path in set(had) - live:
+        db.execute("DELETE FROM pages WHERE path = ?", (path,))
+        db.execute("DELETE FROM files WHERE path = ?", (path,))
+    db.commit()
+    db.close()
+    old = os.path.join(CACHE, "index.json")      # the index before this one
+    if os.path.exists(old):
+        os.remove(old)
     if not quiet:
-        out({"ok": True, "files": len(idx), "updated": fresh})
+        out({"ok": True, "files": len(live), "updated": fresh})
 
 
 def course_for_path(path):
     rel = os.path.relpath(path, ACAD).split(os.sep)
     return rel[1] if len(rel) > 2 else ""
+
+
+def fts(terms, how):
+    return how.join('"%s"*' % t if len(t) > 3 else '"%s"' % t for t in terms)
 
 
 def cmd_search(q):
@@ -1193,20 +1249,113 @@ def cmd_search(q):
     for path in walk_academics():
         name = os.path.basename(path).lower()
         if all(t in name for t in terms):
-            res.append({"path": path, "name": os.path.basename(path), "course": course_for_path(path), "kind": "name", "snippet": ""})
+            res.append({"path": path, "name": os.path.basename(path), "course": course_for_path(path), "kind": "name", "snippet": "", "page": 0})
     named = {r["path"] for r in res}
-    idx = read_json(os.path.join(CACHE, "index.json"), {}) or {}
-    for path, e in idx.items():
-        if path in named:
+    words = re.findall(r"\w+", q.lower())
+    db, found = page_index(), {}
+    if words:
+        for path, page, snip in db.execute("SELECT path, page, snippet(pages, 0, '', '', '…', 24) FROM pages WHERE pages MATCH ? ORDER BY rank LIMIT 600", (fts(words, " "),)):
+            if path in named or not os.path.exists(path):
+                continue
+            if path in found:
+                found[path]["hits"] += 1
+            else:                        # its best page
+                found[path] = {"path": path, "name": os.path.basename(path), "course": course_for_path(path), "kind": "text",
+                               "snippet": snip.strip("… "), "page": page, "hits": 1}
+    n = db.execute("SELECT count(*) FROM files").fetchone()[0]
+    out({"ok": True, "results": (res + list(found.values()))[:150], "indexed": n})      # (the app filters further)
+
+
+# ── ask your notes ──────────────────────────────────────────────────────────
+
+STOP = set("""a an and are as at be been but by can could did do does for from had has have how i if in into is it its me my of on or our
+should so tell than that the their them then there these they this to us was we were what when where which who why will with would you your
+about explain describe define give show find mean means meaning notes note book books textbook say says according example examples please difference
+between using use used work works""".split())
+
+
+def named_course(q):
+    """the course folder a question names, this semester's or an older one: its code, title,
+    short name "(DBMS)", initials or a nickname"""
+    l = " %s " % re.sub(r"[^a-z0-9]+", " ", q.lower())
+    folders = sorted((d.rstrip("/") for d in glob.glob(os.path.join(glob.escape(ACAD), "*", "*") + "/")), key=lambda d: not d.startswith(current_semester_dir() or "\0"))
+    for d in folders:
+        m = re.match(r"([A-Z]{3,}\d{3}[A-Z]?)\s*-\s*(.+)", os.path.basename(d))
+        if not m:
             continue
-        low = e["t"].lower()
-        if all(t in low for t in terms):
-            i = low.find(terms[0])
-            snip = e["t"][max(0, i - 60): i + 120].strip()
-            res.append({"path": path, "name": os.path.basename(path), "course": course_for_path(path), "kind": "text",
-                        "snippet": snip, "hits": sum(low.count(t) for t in terms)})
-    res.sort(key=lambda r: (r["kind"] != "name", -r.get("hits", 0)))
-    out({"ok": True, "results": res[:150], "indexed": len(idx)})      # (the app filters further)
+        title = re.sub(r"\s*\(.*?\)", "", m.group(2)).strip()
+        initials = "".join(w[0] for w in title.split() if w[0].isupper()).lower()
+        names = [m.group(1).lower(), re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()] + [x.replace("-", " ").lower() for x in re.findall(r"\(([A-Za-z-]{2,8})\)", d)] \
+            + NICKNAMES.get(norm(title), []) + ([initials] if len(initials) > 1 and initials not in STOP else [])
+        hit = next((n for n in names if " %s " % n in l), None)
+        if hit:
+            return d, hit
+    return "", ""
+
+
+def cmd_ask(q):
+    """the pages that answer a question best, in the shape Halo's web look-up uses"""
+    folder, said = named_course(q)
+    words = [w for w in re.findall(r"\w+", q.lower()) if w not in STOP and (len(w) > 1 or w.isdigit())]
+    extra = [w for w in words if w not in said.split()]
+    words = list(dict.fromkeys(extra or words))[:12]
+    if not words:
+        return out({"error": "Ask about a topic, like: what is a deadlock?"})
+    db = page_index()
+    rows = db.execute("SELECT path, page, head, text, bm25(pages) FROM pages WHERE pages MATCH ? ORDER BY rank LIMIT 250", (" OR ".join('"%s"' % w for w in words),)).fetchall()
+    sem = (current_semester_dir() or "\0") + os.sep
+    stems = [w[:max(4, len(w) - 3)] for w in words]
+    pairs = [a + r"\w*\W+" + b for a, b in zip(stems, stems[1:])]      # "slow start", not a slow thing that starts
+    scored = []
+    for path, page, head, text, rank in rows:
+        if not os.path.exists(path):
+            continue
+        low, name = text.lower(), (os.path.basename(path) + " " + head).lower()
+        cover = sum(s in low for s in stems) / len(stems)
+        s = -rank * (0.3 + cover)
+        s *= 1 + 0.5 * sum(x in name for x in stems) / len(stems)
+        s *= 1 + 1.5 * sum(bool(re.search(x, low)) for x in pairs) / max(1, len(pairs))
+        if folder:
+            s *= 3 if path.startswith(folder + os.sep) else 0.5
+        elif path.startswith(sem):
+            s *= 1.3
+        # questions don't answer questions; a contents page or index names a topic without explaining it
+        if "Exams & Question Papers" in path or "What_to_Study" in path or "/Syllabus/" in path:
+            s *= 0.35
+        if re.search(r"/(Tidy|Archives?)\b|\(Duplicate\)", path):
+            s *= 0.5
+        if len(re.findall(r"\.{4,}|(?:\. ){4,}", text)) > 4 or len(re.findall(r"\b\d{1,4}\b", text)) > len(text.split()) * 0.22:
+            s *= 0.25
+        scored.append((s, cover, path, page, head, text, low))
+    # half of the question's words on one page, or it isn't about that
+    scored = sorted((r for r in scored if r[1] >= 0.5), key=lambda r: -r[0])
+    # the same page in a second copy of the file, or a third page of one file, adds little
+    picked, per, seen = [], {}, set()
+    for s, cover, path, page, head, text, low in scored:
+        key, file = norm(text[:400]), os.path.splitext(path)[0]      # (a cheat sheet's .md and .pdf are one)
+        if key in seen or per.get(file, 0) >= 2 or (picked and s < scored[0][0] * 0.25):
+            continue
+        seen.add(key)
+        per[file] = per.get(file, 0) + 1
+        # the part of a long page with the most of your words, and the few lines to show on their own
+        hits = [m.start() for x in stems for m in re.finditer(re.escape(x), low)]
+        def part(size, before):
+            if len(text) <= size:
+                return text
+            at = max((max(0, h - before) for h in hits), key=lambda a: (len({x for x in stems if x in low[a:a + size]}), sum(a <= h < a + size for h in hits), -a), default=0)
+            stop = max(text.rfind(". ", max(0, at - 120), at + before), -2)
+            return text[stop + 2 if stop >= 0 else text.rfind(" ", 0, at) + 1 if at else 0:][:size]
+        name = re.sub(r"\s+", " ", os.path.splitext(os.path.basename(path))[0].replace("_", " ")).strip()
+        book = re.search(r'"\s*([^":]{4,})', name)                   # Author, "Title: subtitle"
+        name = book.group(1).strip() if book else name
+        picked.append({"title": name + (", page %d" % page if page else ": " + head if head else ""), "path": path, "page": page, "course": course_for_path(path),
+                       "site": (name if len(name) < 26 else name[:24].rstrip() + "…") + (" · p. %d" % page if page else ""),
+                       "url": "https://notes.lumen/" + urllib.parse.quote(os.path.relpath(path, ACAD), safe="/") + ("#page=%d" % page if page else ""), "text": part(1700, 200), "quote": part(300, 40)})
+        if len(picked) == 5:
+            break
+    if not picked:
+        return out({"error": "Nothing in your notes, books or papers mentions that." if db.execute("SELECT 1 FROM files LIMIT 1").fetchone() else "Your notes aren't indexed yet. That happens by itself; try again in a few minutes."})
+    out({"notes": True, "question": q, "sources": picked})      # (notes.lumen isn't a site: Ai.openLink opens the file)
 
 
 # ── filing ──────────────────────────────────────────────────────────────────
@@ -1480,6 +1629,101 @@ def cmd_review(code, cid, grade):
     out({"ok": True, "next": s["due"]})
 
 
+# ── mock tests ──────────────────────────────────────────────────────────────
+# mock.json next to a course's revision notes: {"questions": [{id, module, topic, source, marks, q, a}]},
+# real past questions with answers. A course without one sits a whole past paper instead.
+MOCK = {"CAT 1": (50, 90, (1, 2)), "CAT 2": (50, 90, (3, 4)), "FAT": (100, 180, None)}      # marks, minutes, modules
+
+
+def mock_bank(c):
+    for p in sorted(glob.glob(os.path.join(glob.escape((c or {}).get("folder") or "/nowhere"), "*", "mock.json"))):
+        d = read_json(p, None)
+        if isinstance(d, dict) and isinstance(d.get("questions"), list):
+            return [q for q in d["questions"] if q.get("q") and q.get("a") and q.get("marks")]
+    return []
+
+
+def pick_questions(bank, exam, asked, weight, rng):
+    """a paper: one question a topic, every module it covers, often-asked topics more often,
+    and what you haven't had lately first"""
+    marks, _, mods = MOCK[exam]
+    pool = [q for q in bank if not mods or q.get("module") in mods]
+    # how lately a question was in a test: 0 never, 1 long ago … 3 last time
+    stale = lambda q: 1 / (1 + 6 * asked.get(q["id"], 0))
+    order = sorted(pool, key=lambda q: rng.random() ** (1 / (stale(q) * (1 + weight.get(q["topic"], 1)))), reverse=True)
+    chosen, total = [], 0
+    def take(q):
+        nonlocal total
+        if q in chosen or total + q["marks"] > marks or any(q["topic"] == x["topic"] for x in chosen):
+            return False
+        chosen.append(q)
+        total += q["marks"]
+        return True
+    for m in sorted({q.get("module") for q in pool}, key=str):
+        any(take(q) for q in order if q.get("module") == m)
+    for q in order:
+        take(q)
+    return sorted(chosen, key=lambda q: (q.get("module") or 0))
+
+
+def cmd_mock(code, exam, resume=False):
+    c, prog = course_of(code), progress()
+    past = [m for m in prog.get("mocks", []) if m["code"] == code]
+    bank = mock_bank(c)
+    have = {e: sum(q["marks"] for q in bank if not v[2] or q.get("module") in v[2]) >= v[0] for e, v in MOCK.items()}
+    weak = {}
+    for m in past:                      # the latest mark for each topic
+        for r in m.get("scores", []):
+            weak[r["topic"]] = r["got"] / max(1, r["marks"])
+    res = {"ok": True, "code": code, "bank": len(bank), "exams": have, "history": past[-20:], "weak": sorted(t for t, v in weak.items() if v < 0.6)}
+    now = prog.get("mockNow")
+    if resume:
+        if now and now["code"] == code and now_ms() - now["started"] < (now["minutes"] + 60) * 60000:
+            by = {q["id"]: q for q in bank}
+            if now.get("paper") or all(i in by for i in now["ids"]):
+                res["test"] = dict(now, questions=[by[i] for i in now["ids"]])
+        return out(res)
+    marks, minutes, _ = MOCK[exam]
+    test = {"code": code, "exam": exam, "started": now_ms(), "minutes": minutes, "marks": marks, "ids": []}
+    if have[exam]:
+        import random
+        asked = {}
+        for ago, m in enumerate(past[:-4:-1]):
+            for r in m.get("scores", []):
+                asked.setdefault(r.get("id"), 3 - ago)
+        weight = {}
+        for t in (exam_pack(c) or {}).get("topics", []):
+            n = {"FAT": t.get("fat"), "CAT 1": t.get("cat1"), "CAT 2": t.get("cat2")}[exam] or 0
+            weight[t["topic"].lstrip("★ ")] = len(n) if isinstance(n, list) else n
+        qs = pick_questions(bank, exam, asked, weight, random.Random())
+        test.update(ids=[q["id"] for q in qs], marks=sum(q["marks"] for q in qs))
+    else:
+        papers = [p for p in all_papers() if p["code"] == code and p["exam"] == exam and p.get("exists")]
+        papers.sort(key=lambda p: (bool(p.get("done")), -int(re.sub(r"\D", "", str(p.get("year") or 0)) or 0)))
+        if not papers:
+            return out(dict(res, ok=False, error="There's no %s paper for this course yet." % exam))
+        test.update(paper=papers[0]["path"], paperId=papers[0]["id"])
+        qs = []
+    prog["mockNow"] = test
+    save_progress(prog)
+    out(dict(res, test=dict(test, questions=qs)))
+
+
+def cmd_mock_done(scores):
+    """scores: [{id, topic, marks, got}], kept with the test that was running"""
+    prog = progress()
+    t = prog.pop("mockNow", None)
+    if t and scores:
+        mins = min(t["minutes"], max(1, round((now_ms() - t["started"]) / 60000)))
+        rows = [{"id": str(r.get("id", "")), "topic": str(r.get("topic", "")), "marks": float(r["marks"]), "got": min(float(r["marks"]), max(0.0, float(r["got"])))} for r in scores]
+        prog["mocks"] = (prog.get("mocks", []) + [{"code": t["code"], "exam": t["exam"], "at": now_ms(), "minutes": mins, "scores": rows,
+                                                   "got": sum(r["got"] for r in rows), "marks": sum(r["marks"] for r in rows)}])[-200:]
+        prog.setdefault("sessions", []).append({"code": t["code"], "at": now_ms(), "minutes": mins})
+        prog["sessions"] = prog["sessions"][-1000:]
+    save_progress(prog)
+    out({"ok": True})
+
+
 def cmd_log(code, minutes):
     prog = progress()
     prog.setdefault("sessions", []).append({"code": code, "at": now_ms(), "minutes": int(minutes)})
@@ -1625,10 +1869,16 @@ def main():
             # study.py materials <code> [--get <id>|all]
             i = rest.index("--get") if "--get" in rest else -1
             cmd_materials(rest[0], rest[i + 1] if 0 <= i < len(rest) - 1 else None)
+        elif cmd == "mock" and len(rest) >= 2:
+            cmd_mock(rest[0].upper(), rest[1], resume="--resume" in rest)
+        elif cmd == "mockdone":
+            cmd_mock_done(json.loads(rest[0]) if rest else [])
         elif cmd == "index":
             cmd_index()
         elif cmd == "search":
             cmd_search(" ".join(rest))
+        elif cmd == "ask":
+            cmd_ask(" ".join(rest) or sys.stdin.readline())
         elif cmd == "classify" and rest:
             cmd_classify(rest[0])
         elif cmd == "file" and len(rest) == 3:

@@ -689,8 +689,8 @@ Singleton {
             if (sm) {
                 const rows = Study.findQuery === sm[1].trim() ? Study.found : [];
                 out.push(...rows.slice(0, 12).map(f => ({ kind: "file", group: "Academics", title: f.name.replace(/\.ocr\.txt$/, " (photo)"),
-                    subtitle: (f.course || "Academics").replace(/^[A-Z0-9]+ - /, "") + (f.snippet ? " · …" + f.snippet.slice(0, 80) + "…" : ""),
-                    glyph: /\.pdf$/i.test(f.name) ? "picture_as_pdf" : "description", badge: "Open", path: f.path, run: () => Quickshell.execDetached(["xdg-open", f.path]) })));
+                    subtitle: (f.course || "Academics").replace(/^[A-Z0-9]+ - /, "") + (f.page ? " · page " + f.page : "") + (f.snippet ? " · …" + f.snippet.slice(0, 80) + "…" : ""),
+                    glyph: /\.pdf$/i.test(f.name) ? "picture_as_pdf" : "description", badge: "Open", path: f.path, run: () => Study.openAt(f.path, f.page ?? 0) })));
                 if (!rows.length) out.push({ kind: "command", group: "Academics", title: "Searching your notes…", glyph: "manage_search", badge: "",
                                              subtitle: "Names and contents containing “" + sm[1].trim() + "”", run: () => {} });
                 out.push({ kind: "action", group: "Academics", title: "Open in Find notes", glyph: "manage_search", badge: "", subtitle: "", run: () => Amazecc.launch("find:" + sm[1].trim()) });

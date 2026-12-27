@@ -546,7 +546,7 @@ PanelWindow {
                                                 textFormat: TextEdit.RichText
                                                 width: seg.width
                                                 text: Md.toHtml(seg.modelData.text.replace(/^\n+|\n+$/g, ""), win.mdColors)
-                                                onLinkActivated: link => Qt.openUrlExternally(link)
+                                                onLinkActivated: link => Ai.openLink(link)
                                                 color: Theme.text
                                                 selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                                                 font.family: Theme.fontUi
@@ -582,7 +582,7 @@ PanelWindow {
                                             RotationAnimation on rotation { running: waiting.visible && !Theme.reducedMotion; from: 0; to: 360; duration: 1000; loops: Animation.Infinite } }
                                     LText {
                                         role: "caption"; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
-                                        text: Ai.phase === "searching" ? "Looking it up…"
+                                        text: Ai.phase === "searching" ? "Looking it up…" : Ai.phase === "opening" ? "Looking through your notes…"
                                             : Ai.phase === "reading" ? "Reading what you attached…"
                                             : Ai.phase === "looking" ? "Looking at your screen…"
                                             : msg.modelData.deep ? "Thinking harder — up to a minute, longer on battery…"
@@ -723,7 +723,7 @@ PanelWindow {
                             spacing: 4
                             Repeater {
                                 model: from.visible ? from.list : []
-                                ActionPill { required property var modelData; icon: "public"; text: modelData.mark + " " + modelData.site; Accessible.name: modelData.title; onClicked: Qt.openUrlExternally(modelData.url) }
+                                ActionPill { required property var modelData; icon: from.w.notes ? "menu_book" : "public"; text: modelData.mark + " " + modelData.site; Accessible.name: modelData.title; onClicked: Ai.openLink(modelData.url) }
                             }
                             LText { visible: !!from.w?.note; height: 26; verticalAlignment: Text.AlignVCenter; leftPadding: 6; role: "caption"; color: Theme.textMuted; text: "The full search wasn't available" }
                         }
@@ -747,10 +747,11 @@ PanelWindow {
             Flow {
                 width: parent.width
                 spacing: Theme.space.s2
-                visible: Ai.configured && (win.attaching || Ai.selection !== "" || Ai.useClipboard || Ai.useScreen || Ai.useWindow || Ai.useSystem || Ai.useProject || Ai.useWeb || Ai.files.length > 0 || Ai.pickerOpen)
+                visible: Ai.configured && (win.attaching || Ai.selection !== "" || Ai.useClipboard || Ai.useScreen || Ai.useWindow || Ai.useSystem || Ai.useProject || Ai.useWeb || Ai.useNotes || Ai.files.length > 0 || Ai.pickerOpen)
                 ContextChip { visible: Ai.selection !== "" && Ai.messages.length === 0; kind: "selection"; on: Ai.useSelection
                               label: "Selection · " + Ai.selection.split(/\s+/).length + " words"; onClicked: Ai.useSelection = !Ai.useSelection }
-                ContextChip { visible: Ai.webMode !== "off" && (win.attaching || on); kind: "web"; on: Ai.useWeb; onClicked: Ai.useWeb = !Ai.useWeb }
+                ContextChip { visible: Ai.webMode !== "off" && (win.attaching || on); kind: "web"; on: Ai.useWeb; onClicked: { Ai.useWeb = !Ai.useWeb; if (Ai.useWeb) Ai.useNotes = false; } }
+                ContextChip { visible: Study.on && (win.attaching || on); kind: "books"; on: Ai.useNotes; onClicked: { Ai.useNotes = !Ai.useNotes; if (Ai.useNotes) Ai.useWeb = false; } }
                 ContextChip { visible: win.attaching || on; kind: "clipboard"; on: Ai.useClipboard; onClicked: Ai.useClipboard = !Ai.useClipboard }
                 ContextChip { visible: win.attaching || on; kind: "screen"; on: Ai.useScreen; enabled: Ai.vision; opacity: enabled ? 1 : 0.45
                               label: Ai.vision ? "Screen" : "Screen · needs a vision model"; onClicked: Ai.useScreen = !Ai.useScreen }
@@ -1096,8 +1097,8 @@ PanelWindow {
     }
 
     // ── pieces ──
-    function ctxIcon(k) { return ({ selection: "format_quote", clipboard: "content_paste", screen: "screenshot_monitor", window: "select_window", system: "monitor_heart", project: "commit", file: "attach_file", college: "school", notes: "edit_note", lens: "gesture", web: "travel_explore", mail: "mail" })[k] ?? "attach_file"; }
-    function ctxLabel(k) { return ({ selection: "Selection", clipboard: "Clipboard", screen: "Screen", window: "Window", system: "System", project: "Project", file: "Files", college: "Classes & marks", notes: "Notes", lens: "Circled", web: "Web", mail: "Your inbox" })[k] ?? k; }
+    function ctxIcon(k) { return ({ selection: "format_quote", clipboard: "content_paste", screen: "screenshot_monitor", window: "select_window", system: "monitor_heart", project: "commit", file: "attach_file", college: "school", notes: "edit_note", lens: "gesture", web: "travel_explore", books: "local_library", mail: "mail" })[k] ?? "attach_file"; }
+    function ctxLabel(k) { return ({ selection: "Selection", clipboard: "Clipboard", screen: "Screen", window: "Window", system: "System", project: "Project", file: "Files", college: "Classes & marks", notes: "Notes", lens: "Circled", web: "Web", books: "My notes", mail: "Your inbox" })[k] ?? k; }
     function fileIcon(name) {
         const e = (name.match(/\.([^.\/]+)$/)?.[1] ?? "").toLowerCase();
         if (e === "pdf") return "picture_as_pdf";

@@ -173,6 +173,50 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(self.S.safe_name("CAT 1 2025 Slot B2"), "CAT 1 2025 Slot B2")
         self.assertNotIn("/", self.S.safe_name("../../etc/passwd"))
 
+    def run_cmd(self, f, *a):
+        import contextlib, io, json
+        b = io.StringIO()
+        with contextlib.redirect_stdout(b):
+            f(*a)
+        return json.loads(b.getvalue())
+
+    def test_ask_finds_the_page(self):
+        S = self.S
+        with tempfile.TemporaryDirectory() as d:
+            S.ACAD, S.CACHE, S.LSTATE, S.STATE = d + "/A", d + "/c", d + "/s", d + "/s/study"
+            net = S.ACAD + "/Semester 4 (Current)/BACSE203 - Computer Networks/Revision & Cheat Sheets"
+            old = S.ACAD + "/Semester 3/BACSE106 - Operating Systems (OS)/Lecture Slides & Notes"
+            os.makedirs(net); os.makedirs(old)
+            pathlib.Path(net, "CN.md").write_text("# CN\n\n## Slow start\n\n" + "The congestion window doubles every round trip until it reaches the threshold. " * 3
+                                                  + "\n\n## Routing\n\n" + "Dijkstra finds the cheapest path from one router to all the others. " * 4)
+            pathlib.Path(old, "deadlock.txt").write_text("A deadlock needs mutual exclusion, hold and wait, no preemption and circular wait.")
+            self.assertEqual(self.run_cmd(S.cmd_index)["updated"], 2)
+            self.assertEqual(self.run_cmd(S.cmd_index)["updated"], 0)
+            r = self.run_cmd(S.cmd_ask, "how does slow start work in cn?")
+            self.assertEqual(r["sources"][0]["title"], "CN: Slow start")
+            self.assertTrue(r["sources"][0]["url"].startswith("https://notes.lumen/Semester%204"))
+            self.assertIn("circular wait", self.run_cmd(S.cmd_ask, "what is a deadlock in os")["sources"][0]["text"])
+            self.assertIn("error", self.run_cmd(S.cmd_ask, "who won the cricket world cup"))
+            self.assertEqual([x["name"] for x in self.run_cmd(S.cmd_search, "circular wait")["results"]], ["deadlock.txt"])
+            os.remove(old + "/deadlock.txt")
+            self.run_cmd(S.cmd_index)
+            self.assertIn("error", self.run_cmd(S.cmd_ask, "what is a deadlock"))
+
+    def test_mock_paper(self):
+        import random
+        S = self.S
+        bank = [{"id": "q%d" % i, "module": i % 5 + 1, "topic": "T%d" % (i // 2 if i > 15 else i), "marks": 10, "q": "?", "a": "!"} for i in range(20)]
+        for seed in range(30):
+            p = S.pick_questions(bank, "FAT", {}, {}, random.Random(seed))
+            self.assertEqual(sum(q["marks"] for q in p), 100)
+            self.assertEqual({q["module"] for q in p}, {1, 2, 3, 4, 5})
+            self.assertEqual(len({q["topic"] for q in p}), 10)
+            self.assertTrue(all(q["module"] in (1, 2) for q in S.pick_questions(bank, "CAT 1", {}, {}, random.Random(seed))))
+        # what you just had comes back less
+        had = {"q%d" % i: 3 for i in range(8)}
+        n = sum(q["id"] in had for seed in range(200) for q in S.pick_questions(bank, "FAT", had, {}, random.Random(seed)))
+        self.assertLess(n / 200, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

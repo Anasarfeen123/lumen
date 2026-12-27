@@ -29,7 +29,7 @@ FloatingWindow {
           pages: [{ id: "exams", label: "Exams" }, { id: "marks", label: "Marks" }, { id: "grades", label: "Grades" }] },
         // your studies (services/Study.qml · scripts/study.py)
         { id: "study",      icon: "auto_stories",       label: "Study",
-          pages: [{ id: "study", label: "Courses" }, { id: "papers", label: "Past papers" }, { id: "lectures", label: "Lectures" }, { id: "cards", label: "Flashcards" }, { id: "find", label: "Find notes" }] },
+          pages: [{ id: "study", label: "Courses" }, { id: "papers", label: "Past papers" }, { id: "lectures", label: "Lectures" }, { id: "mock", label: "Mock test" }, { id: "cards", label: "Flashcards" }, { id: "find", label: "Find notes" }] },
         { id: "campus",     icon: "account_balance",    label: "Campus",
           pages: [{ id: "campus", label: "Notices & fees" }, { id: "mess", label: "Mess menu" }, { id: "laundry", label: "Laundry" }, { id: "events", label: "Events & buses" }] }
     ]
@@ -175,7 +175,7 @@ FloatingWindow {
                 enabled: win.page === pageMotion.presentedKey
                 sourceComponent: ({ overview: overviewC, timetable: timetableC, attendance: attendanceC, marks: marksC,
                                     exams: examsC, grades: gradesC, campus: campusC, laundry: laundryC, mess: messC,
-                                    study: studyC, papers: papersC, lectures: lecturesC, cards: cardsC, find: findC, events: eventsC })[pageMotion.presentedKey.split(":")[0]] ?? overviewC
+                                    study: studyC, papers: papersC, lectures: lecturesC, cards: cardsC, mock: mockC, find: findC, events: eventsC })[pageMotion.presentedKey.split(":")[0]] ?? overviewC
                 transform: Translate { y: pageMotion.offset }
             }
         }
@@ -193,6 +193,7 @@ FloatingWindow {
     Component { id: studyC; StudyPage { onGo: p => win.page = p } }
     Component { id: papersC; PapersPage { course: win.pageArg } }
     Component { id: lecturesC; LecturesPage { course: win.pageArg || (Study.courses[0]?.code ?? "") } }
+    Component { id: mockC; MockPage { course: win.pageArg || (Study.courses[0]?.code ?? "") } }
     Component { id: cardsC; CardsPage { course: win.pageArg || (Study.courses[0]?.code ?? "") } }
     Component { id: findC; FindPage { query: win.pageArg } }
     Component { id: eventsC; EventsPage {} }

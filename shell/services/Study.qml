@@ -19,6 +19,7 @@ Singleton {
     id: root
     readonly property bool on: Amazecc.cfg?.enabled === true
     readonly property bool automates: Persist.automates && on
+    readonly property string academics: Quickshell.env("LUMEN_ACADEMICS") || Quickshell.env("HOME") + "/Academics"
     readonly property string script: Theme.lumenRoot + "/scripts/study.py"
 
     // ── data (also read by the app's pages) ──
@@ -94,6 +95,11 @@ Singleton {
     property var found: []
     function find(q) { findQuery = q; if (q.trim().length < 2) { found = []; return; } findSoon.restart(); }
     Timer { id: findSoon; interval: 220; onTriggered: { const q = root.findQuery; root.run(["search"].concat(q.trim().split(/\s+/)), r => { if (root.findQuery === q && r.ok) root.found = r.results; }); } }
+
+    // a PDF at a page (Okular can; anything else opens as usual)
+    function openAt(path, page) {
+        Quickshell.execDetached(["sh", "-c", 'case "$1" in *.pdf|*.PDF) [ "$2" -gt 0 ] && command -v okular >/dev/null && exec okular --page "$2" "$1" ;; esac; exec xdg-open "$1"', "sh", path, String(page)]);
+    }
 
     function papersFor(code, exam) {
         return papers.filter(p => p.code === code && (!exam || p.exam === exam));

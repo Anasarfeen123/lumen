@@ -65,7 +65,7 @@ AppPage {
             id: r
             required property var modelData
             width: parent.width; height: col.implicitHeight + 14; radius: Theme.radius.md
-            onClicked: Quickshell.execDetached(["xdg-open", modelData.path])
+            onClicked: Study.openAt(modelData.path, modelData.page ?? 0)
             Rectangle { anchors.fill: parent; radius: parent.radius; z: -1; color: Theme.withAlpha(Theme.surfaceElevated, 0.6); border.width: 1; border.color: Theme.border }
             LIcon { id: ic; x: Theme.space.s3; anchors.verticalCenter: parent.verticalCenter; size: 20; color: Theme.textSecondary
                     icon: /\.pdf$/i.test(r.modelData.name) ? "picture_as_pdf" : /\.(png|jpe?g)/i.test(r.modelData.name) ? "image" : "description" }
@@ -74,7 +74,7 @@ AppPage {
                 anchors { left: ic.right; leftMargin: Theme.space.s3; right: folderBtn.left; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
                 LText { width: parent.width; elide: Text.ElideMiddle; role: "bodyStrong"; text: r.modelData.name.replace(/\.ocr\.txt$/, " (photo, read)") }
                 LText { width: parent.width; elide: Text.ElideRight; role: "caption"; color: Theme.textMuted
-                        text: (r.modelData.course || "Academics") + (r.modelData.kind === "text" ? " · in the text" : " · in the name") }
+                        text: (r.modelData.course || "Academics") + (r.modelData.page ? " · page " + r.modelData.page + (r.modelData.hits > 1 ? " and " + (r.modelData.hits - 1) + " more" : "") : r.modelData.kind === "text" ? " · in the text" : " · in the name") }
                 LText { visible: r.modelData.snippet !== ""; width: parent.width; maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight; role: "caption"
                         color: Theme.textSecondary; text: "…" + r.modelData.snippet + "…" }
             }
