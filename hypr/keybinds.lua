@@ -33,8 +33,6 @@ local exec, global = hl.dsp.exec_cmd, hl.dsp.global
 -- ── Apps ──
 group("Apps")
 key("SUPER + Return", exec(terminal), "Terminal")
-key("SUPER + T", exec(terminal))
-key("CTRL + ALT + T", exec(terminal))
 -- Goes to the app if it's open; press again there for another window
 local jump = require("jump")
 key("SUPER + E", jump.to(A.files, { "dolphin", "nautilus" }, fileManager), "Files")
@@ -110,8 +108,6 @@ key("SUPER + ALT + left",  hl.dsp.window.resize({ x = -40, y = 0, relative = tru
 key("SUPER + ALT + right", hl.dsp.window.resize({ x = 40, y = 0, relative = true }),  nil, { repeating = true })
 key("SUPER + ALT + up",    hl.dsp.window.resize({ x = 0, y = -40, relative = true }), nil, { repeating = true })
 key("SUPER + ALT + down",  hl.dsp.window.resize({ x = 0, y = 40, relative = true }),  nil, { repeating = true })
-key("SUPER + Semicolon",  hl.dsp.layout("splitratio -0.1"), "Resize split", { repeating = true, fixed = true })
-key("SUPER + Apostrophe", hl.dsp.layout("splitratio +0.1"), nil, { repeating = true })
 -- Resize mode: bare arrows until Esc, Enter or any other key
 local arrow = false
 local function leave() hl.dispatch(hl.dsp.submap("reset")) end
@@ -158,7 +154,6 @@ for i = 1, 10 do
     key("SUPER + SHIFT + " .. k, hl.dsp.window.move({ workspace = i }), i == 1 and "Send window to 1…0 (follow)" or nil)
     key("SUPER + ALT + " .. k, hl.dsp.window.move({ workspace = i, follow = false }), i == 1 and "Send window to 1…0 (stay)" or nil)
 end
-key("SUPER + Tab", global("lumen:overview"), nil, { of = "Apps: Search" })
 key("SUPER + SHIFT + Tab", global("lumen:expose"), "All windows (Exposé)")
 key("CTRL + SUPER + right", hl.dsp.focus({ workspace = "r+1" }), "Next workspace")
 key("CTRL + SUPER + left",  hl.dsp.focus({ workspace = "r-1" }), "Previous workspace")
@@ -186,8 +181,6 @@ local function occupied(step)
 end
 key("CTRL + SUPER + ALT + right", occupied(1), "Next workspace with windows")
 key("CTRL + SUPER + ALT + left",  occupied(-1), "Previous workspace with windows")
-key("SUPER + Page_Down", hl.dsp.focus({ workspace = "r+1" }), nil, { of = "Workspaces: Next workspace" })
-key("SUPER + Page_Up",   hl.dsp.focus({ workspace = "r-1" }), nil, { of = "Workspaces: Previous workspace" })
 key("SUPER + SHIFT + Page_Down", hl.dsp.window.move({ workspace = "r+1" }), "Send window to next workspace")
 key("SUPER + SHIFT + Page_Up",   hl.dsp.window.move({ workspace = "r-1" }), "Send window to previous workspace")
 key("SUPER + mouse_down", hl.dsp.focus({ workspace = "r+1" }))
@@ -197,9 +190,7 @@ key("SUPER + mouse:276", hl.dsp.focus({ workspace = "r+1" }))
 key("SUPER + S", hl.dsp.workspace.toggle_special("scratch"), "Scratchpad")
 key("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:scratch", follow = false }), "Send window to scratchpad")
 key("F12", hl.dsp.workspace.toggle_special("term"), "Drop-down terminal")
-key("SUPER + grave", hl.dsp.workspace.toggle_special("term"))
 key("SUPER + SHIFT + M", hl.dsp.workspace.toggle_special("music"), "Music scratchpad")
-key("SUPER + SHIFT + grave", hl.dsp.workspace.toggle_special("music"))
 key("SUPER + SHIFT + Z", hl.dsp.workspace.toggle_special("whatsapp"), "WhatsApp scratchpad")
 
 -- ── Media & hardware keys (work on the lock screen) ──
@@ -362,8 +353,6 @@ key("SUPER + ALT + C", exec(ipc .. " caffeine toggle"), "Keep awake")
 group("Halo")
 key("CTRL + SUPER + Space", exec(ipc .. ' ai ask "/screen"'), "Ask Halo about the screen")
 group("Lumen")
-key("SUPER + B", global("lumen:planner"), nil, { of = "Control centre: Planner" })
-key("SUPER + comma", global("lumen:settings"), nil, { of = "Apps: Settings" })
 key("CTRL + SUPER + W", exec(ipc .. " inbox shareClipboard"), "Send the clipboard to WhatsApp")
 
 

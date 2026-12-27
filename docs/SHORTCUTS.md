@@ -76,7 +76,6 @@
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>→</kbd> | Take window to next / previous workspace |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> | Send window to the monitor above / below |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>← → ↑ ↓</kbd> | Resize window |
-| <kbd>Super</kbd> + <kbd>;</kbd> | Resize split |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>S</kbd> | Resize with just the arrow keys |
 | <kbd>Super</kbd> + <kbd>Drag</kbd> | Move with the mouse |
 | <kbd>Super</kbd> + <kbd>Right-drag</kbd> | Resize with the mouse |

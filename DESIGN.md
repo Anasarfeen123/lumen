@@ -425,7 +425,7 @@ Prefixes: `>` runs a command, `?` is web search only. Destructive actions need E
 
 | Key | Action |
 |---|---|
-| tap Super · Super+Space · Super+Tab | Open (search) |
+| tap Super · Super+Space | Open (search) |
 | Super+V / Super+. | Clipboard history / emoji |
 | ↑↓ · Tab · Ctrl+N/P | Select |
 | ↵ | Open or run; with an empty query, go to the selected workspace (←→) |
@@ -607,7 +607,7 @@ is kept; the *presentation* follows this document.
 | Top bar | Floating pills: workspaces · island · status | 3 | — |
 | OSD (volume/brightness) | Island compact state | 4 | hardware keys |
 | Media controls popup | Island expanded (media) | 4 | Super+M |
-| Overview (workspace grid + live window previews + search) | Overview: the launcher *is* the search field on top of the grid | 5 | tap Super / Super+Tab |
+| Overview (workspace grid + live window previews + search) | Overview: the launcher *is* the search field on top of the grid | 5 | tap Super / Super+Space |
 | Clipboard / emoji in overview | Launcher modes | 5 | Super+V / Super+. |
 | Notification popups | Island (single) + stacked cards (burst) | 6 | — |
 | Right sidebar (toggles, notifications, calendar) | Control Center ✓ (v2: Wi-Fi/Bluetooth wide tiles + a 4-column grid of round toggles and actions: Focus, Caffeine, Night light, Mic, Airplane, Power mode, Game mode, Dark/Light, Keyboard light, WARP and VPN when present, Record, Screenshot, Pick colour; now-playing card tinted by the album): Wi-Fi/Bluetooth/output lists, DND, night light, mic, power mode (saver ⇒ blur off), VPN (if configured), volume/brightness sliders, system stats (sampled only while open), notification history | 7 | Super+N |
