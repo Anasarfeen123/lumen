@@ -95,5 +95,28 @@ class File(unittest.TestCase):
         self.assertEqual([e["title"] for e in self.ask(do="state")["entries"]], ["b.org", "example.com"])
 
 
+class Site(unittest.TestCase):
+    def session(self, home, windows):
+        import ctypes
+        import struct
+        raw = json.dumps({"windows": windows}).encode()
+        lib = ctypes.CDLL("liblz4.so.1")
+        out = ctypes.create_string_buffer(lib.LZ4_compressBound(len(raw)))
+        n = lib.LZ4_compress_default(raw, out, len(raw), len(out))
+        f = Path(home) / ".librewolf/x.default/sessionstore-backups/recovery.jsonlz4"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"mozLz40\0" + struct.pack("<I", len(raw)) + out.raw[:n])
+
+    def test_the_tab_in_front(self):
+        tab = lambda *pages: {"index": len(pages), "entries": [{"title": t, "url": u} for t, u in pages]}
+        with tempfile.TemporaryDirectory() as home:
+            self.session(home, [{"selected": 2, "tabs": [tab(("Sign in", "https://other.example/")), tab(("Home", "https://a.org/"), ("Sign in", "https://www.bank.example/login")),
+                                                         tab(("News", "https://news.example/")), tab(("Same", "https://x.example/")), tab(("Same", "https://y.example/")), tab(("Local", "file:///etc/passwd"))]}])
+            self.assertEqual(V.tab_site("Sign in — LibreWolf", home), {"site": "bank.example", "sure": True})
+            self.assertEqual(V.tab_site("News — LibreWolf", home), {"site": "news.example", "sure": False})
+            for title in ("Same — LibreWolf", "Local — LibreWolf", "Home — LibreWolf", "", "Sign in — LibreWolf Private Browsing"):
+                self.assertEqual(V.tab_site(title, home)["site"], "", title)
+
+
 if __name__ == "__main__":
     unittest.main()

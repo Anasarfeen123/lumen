@@ -94,3 +94,52 @@ function on(events, date) {
     }
     return out.sort((x, y) => (y.allDay ? 1 : 0) - (x.allDay ? 1 : 0) || x.when - y.when);
 }
+
+// The free stretches between from and to (ms) that are at least `need` long. busy: [{ when, end }]
+function free(busy, from, to, need) {
+    const out = [];
+    let at = from;
+    for (const b of busy.slice().sort((a, b) => a.when - b.when)) {
+        const end = b.end > b.when ? b.end : b.when + 3600000;     // no end given: an hour
+        if (end <= at) continue;
+        if (b.when >= to) break;
+        if (b.when - at >= need) out.push([at, b.when]);
+        at = Math.max(at, end);
+    }
+    if (to - at >= need) out.push([at, to]);
+    return out;
+}
+// "a free hour tomorrow evening" → { need (ms), day (0 = today, or a weekday's date), from, to (hours), said, any }; null if it isn't asking for time
+function asksFree(text, now) {
+    const l = " " + text.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim() + " ";
+    if (!/ free | when i(?:'m| am) free | gap /.test(l)) return null;
+    let m, need = 3600000;
+    if ((m = / (\d+(?:\.\d+)?) (?:free )?(?:h|hours?|hrs?) /.exec(l))) need = Number(m[1]) * 3600000;
+    else if ((m = / (\d+) ?(?:free )?(?:m|mins?|minutes?) /.exec(l)) || (m = / (\d+)-?min(?:ute)? /.exec(l))) need = Number(m[1]) * 60000;
+    else if (/ half (?:an? )?(?:free )?hour | free half hour /.test(l)) need = 1800000;
+    else if (/ (?:couple of|two) (?:free )?hours /.test(l)) need = 7200000;
+    if (need < 300000 || need > 12 * 3600000) return null;
+    const today = midnight(now);
+    let day = null, any = false;
+    if (/ tomorrow | tmrw /.test(l)) day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    else if (/ today | tonight | this (?:morning|afternoon|evening) /.test(l)) day = today;
+    else if ((m = / (?:on |this |next )?(sun|mon|tue|wed|thu|fri|sat)[a-z]* /.exec(l))) day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((DAYS.indexOf(m[1]) - today.getDay() + 7) % 7 || 7));
+    else { day = today; any = true; }
+    let from = 8, to = 21;
+    if (/ morning /.test(l)) { from = 7; to = 12; }
+    else if (/ afternoon /.test(l)) { from = 12; to = 17; }
+    else if (/ evening | tonight /.test(l)) { from = 17; to = 22; }
+    const hour = (h, ap) => ap === "pm" && h < 12 ? h + 12 : ap === "am" && h === 12 ? 0 : !ap && h < 8 ? h + 12 : h;
+    if ((m = / between (\d{1,2}) ?(am|pm)? and (\d{1,2}) ?(am|pm)? /.exec(l))) { to = hour(+m[3], m[4]); from = hour(+m[1], m[2] || (+m[1] < +m[3] ? m[4] : "")); }
+    else {
+        if ((m = / after (\d{1,2}) ?(am|pm)? /.exec(l))) from = hour(+m[1], m[2]);
+        if ((m = / before (\d{1,2}) ?(am|pm)? /.exec(l))) to = hour(+m[1], m[2]);
+        if (from >= to) to = Math.min(24, from + 5);
+    }
+    return { need, day: day.getTime(), from, to, any };
+}
+// A request cut where a new thing to do starts: "add dinner with Sam and Rin fri 7pm and remind me an hour before"
+const STEP = "(?:add|put|schedule|book|plan|block|create|remind|note|make a note|find|turn|switch|set|open|launch|start|stop|play|pause|resume|mute|unmute|dim|lock|enable|disable|close|volume|brightness|dark|light|timer|stay|to-?do)";
+function cut(text) {
+    return text.trim().replace(/[.!]+$/, "").split(new RegExp("\\s*(?:[,;]\\s*(?:and\\s+)?(?:then\\s+)?|\\s+and\\s+(?:then\\s+|also\\s+)?|\\s+then\\s+)(?=" + STEP + "\\b)", "i")).map(p => p.trim()).filter(p => p);
+}

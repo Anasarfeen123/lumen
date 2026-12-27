@@ -15,6 +15,7 @@ Singleton {
     property string file: ""
     property var entries: []
     property var codes: ({})                // id → { code, until, period }
+    property var where: null                // { site, sure }: what the browser you came from shows
     property var shown: null                // { id, password, notes }: one, while you look at it
     property string error: ""
     property bool busy: false
@@ -30,6 +31,15 @@ Singleton {
     Process { id: sharedDir; property bool there: false; property bool known: false; running: true; command: ["test", "-d", root.home + "/Shared"]; onExited: code => { there = code === 0; known = true; } }
 
     function show() { error = ""; if (!sharedDir.running) ask({ do: "state", file: place }); open = true; }
+    // "accounts.google.com" and "mail.google.com" are one place; two people's pages on github.io aren't
+    readonly property var sharedHosts: /(?:^|\.)(?:github\.io|gitlab\.io|vercel\.app|netlify\.app|pages\.dev|workers\.dev|web\.app|firebaseapp\.com|blogspot\.com|herokuapp\.com|onrender\.com|duckdns\.org)$/
+    function hostOf(url) { return ((url ?? "").trim().match(/^(?:\w+:\/\/)?(?:[^\/@]*@)?([^\/:?#]+)/)?.[1] ?? "").toLowerCase().replace(/^www\./, ""); }
+    function placeOf(host) {
+        const p = host.split(".");
+        if (p.length < 3 || /^[\d.]+$/.test(host)) return host;
+        const deep = sharedHosts.test(host) || /^(?:com?|ac|gov|net|org|edu|nic|res|ernet)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2;
+        return p.slice(deep ? -3 : -2).join(".");
+    }
     function hide() { open = false; shown = null; made = ""; scanned = null; }
     function toggle() { open ? hide() : show(); }
     function ask(what) { if (!proc.running) proc.running = true; proc.write(JSON.stringify(what) + "\n");
@@ -56,6 +66,7 @@ Singleton {
         faceMissed = r.faceMissed ?? false;
         if (r.codes) { const c = {}, now = Date.now(); for (const x of r.codes) c[x.id] = { code: x.code, until: now + x.left * 1000, period: x.period }; codes = c; }
         if (r.shown && open) shown = r.shown;
+        if (r.where) where = r.where.site ? r.where : null;
         if (r.made) made = r.made;
         if (r.scanned) { scanned = r.scanned; open = true; }
         if (r.imported !== undefined) { imported = r.imported; open = true; Island.system("key", r.imported ? r.imported + " added to Passwords" : "Nothing new to add", ""); }

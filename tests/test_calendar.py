@@ -76,6 +76,28 @@ class Typed(unittest.TestCase):
         self.assertEqual(self.ask("t(next({when: +new Date(2027,0,1,9), repeat:'weekday'}, +new Date(2027,0,9)))"), "1-11 9:00")
         self.assertEqual(self.ask("[4,5,11].map(d => on([{when:+new Date(2027,0,4,9),repeat:'week'},{when:+new Date(2027,0,5),until:+new Date(2027,0,6),allDay:true}], new Date(2027,0,d)).length)"), [1, 1, 1])
 
+    def test_free_time(self):
+        # now is Wednesday 6 January, 10:00
+        for text, want in {
+            "find a free hour tomorrow": [60, "1-7 0:00", 8, 21, False],
+            "find 2 free hours on friday afternoon": [120, "1-8 0:00", 12, 17, False],
+            "find a free half hour this evening": [30, "1-6 0:00", 17, 22, False],
+            "find a free slot tomorrow after 5pm": [60, "1-7 0:00", 17, 21, False],
+            "find free time between 2 and 6 pm tomorrow": [60, "1-7 0:00", 14, 18, False],
+            "schedule gym for 45 min when i'm free": [45, "1-6 0:00", 8, 21, True],
+            "add gym tomorrow": None,
+        }.items():
+            got = self.ask(f"(w => w && [w.need / 60000, t(w.day), w.from, w.to, w.any])(asksFree({json.dumps(text)}, now))")
+            self.assertEqual(got, want, text)
+        at = "[[9,10],[10.5,12],[11,13]].map(([a,b]) => ({ when: +new Date(2027,0,7,0,a*60), end: +new Date(2027,0,7,0,b*60) }))"
+        self.assertEqual(self.ask(f"free({at}, +new Date(2027,0,7,8), +new Date(2027,0,7,15), 3600000).map(g => g.map(t))"), [["1-7 8:00", "1-7 9:00"], ["1-7 13:00", "1-7 15:00"]])
+        self.assertEqual(self.ask(f"free({at}, +new Date(2027,0,7,9), +new Date(2027,0,7,13), 3600000)"), [])
+
+    def test_cut_only_where_something_starts(self):
+        self.assertEqual(self.ask("cut('add event fri 7pm dinner with Sam and Rin, and remind me an hour before then open spotify')"),
+                         ["add event fri 7pm dinner with Sam and Rin", "remind me an hour before", "open spotify"])
+        self.assertEqual(self.ask("cut('add milk and eggs to my to-dos')"), ["add milk and eggs to my to-dos"])
+
 
 if __name__ == "__main__":
     unittest.main()

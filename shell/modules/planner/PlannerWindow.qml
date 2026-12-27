@@ -130,7 +130,7 @@ PanelWindow {
             tabMotion.snap(); flick.cancelFlick(); flick.animating = false; flick.contentY = 0;
             classes.dayOffset = 0; classes.whatIf = false;
         }
-        Connections { target: Planner; function onWantTabChanged() { if (Planner.wantTab) { win.go(Planner.wantTab); Planner.wantTab = ""; } } }
+        Connections { target: Planner; function onWantTabChanged() { if (Planner.wantTab && Planner.open) { win.go(Planner.wantTab); Planner.wantTab = ""; } } }
         PageTransition {
             id: tabMotion
             key: win.tab

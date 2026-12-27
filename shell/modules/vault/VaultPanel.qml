@@ -27,6 +27,7 @@ PanelWindow {
     property string from: ""                // the window you came from
     property double now: Date.now()
     property string newOtp: ""
+    property string warned: ""              // the entry you were told belongs to another site
 
     visible: panel.retained
     anchors { top: true; bottom: true; left: true; right: true }
@@ -40,7 +41,10 @@ PanelWindow {
 
     onShowingChanged: {
         if (!showing) { key.text = ""; again.text = ""; fPass.text = ""; return; }
-        from = (Hyprland.activeToplevel?.title ?? "").toLowerCase();
+        const w = Hyprland.activeToplevel, title = w?.title ?? "";
+        from = title.toLowerCase(); warned = "";
+        Vault.where = null;
+        if (/librewolf|firefox/i.test(w?.lastIpcObject?.class || w?.wayland?.appId || "")) Vault.ask({ do: "where", title });
         find.text = ""; current = 0; target = null; sure = false; stage = "list";
         if (Vault.scanned) fromScan();
         focusSoon.restart();
@@ -65,14 +69,19 @@ PanelWindow {
     Timer { running: win.showing && Vault.state === "open"; interval: 250; repeat: true; triggeredOnStart: true; onTriggered: win.now = Date.now() }
 
     function fits(e) {
+        const at = Vault.where ? Vault.placeOf(Vault.where.site) : "", mine = Vault.hostOf(e.url);
+        // the address is known: only that decides, unless the entry has none
+        if (at && mine) return Vault.placeOf(mine) === at;
         if (from === "") return false;
-        const host = (e.url.match(/^(?:\w+:\/\/)?(?:www\.)?([^\/:]+)/) ?? ["", ""])[1].split(".")[0].toLowerCase(), t = e.title.toLowerCase();
+        const host = mine.split(".")[0], t = e.title.toLowerCase();
+        if (at) return t.length > 2 && at.split(".")[0] === t.replace(/\s/g, "");
         return (t.length > 2 && from.includes(t)) || (host.length > 2 && from.includes(host));
     }
     readonly property var rows: {
         const q = find.text.trim().toLowerCase();
         const l = Vault.entries.filter(e => !q || (e.title + " " + e.user + " " + e.url).toLowerCase().includes(q));
-        return q ? l : l.filter(fits).concat(l.filter(e => !fits(e)));
+        const exact = e => Vault.hostOf(e.url) === Vault.where?.site, good = l.filter(fits);
+        return q ? l : good.filter(exact).concat(good.filter(e => !exact(e)), l.filter(e => !good.includes(e)));
     }
     onRowsChanged: current = Math.min(current, Math.max(0, rows.length - 1))
     readonly property var at: stage === "entry" ? target : rows[current]
@@ -83,6 +92,14 @@ PanelWindow {
         fTitle.text = e?.title ?? ""; fUser.text = e?.user ?? ""; fUrl.text = e?.url ?? ""; fPass.text = ""; fOtp.text = "";
         stage = "edit"; focusSoon.restart();
         if (!e) Vault.ask({ do: "make", length: 20 });
+    }
+    // A new one, for the page you're on
+    function fresh() {
+        edit(null);
+        if (!Vault.where) return;
+        const n = Vault.placeOf(Vault.where.site).split(".")[0];
+        fUrl.text = "https://" + Vault.where.site;
+        fTitle.text = n.charAt(0).toUpperCase() + n.slice(1);
     }
     function fromScan() {
         const s = Vault.scanned; Vault.scanned = null;
@@ -105,7 +122,7 @@ PanelWindow {
     function keysFor(e) {
         const ctrl = e.modifiers & Qt.ControlModifier, a = win.at;
         if (e.key === Qt.Key_Escape) win.back();
-        else if (ctrl && e.key === Qt.Key_N && Vault.state === "open" && win.stage === "list") win.edit(null);
+        else if (ctrl && e.key === Qt.Key_N && Vault.state === "open" && win.stage === "list") win.fresh();
         else if (Vault.state !== "open" || !["list", "entry"].includes(win.stage) || !a) return;
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (ctrl) typeInto(a); else copyAndGo(a, a.password ? "password" : "code"); }
         else if (ctrl && e.key === Qt.Key_B) copyAndGo(a, "user");
@@ -118,7 +135,16 @@ PanelWindow {
     }
     function copyAndGo(e, what) { Vault.copy(e.id, what); Vault.hide(); }
     // Its code is on the clipboard for the next page
-    function typeInto(e) { Vault.type(e.id, "login"); if (e.code) Vault.copy(e.id, "code"); }
+    function typeInto(e) {
+        const mine = Vault.hostOf(e.url), w = Vault.where;
+        if (w?.sure && mine && Vault.placeOf(mine) !== Vault.placeOf(w.site) && warned !== e.id) {
+            warned = e.id;
+            Vault.error = "This one is for " + mine + ", and the page is " + w.site + ". Again to type it anyway.";
+            return;
+        }
+        Vault.error = "";
+        Vault.type(e.id, "login"); if (e.code) Vault.copy(e.id, "code");
+    }
 
     MouseArea { anchors.fill: parent; onClicked: Vault.hide() }
 
@@ -149,13 +175,13 @@ PanelWindow {
                               LIcon { anchors.centerIn: parent; icon: "arrow_back"; size: 18; color: Theme.textMuted } }
                 LText { role: "heading"; textFormat: Text.PlainText; elide: Text.ElideRight
                         anchors { left: backBtn.visible ? backBtn.right : parent.left; leftMargin: backBtn.visible ? Theme.space.s2 : 0; right: tools.left; verticalCenter: parent.verticalCenter }
-                        text: Vault.state !== "open" || win.stage === "list" ? "Passwords" : win.stage === "more" ? "Settings" : win.target?.title ?? "New" }
+                        text: Vault.state !== "open" || win.stage === "list" ? (Vault.state === "open" && Vault.where ? "Passwords for " + Vault.where.site : "Passwords") : win.stage === "more" ? "Settings" : win.target?.title ?? "New" }
                 Row {
                     id: tools
                     visible: Vault.state === "open" && win.stage === "list"
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     spacing: 2
-                    Tool { icon: "add"; tip: "New"; onClicked: win.edit(null) }
+                    Tool { icon: "add"; tip: "New"; onClicked: win.fresh() }
                     Tool { icon: "qr_code_scanner"; tip: "Add a code from a QR on the screen"; onClicked: { Vault.open = false; Vault.ask({ do: "scan" }); } }
                     Tool { icon: "lock"; tip: "Lock now"; onClicked: { Vault.lock(); Vault.hide(); } }
                     Tool { icon: "settings"; tip: "Settings"; onClicked: { win.stage = "more"; panel.forceActiveFocus(); } }

@@ -361,9 +361,9 @@ Singleton {
         return q !== "" && !q.startsWith("/") && q.split(/\s+/).length <= 18 && !/[?`{]/.test(q) && !forModel.test(q)
             && !/^(what|when|where|which|whose|will|is|are|am|do|does|did|has|have|calculate|translate|command|code|list|give|define|fix|a train)\b/i.test(q);
     }
-    readonly property string canDo: "You can't change this computer yourself, but you can offer one action as a button. Only if the user wants something done on the computer, finish with one last line: DO: followed by exactly one of: "
-        + "volume N | brightness N | open APP | dark theme | light theme | turn on night light | turn off night light | turn on do not disturb | turn off do not disturb | timer N min | play SONG | pause music | take a screenshot. Never write DO: for ordinary questions. Never say you did it.\n"
-        + "Example: \"this room is gloomy, I can barely read the display\" -> \"A brighter screen should help.\nDO: brightness 90\". \"put on something calm\" -> \"Something calm it is.\nDO: play calm piano\". \"what is a kernel?\" -> just the answer."
+    readonly property string canDo: "You can't change this computer yourself, but you can offer actions as a button. Only if the user wants something done on the computer, finish with a last line for each action (at most four): DO: followed by exactly one of: "
+        + "volume N | brightness N | open APP | dark theme | light theme | turn on night light | turn off night light | turn on do not disturb | turn off do not disturb | timer N min | play SONG | pause music | take a screenshot | to-do: TEXT | add event DAY TIME TITLE | remind me in N min to TEXT. Never write DO: for ordinary questions. Never say you did it.\n"
+        + "Example: \"this room is gloomy, I can barely read the display\" -> \"A brighter screen should help.\nDO: brightness 90\". \"put on something calm\" -> \"Something calm it is.\nDO: play calm piano\". \"I am about to give a presentation\" -> \"Good luck! I can get the screen ready.\nDO: brightness 100\nDO: turn on do not disturb\". \"what is a kernel?\" -> just the answer."
     // Halo shows Markdown, not LaTeX: "$1300 \div 60 \approx 21.7$" → "1300 ÷ 60 ≈ 21.7". Code and prices ("$5") stay.
     function plainMaths(text) {
         const signs = { times: "×", cdot: "·", div: "÷", approx: "≈", ge: "≥", geq: "≥", le: "≤", leq: "≤", ne: "≠", neq: "≠", pm: "±", Rightarrow: "⇒", implies: "⇒", rightarrow: "→", to: "→", quad: " ", left: "", right: "" };
@@ -374,14 +374,24 @@ Singleton {
                   .replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, (all, m) => /[\\=+×^]|^[A-Za-z]$|^[\d.,]+$/.test(m) ? plain(m) : all)).join("");
     }
     // the last line only, so an answer that happens to contain "Do:" is left alone
-    readonly property var offered: /(?:^|\n)\s*[*`]*DO:\s*[*`]*\s*([^\n]+?)[\s*`.]*$/i
-    function clean(text) { return text.replace(/(?:^|\n)\s*[*`]*DO:[^\n]*\s*$/i, "").replace(/\s+$/, ""); }
+    readonly property var offered: /(?:(?:^|\n)\s*[-*`]*\s*DO:[^\n]*)+\s*$/i
+    function clean(text) { return text.replace(offered, "").replace(/\s+$/, ""); }
     function offer(text) {
         const m = offered.exec(text);
-        // the answer may quote a page or a file: a short list of harmless things, and you press the button
-        if (!m || m[1].length > 80 || /\b(SONG|APP|N)\b/.test(m[1]) || !/^(volume \d|brightness \d|open [\w .-]+$|(dark|light) theme|turn (on|off) (night light|do not disturb)|timer \d|play \S|pause music|take a screenshot)/i.test(m[1])) return null;
-        const it = before(m[1]) ?? Halo.known(m[1]);
-        if (!it || it.already || it.ask) return null;
-        return { icon: it.glyph, title: it.title, text: "", tone: "normal", actions: [chip("Do it", "check", () => Halo.handle(m[1], "panel"))] };
+        if (!m) return null;
+        const steps = [], seen = [];
+        for (const line of m[0].split("\n")) {
+            const d = /DO:\s*[*`]*\s*(.+?)[\s*`.]*$/i.exec(line)?.[1];
+            if (!d) continue;
+            // the answer may quote a page or a file: a short list of harmless things, and you press the button
+            if (d.length > 80 || /\b(SONG|APP|TEXT|TITLE|DAY|TIME|N)\b/.test(d) || !/^(volume \d|brightness \d|open [\w .-]+$|(dark|light) theme|turn (on|off) (night light|do not disturb)|timer \d|play \S|pause music|take a screenshot|to-?do: \S|add event \S|remind me (in|at|tomorrow)\b)/i.test(d)) continue;
+            const it = before(d) ?? Halo.known(d);
+            if (!it || it.already || it.ask || (it.own && !it.run) || seen.includes(it.title)) continue;
+            seen.push(it.title);
+            steps.push({ said: d, title: HaloPlan.ahead(it.title), glyph: it.glyph, run: it.run });
+        }
+        if (!steps.length) return null;
+        if (steps.length === 1) return { icon: steps[0].glyph, title: steps[0].title, text: "", tone: "normal", actions: [chip("Do it", "check", () => Halo.handle(steps[0].said, "panel"))] };
+        return HaloPlan.card(steps.slice(0, 4));
     }
 }

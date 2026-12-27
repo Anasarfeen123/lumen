@@ -50,6 +50,57 @@ KEEP_COPIES = 5
 KEYRING = ["application", "lumen", "type", "vault"]
 
 
+# ── which site the browser shows ────────────────────────────────────────────
+# Firefox and LibreWolf write their open tabs to a file every 15 seconds. The window's
+# title is looked up there, so Passwords knows the address and not just what the page
+# calls itself. Nothing of it is kept. Private windows are never in that file.
+BROWSERS = (".librewolf", ".config/librewolf/librewolf", ".mozilla/firefox", ".config/mozilla/firefox")
+
+
+def mozlz4(raw):
+    if raw[:8] != b"mozLz40\0":
+        raise ValueError("not a session file")
+    size = struct.unpack("<I", raw[8:12])[0]
+    if size > 200_000_000:
+        raise ValueError("too big")
+    lib = ctypes.CDLL("liblz4.so.1")
+    out = ctypes.create_string_buffer(size)
+    if lib.LZ4_decompress_safe(raw[12:], out, len(raw) - 12, size) != size:
+        raise ValueError("damaged")
+    return out.raw
+
+
+def tab_site(title, home=None):
+    """{"site": host, "sure": bool} for a window title; site is "" when it can't tell. sure: it's the tab in front of a window."""
+    title = re.sub(r"\s+[—–-]\s+(LibreWolf|Mozilla Firefox|Firefox)$", "", title or "").strip()
+    none = {"site": "", "sure": False}
+    if not title or re.search(r"Private Browsing$", title):
+        return none
+    front, others = set(), set()
+    for root in BROWSERS:
+        for f in (Path(home or Path.home()) / root).glob("*/sessionstore-backups/recovery.jsonlz4"):
+            try:
+                if time.time() - f.stat().st_mtime > 7 * 86400:
+                    continue
+                d = json.loads(mozlz4(f.read_bytes()))
+            except (OSError, ValueError, AttributeError):
+                continue
+            for w in d.get("windows", []):
+                for i, tab in enumerate(w.get("tabs", []), 1):
+                    seen = tab.get("entries") or []
+                    if not seen:
+                        continue
+                    e = seen[min(max(tab.get("index", len(seen)), 1), len(seen)) - 1]
+                    if (e.get("title") or "").strip() != title:
+                        continue
+                    u = urllib.parse.urlsplit(e.get("url", ""))
+                    if u.scheme in ("http", "https") and u.hostname:
+                        (front if i == w.get("selected") else others).add(re.sub(r"^www\.", "", u.hostname.lower()))
+    if len(front) == 1:
+        return {"site": front.pop(), "sure": True}
+    return {"site": others.pop(), "sure": False} if not front and len(others) == 1 else none
+
+
 # ── sign-in codes (RFC 6238) ────────────────────────────────────────────────
 def secret_bytes(s):
     s = re.sub(r"[\s-]", "", s).upper().rstrip("=")
@@ -349,6 +400,9 @@ class Vault:
                 return {"error": "Nothing to type"}
             subprocess.run(["wtype", *args], input=text, text=True)
         return {"typed": r["what"]}
+
+    def do_where(self, r):
+        return {"where": tab_site(r.get("title"))}
 
     def do_make(self, r):
         return {"made": make(r.get("length", 20), r.get("words", False))}

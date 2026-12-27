@@ -318,7 +318,7 @@ Singleton {
         }
         return out;
     }
-    function can(raw) { return !!(steps(raw) || intent(raw)); }
+    function can(raw) { return !!(steps(raw) || HaloPlan.plan(raw) || intent(raw)); }
 
     // ── "undo that": the sound, the light, the theme, Do Not Disturb… as they were ──
     property var before: null           // how things were before the last thing Halo did
@@ -680,6 +680,9 @@ Singleton {
             say({ key: "act", icon: "done_all", title: many.map(s => s.plain || s.already ? s.title : (s.doneTitle ?? s.title)).join(" · "), level: "asked", tone: "happy", duration: 5000 });
             return true;
         }
+        // several things, or one that needs your time worked out: shown first, done once you say so
+        const plan = HaloPlan.plan(raw);
+        if (plan) { HaloPlan.show(plan); return true; }
         const it = intent(raw);
         if (!it) return false;
         if (!/^(again|once more|same again|repeat that|(a (bit|little) )?(more|less)|undo.*)$/i.test(bare(raw))) HaloSense.did(bare(raw), it.title);
@@ -800,7 +803,7 @@ Singleton {
         function say(title: string, text: string): void { root.say({ key: "ipc", icon: "auto_awesome", title, text, level: "asked" }); }
         function handle(text: string): bool { return root.handle(text, "island"); }
         // what Halo would do with it, without doing it
-        function check(text: string): string { const many = root.steps(text); if (many) return many.map(s => s.doneTitle ?? s.title).join(" + "); const it = root.intent(text); return it ? (it.ask ? "asks: " : "") + (it.doneTitle ?? it.title) : "(not mine — the model)"; }
+        function check(text: string): string { const p = root.steps(text) ? null : HaloPlan.plan(text); if (p) return p.none ?? p.found?.title ?? "plan: " + p.steps.map(s => s.title).join(" + "); const many = root.steps(text); if (many) return many.map(s => s.doneTitle ?? s.title).join(" + "); const it = root.intent(text); return it ? (it.ask ? "asks: " : "") + (it.doneTitle ?? it.title) : "(not mine — the model)"; }
         function state(): string { return JSON.stringify({ quiet: root.quietWhy, islandHovered: Island.hovered, variant: Island.variant }); }
     }
 }

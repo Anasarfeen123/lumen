@@ -28,6 +28,7 @@ The installer uses `sudo` only for your package manager and, if you ask, for one
 - The open file is only in the memory of `scripts/vault.py`. It locks after a few minutes, with the screen, and on sleep.
 - A copied password isn't kept in the clipboard history and is cleared after 30 seconds.
 - **Unlocking with your face** keeps the master password in your login keyring, which is open while you're logged in. A program running as you could read it there. Leave it off if that matters to you.
+- **Which site you're on** is read from the tab list that Firefox and LibreWolf save every 15 seconds, when you open Passwords over them. Only the address of the tab you're looking at is used, and it isn't stored. A page opened in the last few seconds, or a private window, isn't in that list, so then only the window's title is compared: look at the address yourself before typing a password.
 - Keeping sign-in codes beside passwords is handy, but one unlocked file then holds both.
 
 ## Locked apps

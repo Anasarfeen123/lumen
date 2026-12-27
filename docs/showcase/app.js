@@ -399,14 +399,15 @@
   // ── Gallery + lightbox ──
   const shots = [
     ["01-desktop", "The desktop: one floating glass bar"], ["02-empty-workspace", "An empty workspace: three pills"], ["03-overview", "Overview and search"],
-    ["04-control-centre", "Control centre"], ["05-notifications", "Notifications"], ["06-planner", "Planner"], ["07-ai", "Lumen Halo explaining an error"],
-    ["08-switcher", "Alt+Tab switcher"], ["09-lock-screen", "Lock screen"], ["10-island-states", "Island states"], ["11-cheatsheet", "Shortcut cheatsheet"],
-    ["12-power-menu", "Power menu"], ["13-app-menu", "App menu"], ["14-wallpapers", "Wallpaper picker"], ["15-password-prompt", "Admin password prompt"],
-    ["16-focus-modes", "Focus modes"], ["17-sound", "Sound and per-app volume"], ["18-settings-appearance", "Settings: Appearance"], ["18-settings-updates", "Settings: Updates"],
-    ["19-halo", "Lumen Halo: answer with runnable commands"], ["20-device-card", "A new display, announced by the island"], ["21-control-wifi", "Wi-Fi: connected, saved and nearby"], ["22-settings-advanced", "Settings: Advanced health check"], ["23-dolphin", "Dolphin in Lumen colours"],
-    ["24-ribbon", "The Ribbon: window strip, chips and vitals"], ["25-peek", "Peek: live preview with CPU and memory"], ["26-drop-zone", "Drop Zone"], ["27-lumen-link", "Lumen Link: connect on any network"],
-    ["28-backup", "Backup & recovery"], ["29-halo-whatsapp", "Halo drafts a WhatsApp message"], ["30-halo-rename", "Halo renames files (you apply)"], ["31-lyrics", "Synced lyrics in the island"],
-    ["32-whatsapp-island", "WhatsApp in the island"], ["33-whatsapp-reply", "Quick reply (Super+Shift+W)"], ["34-now-timeline", "The Now timeline"], ["35-screen-time", "Your week: screen time"],
+    ["04-control-centre", "Control centre"], ["05-notifications", "Notifications"], ["06-planner", "Planner"],
+    ["16-calendar", "Your calendars, with a Join button"], ["23-mail", "New mail, its sign-in code ready to copy"], ["08-switcher", "Alt+Tab switcher"],
+    ["36-snap-layouts", "Snap layouts"], ["24-ribbon", "The Ribbon"], ["25-peek", "Peek: a live preview with CPU and memory"],
+    ["10-island-states", "Island states"], ["20-device-card", "A new display, announced by the island"], ["19-halo", "Lumen Halo"],
+    ["07-halo-plan", "Halo: several steps, one confirmation"], ["22-halo-web", "Halo looks it up, with its sources"], ["29-halo-whatsapp", "Halo drafts a WhatsApp message"],
+    ["30-halo-rename", "Halo renames files (you apply)"], ["13-passwords", "Passwords and sign-in codes"], ["17-phone", "Your phone, in the control centre"],
+    ["21-ink", "Draw on the screen"], ["32-whatsapp-island", "WhatsApp in the island"], ["26-drop-zone", "Drop Zone"],
+    ["09-lock-screen", "Lock screen"], ["15-password-prompt", "Admin password prompt"], ["12-power-menu", "Power menu"],
+    ["18-settings-appearance", "Settings: Appearance"], ["14-wallpapers", "Wallpaper picker"], ["11-cheatsheet", "Shortcut cheatsheet"],
   ];
   const gg = $("#gallery-grid");
   gg.innerHTML = shots.map(([f, c], i) => `<button data-i="${i}" aria-label="Enlarge: ${esc(c)}"><img src="img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async"><span>${esc(c)}</span></button>`).join("");

@@ -209,7 +209,7 @@ def plain(markup):
 
 
 def searx(q, base):
-    d = ask(base.rstrip("/") + "/search", {"q": q, "format": "json", **({"time_range": "week"} if FRESH.search(q) else {})})
+    d = ask(base.rstrip("/") + "/search", {"q": q, "format": "json", **({"time_range": "week"} if FRESH.search(q) else {})}, timeout=6)
     return [source(r.get("title"), r["url"], r.get("content") or "", r.get("publishedDate") or "") for r in d.get("results", [])[:5] if r.get("url")]
 
 
@@ -287,7 +287,7 @@ def look(q):
             break
     if found:
         # a snippet is often enough; the best pages themselves usually have the number or the date
-        release, *pages = together([lambda: github(q)] + [lambda s=s: read(s["url"], 6, True) for s in found[:3]], 7)
+        release, *pages = together([lambda: github(q)] + [lambda s=s: read(s["url"], 4, True) for s in found[:3]], 4.5)
         for s, p in zip(found, pages):
             if p and len(p.get("text") or "") > 200:
                 s["text"] = s["text"][:900] + "\n" + about(p["text"], q, 1100)

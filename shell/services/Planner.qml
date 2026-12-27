@@ -110,6 +110,10 @@ Singleton {
     function putBack() { if (removed) data.events = data.events.concat([removed]); removed = null; }
     // an .ics file's events, as your own
     function bringIn(list) { data.events = data.events.concat(list.map(e => ({ title: e.title, when: e.when, end: e.end, allDay: e.allDay, until: e.until, place: e.location, call: e.call, reminded: e.allDay }))); }
+    // Everything as it is now, and back to it (undoing what Halo put in)
+    function keep() { return { events: data.events, todos: data.todos, notes }; }
+    function same(k) { return JSON.stringify(k) === JSON.stringify(keep()); }
+    function backTo(k) { data.events = k.events; data.todos = k.todos; setNotes(k.notes); }
     // An event at an exact time (Halo's study plan)
     function addEventAt(title, when, allDay) {
         data.events = data.events.concat([{ title, when, allDay: !!allDay }]).sort((a, b) => a.when - b.when);

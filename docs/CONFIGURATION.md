@@ -109,3 +109,24 @@ Settings → Halo chooses where answers come from:
 - **Claude**: your own Anthropic API key, stored in `~/.local/state/lumen/ai/` (mode 600).
 
 `scripts/ai.sh` is Halo's only connection to a model; `scripts/halo-context.sh` reads context (system snapshot, focused window, project diff, clipboard) only for the chips you turn on.
+
+## Your own search
+
+Halo can use a [SearXNG](https://docs.searxng.org) on a server of yours, with no account and no monthly limit. In its `settings.yml`:
+
+```yaml
+use_default_settings: true
+server:
+  secret_key: "a long random text"
+  limiter: false        # only if just your own devices can reach it
+search:
+  formats: [html, json] # Halo needs json
+```
+
+```sh
+docker run -d --name searxng --restart unless-stopped --memory 512m \
+  -p YOUR-PRIVATE-ADDRESS:8888:8080 \
+  -v "$PWD/settings.yml:/etc/searxng/settings.yml:ro" searxng/searxng
+```
+
+Use an address only your devices reach, such as the server's Tailscale one, not `0.0.0.0`. Then put `http://that-address:8888` in Settings → Halo → Internet.

@@ -881,7 +881,7 @@ Singleton {
             flush.stop();
             const lastAsk = root.askHistory.filter(m => m.role === "user").slice(-1)[0];
             const said = root.streamText + root._pendingTokens, offer = !lastAsk?.web && HaloSense.mayDo(lastAsk?.shown) ? HaloSense.offer(said) : null;
-            const answer = root.cite(HaloSense.plainMaths(HaloSense.clean(said)) || (offer ? offer.title + "?" : said), lastAsk?.web);
+            const answer = root.cite(HaloSense.plainMaths(HaloSense.clean(said)) || (offer ? offer.title.replace(/\?$/, "") + "?" : said), lastAsk?.web);
             AiRouter.answered(root.routed?.provider ?? root.provider, root.askOut || Math.ceil(answer.length / 4));
             root.streamText = ""; root._pendingTokens = "";
             root.slow = false; slowTimer.stop();
