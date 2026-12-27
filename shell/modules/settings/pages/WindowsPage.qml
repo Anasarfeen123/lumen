@@ -12,6 +12,14 @@ Page {
     id: page
 
     readonly property var prefs: Theme.tokens.prefs ?? ({})
+    property bool canWobble: false          // Hyprland 0.57 and later
+    Process {
+        running: true
+        command: ["hyprctl", "version", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { const v = JSON.parse(text).version.split("."); page.canWobble = +v[0] > 0 || +v[1] >= 57; } catch (e) {} }
+        }
+    }
     function set(k, v) { SettingsState.lumen(["set", k, v]); }
 
     Group {
@@ -63,6 +71,13 @@ Page {
                 current: prefs.anim_speed ?? "normal"
                 onPicked: id => set("anim_speed", id)
             }
+        }
+        SetRow {
+            visible: page.canWobble
+            icon: "waves"
+            title: "Wobbly windows"
+            description: "They sway a little as you move them. Not in games or with reduced motion"
+            LSwitch { checked: (prefs.wobble ?? "off") === "on"; onToggled: set("wobble", checked ? "off" : "on") }
         }
         SetRow {
             icon: "mouse"

@@ -7,7 +7,7 @@
 #   lumen accent-hue <0-360>         set the wallpaper-derived accent hue (used by the picker)
 #   lumen clock <12h|24h>  ·  lumen motion <full|reduced>  ·  lumen reload
 #   lumen set <gaps|corners|border|anim_speed|follow_mouse|cursor|cursor_size|idle_lock|idle_sleep|
-#              accent_style|accent_intensity|glass_level|motion_scale|pointer_speed|accel|natural_scroll|
+#              accent_style|accent_intensity|glass_level|wobble|motion_scale|pointer_speed|accel|natural_scroll|
 #              tap_click|scroll_speed|dwt|left_handed|kb_repeat_delay|kb_repeat_rate|kb_layout> <value>
 #   lumen check                     contrast report for the active theme
 #   lumen bench [--json] [--cpu N]  what the running shell costs: memory, CPU, startup
@@ -165,6 +165,7 @@ case ${1:-} in
                 gsettings set org.gnome.desktop.interface cursor-theme "$cur" 2>/dev/null || true
                 gsettings set org.gnome.desktop.interface cursor-size "$size" 2>/dev/null || true ;;
             surface_tint=off|surface_tint=soft|surface_tint=rich|\
+            wobble=on|wobble=off|\
             accent_style=adaptive|accent_style=exact|accent_style=subtle|accent_style=mono)
                 set_state "$2" "$3"; reload ;;
             # Mouse, touchpad and keyboard (Settings → Mouse & touchpad / Keyboard)

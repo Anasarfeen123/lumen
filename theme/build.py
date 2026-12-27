@@ -263,7 +263,7 @@ def resolve(theme_name: str | None, accent_name: str | None, accent_hue: float |
                                                   ("cursor", "Bibata-Modern-Classic"), ("cursor_size", "24"),
                                                   ("pointer_hide", "5"), ("pointer_hide_typing", "on"),
                                                   ("accent_style", "adaptive"), ("accent_intensity", "100"), ("surface_tint", "soft"),
-                                                  ("glass_level", "50"), ("motion_scale", ""),
+                                                  ("glass_level", "50"), ("wobble", "off"), ("motion_scale", ""),
                                                   ("pointer_speed", "0"), ("accel", "adaptive"), ("natural_scroll", "on"),
                                                   ("tap_click", "on"), ("scroll_speed", "70"), ("dwt", "on"), ("left_handed", "off"),
                                                   ("kb_repeat_delay", "250"), ("kb_repeat_rate", "35"), ("kb_layout", "us"),
@@ -395,6 +395,8 @@ def emit_hypr_lua(t: dict) -> str:
                     "app_inactive": op(w["app_inactive"]), "glass_active": op(w["glass_app_active"]),
                     "glass_inactive": op(w["glass_app_inactive"])},
         "blur": dict(t["blur"]),
+        # Hyprland 0.57+: windows that wobble as you move them
+        "wobble": t["prefs"].get("wobble") == "on" and not m["reduced"],
         "shadow_range": t["shadow"]["range"], "shadow_power": t["shadow"]["render_power"],
         "t": {"micro": dur(m["micro"]), "normal": dur(m["normal"]), "large": dur(m["large"]),
               "window": dur(m["window"]), "normal_exit": dur(m["normal"], True), "window_exit": dur(m["window"], True)},

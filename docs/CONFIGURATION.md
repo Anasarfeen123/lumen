@@ -31,6 +31,7 @@ lumen set idle_sleep 15|30|60|battery|never
 lumen set accent_style exact|adaptive|subtle|mono
 lumen set accent_intensity 50-130           # percent
 lumen set glass_level 0-100                 # how frosted panels and windows are
+lumen set wobble on|off                     # windows wobble as you move them (Hyprland 0.57+)
 lumen set surface_tint off|soft|rich          # panels lean towards the accent
 lumen set motion_scale 50-200               # animation speed, percent
 lumen reload                               # reload Hyprland and the shell

@@ -118,3 +118,16 @@ hl.config({
         no_donation_nag = true,
     },
 })
+
+-- Hyprland 0.57 and later. Its frost scatters what is behind the glass a little, where the plain
+-- blur only softens it. Wobble: gentle, only while a window moves; never in a game
+local major, minor = tostring(hl.version and hl.version() or ""):match("^(%d+)%.(%d+)")
+if major and (tonumber(major) > 0 or tonumber(minor) >= 57) then
+    hl.config({
+        decoration = {
+            blur = { variant = "frost" },
+            wobble = { enabled = LM.wobble or false, intensity = 0.12, stiffness = 240, damping = 16 },
+        },
+    })
+    if LM.wobble then hl.window_rule({ match = { class = "^(steam_app_.*|gamescope)$" }, no_wobble = true }) end
+end
