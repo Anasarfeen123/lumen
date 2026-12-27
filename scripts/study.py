@@ -225,7 +225,40 @@ def download_drive(fid, dest):
 
 
 def pyq_state():
-    return read_json(os.path.join(STATE, "pyq.json"), {"fetchedAt": 0, "papers": []})
+    st = read_json(os.path.join(STATE, "pyq.json"), {"fetchedAt": 0, "papers": []})
+    if follow_moved(st.get("papers", [])):
+        write_json(os.path.join(STATE, "pyq.json"), st)
+    return st
+
+
+def follow_moved(papers):
+    """Papers whose folder was renamed (a new semester: "(Current)" goes) or that you
+    moved within their course: found again by name and contents. True if any changed."""
+    lost = {}
+    for p in papers:
+        if p.get("path") and not p.get("gone") and not os.path.exists(p["path"]):
+            lost.setdefault((p.get("code") or "").upper(), []).append(p)
+    if not lost or not os.path.isdir(ACAD):
+        return False
+    for code, ps in lost.items():
+        by_name, by_hash = {}, None
+        for sem in sorted(os.listdir(ACAD)):
+            for d in glob.glob(os.path.join(glob.escape(os.path.join(ACAD, sem)), glob.escape(code) + "*")) if code else []:
+                for root, _, files in os.walk(os.path.join(d, "Exams & Question Papers")):
+                    for f in files:
+                        by_name.setdefault(f, []).append(os.path.join(root, f))
+        for p in ps:
+            want = p.get("sha1")
+            hit = next((x for x in by_name.get(os.path.basename(p["path"]), []) if not want or sha1_file(x) == want), None)
+            if not hit and want:
+                if by_hash is None:
+                    by_hash = {sha1_file(x): x for xs in by_name.values() for x in xs}
+                hit = by_hash.get(want)
+            if hit:
+                p["path"] = hit
+            else:
+                p["gone"] = True                    # you deleted it: don't look again
+    return True
 
 
 def progress():

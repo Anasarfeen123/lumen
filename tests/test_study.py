@@ -21,6 +21,24 @@ class StudyTests(unittest.TestCase):
         self.dbms = {"code": "BACSE202", "title": "Database Systems", "folder": "/x/BACSE202 - Database Systems (DBMS)"}
         self.moc = {"code": "BACSE201", "title": "Models of Computation", "folder": "/x/BACSE201 - Models of Computation (MOC)"}
 
+    def test_papers_follow_a_renamed_semester(self):
+        S = self.S
+        with tempfile.TemporaryDirectory() as d:
+            S.ACAD = d
+            new = os.path.join(d, "Semester 3", "BACSE202 - Database Systems", "Exams & Question Papers")
+            os.makedirs(new + "/PYQs")
+            for name, text in (("PYQs/CAT 1.pdf", "a"), ("PYQs/FAT 2023.pdf", "b"), ("CAT 2.pdf", "changed")):
+                with open(os.path.join(new, name), "w") as f:
+                    f.write(text)
+            old = d + "/Semester 3 (Current)/BACSE202 - Database Systems/Exams & Question Papers/PYQs/"
+            sha = lambda t: __import__("hashlib").sha1(t.encode()).hexdigest()
+            ps = [{"code": "BACSE202", "path": old + "CAT 1.pdf", "sha1": sha("a")}, {"code": "BACSE202", "path": old + "FAT year 2023.pdf", "sha1": sha("b")},
+                  {"code": "BACSE202", "path": old + "CAT 2.pdf", "sha1": sha("c")}]
+            self.assertTrue(S.follow_moved(ps))
+            self.assertEqual([os.path.relpath(p["path"], new) for p in ps[:2]], ["PYQs/CAT 1.pdf", "PYQs/FAT 2023.pdf"])
+            self.assertTrue(ps[2]["gone"])
+            self.assertFalse(S.follow_moved(ps))
+
     def test_exam_type(self):
         S = self.S
         self.assertEqual(S.exam_type("CAT1"), "CAT 1")
