@@ -25,8 +25,12 @@ if [ "$(stat -f -c %T /)" = btrfs ] && command -v btrfs >/dev/null; then
 fi
 
 if command -v dnf >/dev/null; then
-    [ "$1" = hold ] && exec dnf upgrade --refresh -y --exclude='hypr*,aquamarine*,xdg-desktop-portal-hyprland*,quickshell*'
-    exec dnf upgrade --refresh -y
+    # dnf can stop at a package's signature and still not say it failed: look at what is installed
+    installed() { rpm -qa --qf '%{NAME} %{EVR} %{ARCH}\n' | grep -v '^gpg-pubkey ' | sort | sha256sum; }
+    before=$(installed)
+    if [ "$1" = hold ]; then dnf upgrade --refresh -y --exclude='hypr*,aquamarine*,xdg-desktop-portal-hyprland*,quickshell*'
+    else dnf upgrade --refresh -y; fi
+    [ "$(installed)" != "$before" ] || { echo "Nothing was installed. The lines above say which package stopped it." >&2; exit 1; }
 elif command -v pacman >/dev/null; then exec pacman -Syu --noconfirm        # (holding packages back breaks Arch)
 elif command -v apt-get >/dev/null; then apt-get update && exec env DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
 elif command -v zypper >/dev/null; then

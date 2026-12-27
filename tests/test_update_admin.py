@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class UpdateAdmin(unittest.TestCase):
-    def run_it(self, *args, fs="btrfs", snapshot=0, old=()):
+    def run_it(self, *args, fs="btrfs", snapshot=0, old=(), installs=True, code=0):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
             keep = t / "restore"
@@ -17,7 +17,9 @@ class UpdateAdmin(unittest.TestCase):
                 (keep / name).mkdir(parents=True)
             script = t / "update-admin.sh"
             script.write_text((ROOT / "scripts/update-admin.sh").read_text().replace("dir=/.lumen-restore", f"dir={keep}"))
-            for name, body in {"id": "echo 0", "stat": f"echo {fs}", "dnf": f'echo "dnf $*" >> {t}/log',
+            for name, body in {"id": "echo 0", "stat": f"echo {fs}", "dnf": f'echo "dnf $*" >> {t}/log; {"touch " + str(t) + "/new;" if installs else ""} exit {code}',
+                               "rpm": f'echo "a 1 x"; [ -e {t}/new ] && echo "b 2 x"; echo "gpg-pubkey $$ x"',
+                              
                                "btrfs": f'echo "btrfs $2" >> {t}/log; [ "$2" = snapshot ] && {{ [ {snapshot} = 0 ] && mkdir "$5"; exit {snapshot}; }}; rmdir "$3"'}.items():
                 (t / name).write_text(f"#!/bin/sh\n{body}\n")
                 (t / name).chmod(0o755)
@@ -46,6 +48,13 @@ class UpdateAdmin(unittest.TestCase):
         self.assertIn("without one", r.stdout)
         self.assertEqual(len(kept), 3)
         self.assertEqual(log[-1], "dnf upgrade --refresh -y")
+
+    def test_an_update_that_installs_nothing_has_failed(self):
+        self.assertEqual(self.run_it("hold")[0].returncode, 0)
+        r, _, _ = self.run_it("hold", installs=False)       # a new key alone doesn't count
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("Nothing was installed", r.stderr)
+        self.assertEqual(self.run_it("upgrade", code=7)[0].returncode, 7)
 
 
 if __name__ == "__main__":
