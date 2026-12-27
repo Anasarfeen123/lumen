@@ -87,7 +87,19 @@ the exam filter, and opens the PDFs lying next to it.
 ## Not available
 
 - The class average (`marks/stats`) needs AmazeCC's class sharing; the teacher search returns
-  nothing. Teachers' files need an AmazeCC API from December 2026 or later.
+  nothing. Teachers' files need a newer AmazeCC, see below.
 - AR/VR and Soft Skills have no papers in any of the collections yet (checked daily); Java's
   come from the GitHub collections.
 - AR/VR's and Models of Computation's teachers haven't published lecture plans on VTOP.
+
+## A newer AmazeCC beside your own
+
+If there is a checkout of a newer AmazeCC API (with its packages installed) in
+`~/.local/share/lumen/amazecc-api`, Lumen asks it for attendance, course pages and teachers'
+files, and your own API for everything else. An older API can come back without slots or
+attendance when VTOP changes its pages; the newest one no longer has every route (exams, class
+messages, fees, proctor). Together they cover all of it.
+
+It listens on `127.0.0.1:3001` only while it's used: `scripts/amazecc-newer.sh` stops it after
+10 quiet minutes. If it can't start, your own API answers as before. Remove the folder to go
+back to one API.

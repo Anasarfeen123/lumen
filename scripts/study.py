@@ -773,7 +773,7 @@ def save_syllabus(c):
     req = urllib.request.Request(API + "/api/curriculum/syllabus", data=json.dumps(dict(base, courseCode=c["code"])).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             body = r.read()
     except (urllib.error.URLError, TimeoutError, OSError):
         return None
@@ -814,8 +814,12 @@ def cmd_lectures_sync(force=False):
     sem = snapshot().get("semester") or A.default_semester()       # the semester your courses are from
     st = read_json(os.path.join(STATE, "lectures.json"), {}) or {}
     mats = read_json(os.path.join(STATE, "materials.json"), {}) or {}
-    errors, syllabi, fresh = [], [], []
+    got = read_json(os.path.join(STATE, "syllabi.json"), {}) or {}          # code → when its syllabus was last fetched
+    errors, syllabi, fresh, quiet = [], [], [], 0
     for c in courses():
+        if quiet >= 2:
+            errors.append("VTOP stopped answering; the rest is tried next time")
+            break
         rows, files, pages = [], [], 0
         try:
             for cid, k, page in class_pages(A, base, sem, c, force):
@@ -823,7 +827,9 @@ def cmd_lectures_sync(force=False):
                 rows, files, pages = rows + r, files + f, pages + 1
         except Exception as e:                            # one course failing doesn't stop the rest
             errors.append("%s: %s" % (c["code"], e))
+            quiet = quiet + 1 if "timed out" in str(e).lower() else 0
             continue
+        quiet = 0
         rows.sort(key=lambda r: r["date"])
         if rows:
             st[c["code"]] = {"title": c["title"], "rows": rows, "fetchedAt": now_ms()}
@@ -834,14 +840,19 @@ def cmd_lectures_sync(force=False):
             had = {m["id"] for m in mats.get(c["code"], {}).get("files", [])}
             fresh += [dict(f, code=c["code"], course=c["title"]) for f in files if f["id"] not in had]
             mats[c["code"]] = {"title": c["title"], "sem": sem, "files": files, "fetchedAt": now_ms()}
+        have = c["folder"] and glob.glob(os.path.join(glob.escape(c["folder"]), "Syllabus", "*(VTOP).pdf"))
+        if have and not force and now_ms() - got.get(c["code"], 0) < 30 * 86400000:
+            continue
         try:
             p = save_syllabus(c)
             if p:
                 syllabi.append(p)
+                got[c["code"]] = now_ms()
         except Exception as e:
             errors.append("%s syllabus: %s" % (c["code"], e))
     write_json(os.path.join(STATE, "lectures.json"), st)
     write_json(os.path.join(STATE, "materials.json"), mats)
+    write_json(os.path.join(STATE, "syllabi.json"), got)
     out({"ok": not errors or bool(st), "courses": {k: len(v["rows"]) for k, v in st.items()}, "syllabi": syllabi,
          "newFiles": [{"code": f["code"], "course": f["course"], "topic": f["topic"]} for f in fresh], "errors": errors})
 
@@ -890,12 +901,14 @@ def cmd_materials(code, get=None):
         todo = [m for m in e.get("files", []) if (get == "all" and m["id"] not in got) or str(m["id"]) == get]
         if todo:
             try:
-                base = vtop_session(amazecc())
+                A = amazecc()
+                base = vtop_session(A)
+                api = A.newer(API) or API
             except Exception as x:
                 return out({"ok": False, "error": str(x)})
         for m in todo:
             try:
-                req = urllib.request.Request(API + "/api/course-page/material", method="POST", headers={"Content-Type": "application/json"},
+                req = urllib.request.Request(api + "/api/course-page/material", method="POST", headers={"Content-Type": "application/json"},
                                              data=json.dumps(dict(base, action="reference-material", semSubId=m["sem"] or e.get("sem"), classId=m["classRef"],
                                                                   materialId=m["ref"], materialDate=m["materialDate"])).encode())
                 with urllib.request.urlopen(req, timeout=120) as r:

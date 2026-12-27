@@ -121,7 +121,55 @@ def post_once(api, path, body, timeout=120):
         raise ApiError("%s: the API answered with something that isn't JSON" % path) from None
 
 
+# A newer AmazeCC, if there's a checkout of it here: it reads VTOP's attendance page
+# (slots, counts) and course pages where an older API comes back empty, but it no longer
+# has every route. So it only answers these, and your own API does the rest.
+NEWER_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "lumen", "amazecc-api")
+NEWER = "http://127.0.0.1:3001"
+NEWER_ROUTES = {"attendance", "course-page", "course-page/material"}
+NEWER_STAMP = os.path.join(RUNTIME, "lumen-amazecc-newer")
+_newer = None
+
+
+def newer(api):
+    """the newer API's address, started when needed; None without one, or with an API that isn't on this computer"""
+    global _newer
+    if urllib.parse.urlparse(api).hostname not in ("127.0.0.1", "localhost") or not os.path.isdir(os.path.join(NEWER_DIR, "node_modules")):
+        return None
+    try:
+        with open(NEWER_STAMP, "w"):
+            pass
+    except OSError:
+        return None
+    if _newer is None:
+        _newer = api_up(NEWER)
+        if not _newer:
+            try:
+                subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--unit=lumen-amazecc-newer",
+                                os.path.join(HERE, "amazecc-newer.sh"), NEWER_DIR, "3001", NEWER_STAMP], capture_output=True, timeout=10)
+            except (OSError, subprocess.TimeoutExpired):
+                return None
+            for _ in range(40):
+                time.sleep(0.5)
+                _newer = api_up(NEWER)
+                if _newer:
+                    break
+    return NEWER if _newer else None
+
+
 def post(api, path, body, timeout=120):
+    new = newer(api) if path in NEWER_ROUTES else None
+    if new:
+        try:
+            return post_retry(new, path, body, timeout)
+        except ApiError as error:
+            # it's down or has no such route: your own API; a VTOP answer counts as it is
+            if getattr(error, "status", None) not in (None, 404):
+                raise
+    return post_retry(api, path, body, timeout)
+
+
+def post_retry(api, path, body, timeout=120):
     # A dropped socket is transient. Retry once; never loop on rejected
     # credentials, captcha errors, missing routes or rate limits.
     for attempt in range(2):
@@ -289,6 +337,19 @@ def build_courses(attendance, timetable=None):
             "total": total if isinstance(total, int) else None,
             "pct": pct,
         })
+    return courses
+
+
+def keep_known(courses, prev, semester):
+    """an API that can't read VTOP's attendance page sends courses with no slot and no counts:
+    what was known for the same class this semester stays, instead of an empty timetable"""
+    known = {c["id"]: c for c in (prev or {}).get("courses", [])} if (prev or {}).get("semester") == semester else {}
+    for c in courses:
+        k = known.get(c["id"])
+        if k and c["total"] is None and k.get("total") is not None:
+            c.update({f: k[f] for f in ("attended", "total", "pct")})
+        if k and c["slots"] in ([], ["NILL"]) and k.get("slots") not in ([], ["NILL"], None):
+            c.update({f: k[f] for f in ("slots", "venue")})
     return courses
 
 
@@ -589,7 +650,7 @@ def cmd_sync(a):
 
     with open(os.path.join(HERE, "amazecc-slots.json")) as f:
         slots = json.load(f)["slots"]
-    courses = build_courses(att["attRes"]["attendance"], tt)
+    courses = keep_known(build_courses(att["attRes"]["attendance"], tt), prev, semester)
     snap = {
         "version": 1,
         "updated": int(time.time() * 1000),
