@@ -21,6 +21,16 @@ Page {
         onFileChanged: reload()
         onLoaded: { try { page.st = JSON.parse(text()); } catch (e) {} }
     }
+    // While it installs: how far, and the last lines
+    property var now: ({ lines: [] })
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/lumen-updates-now.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { page.now = JSON.parse(text()); } catch (e) {} }
+    }
+    readonly property bool counted: !!st.installing && st.phase === "system" && (now.steps ?? 0) > 0
     // Security first; a long list waits until you ask for it
     property bool everyPackage: false
     readonly property int few: 12
@@ -174,15 +184,32 @@ Page {
         SetRow {
             icon: page.st.installing ? "downloading" : page.st.count > 0 ? "system_update" : "task_alt"
             title: page.st.checking ? "Checking…"
-                : page.st.installing ? (page.st.phase === "more" ? "Updating tools…" : page.st.phase === "apps" ? "Updating apps…" : "Updating the system…")
+                : page.st.installing ? (page.st.phase === "more" ? "Updating tools…" : page.st.phase === "apps" ? "Updating apps…"
+                    : !page.counted ? "Updating the system…" : page.now.stage === "download" ? "Downloading updates" : "Installing updates")
                 : page.st.count > 0 ? page.st.count + (page.st.count === 1 ? " update" : " updates")
                 : page.st.checkedAt > 0 ? "Up to date" : "Not checked yet"
-            description: [page.st.security > 0 ? page.st.security + " for security" : "", page.st.reboot ? "needs a restart" : "",
+            description: page.counted ? page.now.step.toLocaleString(Qt.locale(), "f", 0) + " of " + page.now.steps.toLocaleString(Qt.locale(), "f", 0) + (page.now.what ? "  ·  " + page.now.what : "")
+                : page.st.installing ? "Leave the laptop on until it's done"
+                : [page.st.security > 0 ? page.st.security + " for security" : "", page.st.reboot ? "needs a restart" : "",
                           page.st.checkedAt > 0 ? "checked " + page.ago(page.st.checkedAt) : ""].filter(x => x).join(" · ")
             Row {
                 spacing: Theme.space.s2
-                Button { text: "Check now"; enabled: !page.st.checking && !page.st.installing; onActivated: page.call("check") }
-                Button { primary: true; icon: "download"; text: "Update everything"; visible: page.st.count > 0; enabled: !page.st.installing; onActivated: page.call("install") }
+                LText { visible: page.counted; role: "title"; text: Math.floor(100 * page.now.step / Math.max(1, page.now.steps)) + "%" }
+                Button { text: "Check now"; visible: !page.st.installing; enabled: !page.st.checking; onActivated: page.call("check") }
+                Button { primary: true; icon: "download"; text: "Update everything"; visible: page.st.count > 0 && !page.st.installing; onActivated: page.call("install") }
+            }
+        }
+        Item {
+            visible: page.counted
+            width: parent.width; height: 20
+            Rectangle {
+                x: 52; width: parent.width - 52 - Theme.space.s4; height: 4; radius: 2
+                color: Theme.withAlpha(Theme.text, 0.12)
+                Rectangle {
+                    height: parent.height; radius: 2; color: Theme.accent
+                    width: parent.width * (page.now.step ?? 0) / Math.max(1, page.now.steps ?? 1)
+                    Behavior on width { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.motion.normal } }
+                }
             }
         }
         SetRow {
@@ -210,7 +237,9 @@ Page {
 
     // ── Progress log while installing ──
     Rectangle {
-        visible: page.st.installing || ((page.st.lines ?? []).length > 0 && page.st.phase === "failed")
+        id: logBox
+        readonly property var lines: (page.st.installing ? page.now.lines : page.st.lines) ?? []
+        visible: (page.st.installing && lines.length > 0) || ((page.st.lines ?? []).length > 0 && page.st.phase === "failed")
         width: parent.width
         height: logText.implicitHeight + Theme.space.s3 * 2
         radius: Theme.radius.md
@@ -220,7 +249,7 @@ Page {
             id: logText
             x: Theme.space.s3; y: Theme.space.s3
             width: parent.width - Theme.space.s3 * 2
-            text: (page.st.lines ?? []).join("\n")
+            text: logBox.lines.join("\n")
             color: Theme.textSecondary
             font.family: Theme.fontMono
             font.pixelSize: Theme.size.caption
@@ -230,7 +259,7 @@ Page {
 
     Group {
         title: page.tools.length + (page.tools.length === 1 ? " tool" : " tools")
-        visible: page.tools.length > 0
+        visible: page.tools.length > 0 && !page.st.installing
         Repeater {
             model: page.tools
             delegate: SetRow {
@@ -260,7 +289,7 @@ Page {
     }
     Group {
         title: page.st.dnf.length + " system packages"
-        visible: page.st.dnf.length > 0
+        visible: page.st.dnf.length > 0 && !page.st.installing
         Repeater {
             model: page.packages
             delegate: SetRow {
@@ -287,7 +316,7 @@ Page {
     }
     Group {
         title: page.st.flatpak.length + (page.st.flatpak.length === 1 ? " app" : " apps")
-        visible: page.st.flatpak.length > 0
+        visible: page.st.flatpak.length > 0 && !page.st.installing
         Repeater {
             model: page.st.flatpak
             delegate: SetRow {

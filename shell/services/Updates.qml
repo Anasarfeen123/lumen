@@ -8,7 +8,8 @@ pragma Singleton
 //             (and what needs you: Ollama, firmware)
 //   by itself "Update apps by themselves" (Persist.updatesAuto): apps and the rest, once a day,
 //             plugged in and not in a game; system packages always wait for your password
-// State for viewers: $XDG_RUNTIME_DIR/lumen-updates.json
+// State for viewers: $XDG_RUNTIME_DIR/lumen-updates.json, and while it installs the small
+// lumen-updates-now.json (how far, the last lines): the list of packages is too big to write each time
 //
 // Lumen itself (scripts/lumen-self-update.sh): checked once a day here, in the
 // main shell, if "Check for Lumen updates daily" is on; the island says so
@@ -31,6 +32,20 @@ Singleton {
     property bool installing: false
     property string phase: ""              // "", "system", "apps", "more", "done", "failed"
     property var lines: []
+    // How far the system update is: dnf counts its downloads first, then its steps
+    property int step: 0
+    property int steps: 0
+    property string stage: ""              // "", "download", "install"
+    property string what: ""               // the package it is at
+    readonly property real progress: steps > 0 ? step / steps : 0
+    function follow(l) {
+        const m = l.match(/^\s*\[\s*(\d+)\/(\d+)\]\s+(.*?)\s+\d+%/);
+        if (!m) return;
+        const own = m[3].match(/^(Upgrading|Installing|Reinstalling|Downgrading|Removing|Verify|Prepare)\b\s*(.*)$/);
+        step = +m[1]; steps = +m[2];
+        stage = own ? "install" : "download";
+        what = (own ? own[2] : m[3]).replace(/-\d+:.*$/, "").replace(/-\d[^-]*(-[^-]*)?$/, "");
+    }
     property real checkedAt: 0
     property string error: ""
     // Hyprland and Quickshell wait unless you say so (Settings → Updates): a new one can break the desktop
@@ -45,6 +60,10 @@ Singleton {
         state.setText(JSON.stringify({ dnf, held: held.map(p => p.name), flatpak, more, unread, reboot, checking, installing, phase, lines: lines.slice(-14), checkedAt, error, count, security }));
     }
     FileView { id: state; path: root.stateFile; blockWrites: false; printErrors: false }
+    function publishNow() { now.setText(JSON.stringify({ installing, phase, step, steps, stage, what, lines: lines.slice(-8) })); }
+    FileView { id: now; path: root.stateFile.replace(/\.json$/, "-now.json"); blockWrites: false; printErrors: false }
+    onInstallingChanged: publishNow()
+    onPhaseChanged: { step = 0; steps = 0; stage = ""; what = ""; publishNow(); }
 
     function check(keep) {
         if (checking || installing) return;
@@ -93,8 +112,8 @@ Singleton {
     Timer { interval: 6 * 3600 * 1000; running: Persist.automates; repeat: true; onTriggered: root.check() }
     Timer { interval: 90 * 1000; running: Persist.automates; onTriggered: root.check() }      // shortly after login
 
-    function log(l) { if (l.trim()) { lines = lines.concat([l]).slice(-200); if (!lineSoon.running) lineSoon.start(); } }
-    Timer { id: lineSoon; interval: 300; onTriggered: root.publish() }     // a big upgrade prints thousands
+    function log(l) { if (l.trim()) { lines = lines.concat([l]).slice(-200); if (phase === "system") follow(l); if (!lineSoon.running) lineSoon.start(); } }
+    Timer { id: lineSoon; interval: 500; onTriggered: root.publishNow() }     // a big upgrade prints thousands
     function install() {
         if (installing || count === 0) return;
         installing = true; lines = []; error = "";

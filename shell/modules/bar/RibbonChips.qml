@@ -86,6 +86,14 @@ Item {
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "swap_horiz"; size: 15; color: Theme.accent }
             LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: transfers.job ? "Files · " + Math.round(transfers.job.progress * 100) + "%" : "Files · " + FileOperations.remaining }
         }
+        // Updates you started: how far they are, wherever you work meanwhile
+        Chip {
+            want: Updates.installing && !Updates.quiet
+            onClicked: SettingsState.launch("updates")
+            LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "downloading"; size: 15; color: Theme.accent }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"
+                    text: Updates.phase === "system" && Updates.steps > 0 ? (Updates.stage === "download" ? "Downloading · " : "Installing · ") + Math.floor(100 * Updates.progress) + "%" : "Updating" }
+        }
         // Messages (Lumen Inbox): a call, or how many chats are waiting
         Chip {
             id: messages
