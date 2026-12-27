@@ -66,7 +66,7 @@ Singleton {
     }
     Timer { id: soon; interval: 200; onTriggered: root.refresh() }
     Timer {
-        interval: root.list.some(a => a.kind === "codex") ? 3000 : 30000
+        interval: root.list.some(a => a.kind === "codex") ? 6000 : 30000
         repeat: true; running: root.list.length > 0; onTriggered: root.refresh()
     }
 

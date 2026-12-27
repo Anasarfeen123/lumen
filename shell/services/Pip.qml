@@ -110,8 +110,10 @@ Singleton {
 
     // Where the video is inside its window — looked for while it's on screen
     property rect cardRect: Qt.rect(0, 0, 0, 0)       // where VideoPip's player is on screen (it's left out of the measuring)
+    // (Firefox and its family show their own picture in picture: nothing to look for. It costs
+    // six pictures of the window and some arithmetic, a second or two of one core.)
     function findCrop(address) {
-        if (cropProc.running) return;
+        if (cropProc.running || firefoxish(address)) return;
         cropProc.address = address;
         cropProc.command = [script, "video-rect", address.startsWith("0x") ? address : "0x" + address]
             .concat(videoShown && cardRect.width > 0 ? [[cardRect.x, cardRect.y, cardRect.width, cardRect.height].map(Math.round).join(",")] : []);
@@ -163,7 +165,9 @@ Singleton {
     // shown without its video found yet (it was paused, say): keep looking while its window is in view
     Timer { interval: 3000; repeat: true; running: root.videoShown && !root.videoCrop && root.sourceVisible; onTriggered: root.findCrop(root.video.address) }
     Timer { id: lookSoon; interval: 2500; onTriggered: if (root.candidate && root.candidateVisible) root.findCrop(root.candidate.address) }
-    Timer { interval: 25000; repeat: true; running: !!root.candidate && root.candidateVisible; onTriggered: root.findCrop(root.candidate.address) }
+    // found and the window is the same size: only a theatre mode could have moved it, so look less often
+    readonly property bool measured: { const c = crops[norm(candidate?.address)], s = candidateTop?.lastIpcObject?.size; return !!c && !!s && c.size[0] === s[0] && c.size[1] === s[1]; }
+    Timer { interval: root.measured ? 120000 : 25000; repeat: true; running: !!root.candidate && root.candidateVisible && !root.firefoxish(root.candidate.address); onTriggered: root.findCrop(root.candidate.address) }
 
     function refresh() { if (!stateProc.running) stateProc.running = true; }
     Process { id: stateProc; running: true; command: [root.script, "state"]
