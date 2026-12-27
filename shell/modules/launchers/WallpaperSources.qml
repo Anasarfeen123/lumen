@@ -13,6 +13,8 @@ Scope {
         target: "wallpapers"
         function toggle(): void { Wallpapers.toggle(); }
         function random(): void { Wallpapers.random(); }
+        function draw(): void { Wallpapers.drawOwn(); }
+        function add(): void { Wallpapers.add(); }
     }
 
     Component.onCompleted: CheatsheetState.open   // instantiate the cheatsheet shortcut

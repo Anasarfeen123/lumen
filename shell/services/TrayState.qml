@@ -11,9 +11,9 @@ Singleton {
     id: root
     signal toggleRequested(string monitor)
     signal menuRequested(int index)
-    // The apps in the tray, once each. An app that restarts (ytm-rs after an
+    // The apps in the tray, once each. An app that restarts (Aeri after an
     // update) can leave its old entry behind in the shell's list after its
-    // registration is gone (ytm-rs showed three times: two entries from a
+    // registration is gone (Aeri showed three times: two entries from a
     // process that had exited, one live): the newest entry per app wins.
     readonly property var items: {
         const all = SystemTray.items.values, seen = new Set(), out = [];

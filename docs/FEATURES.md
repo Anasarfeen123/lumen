@@ -63,7 +63,7 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - `ask …` sends a question straight to Lumen Halo.
   - Workspaces show live previews; drag a window onto one to move it.
 - **Window layouts:** `save study` in search remembers the open apps, their places and each terminal's folder. Later just type `study`: windows already open move back into place, missing ones start, nothing is closed.
-- **Games:** Steam, Heroic and Lutris games in search (`games` lists them). Game mode turns on once the game runs and off when you quit.
+- **Games:** Steam, Heroic and Lutris games in search (`games` lists them). See Game mode below.
 - **Straight to a site:** `yt`, `gh`, `wiki`, `maps`, `img`, `reddit`, `so`, `amazon` and your words. **Translate:** `tr good morning to tamil`.
 - **Workspaces:** <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>←</kbd>/<kbd>→</kbd> moves between workspaces; add <kbd>Alt</kbd> to jump only between workspaces that have windows, wrapping from the last to the first.
 - **Alt+Tab:** live previews in the order you last used windows. Release Alt to switch (a quick tap goes straight to the last window), press <kbd>Q</kbd> to close the selected window, or use <kbd>Alt</kbd>+<kbd>`</kbd> to cycle one app's windows. Minimised windows come last; picking one brings it back.
@@ -201,6 +201,8 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Evening:** after local sunset the accent warms a little, motion calms, and banners are briefer (Settings → Appearance → Adapt to the time of day).
 - **Soften bright windows** (Settings → Display, off by default): after sunset the screen turns down while it's mostly white.
 - **Night light** by hand, from sunset to sunrise (calculated on your machine), or at custom hours.
+- **Wallpapers:** pick, favourite, shuffle, or add your own pictures and videos; dim or blur them, let them drift with the workspaces, or change by themselves. Videos stop for games, a full screen and (unless you say otherwise) the battery.
+- **Lumen's own wallpapers:** 40 pictures and 3 that move, drawn once at your screen's size and kept (Settings → Wallpaper → Draw them; *needs numpy and Pillow, and ffmpeg for the moving ones*).
 - **Theme from the wallpaper:** a light picture gets your light theme, a dark one your dark theme (Appearance → Change theme by itself).
 - **Wallpaper by time of day:** dawn, day, dusk and night slots.
 - **Idle:** dim, lock, screen off and sleep, all adjustable. Sleep can be limited to battery only. A Lumen session running on another TTY never suspends the laptop.
@@ -236,7 +238,7 @@ Twenty-four pages in five groups, all searchable; the sidebar scrolls and keeps 
 - **Connections:** Network, Bluetooth, Lumen Link (your phone).
 - **Devices:** Sound (including your music app), Display, Keyboard & Gestures (read live from the config), Mouse & touchpad (pointer speed, acceleration, tap to click, natural and scroll speed, palm rejection, key repeat, layouts), Power (modes, charge limit, idle).
 - **Focus & privacy:** Notifications (Focus, schedules, per-app rules), Lock screen, Face ID, Security.
-- **System:** Halo, Backup & recovery, System (hardware, CPU/GPU/NVIDIA, memory, disks, battery health), Updates (dnf, pacman, apt, zypper and Flatpak, installed only when you say so), **Advanced** (config files, a health check, logs, reload, rebuild, safe resets), About.
+- **System:** Halo, Backup & recovery, System (hardware, CPU/GPU/NVIDIA, memory, disks, battery health), Updates (one button for system packages, Flatpak apps, Claude Code, Codex, npm, uv and crates.io tools, Neovim from bob, and Aeri; apps can update by themselves, system packages always ask), **Advanced** (config files, a health check, logs, reload, rebuild, safe resets), About.
 
 ## Little things
 
@@ -245,7 +247,11 @@ Twenty-four pages in five groups, all searchable; the sidebar scrolls and keeps 
   - <kbd>Super</kbd>+<kbd>S</kbd> for general use;
   - <kbd>Super</kbd>+<kbd>`</kbd> for a drop-down terminal;
   - <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> for music, which starts YouTube Music (as a Brave Origin / Brave / Chrome web app) or Spotify if it's empty.
-- **Game mode**, battery charge limit, keyboard backlight and zoom (<kbd>Super</kbd>+<kbd>=</kbd> and <kbd>Super</kbd>+<kbd>−</kbd>).
+- **Game mode** (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>, or by itself when a game starts): effects and notifications off, top power mode, and with a mouse plugged in, the touchpad off and the mouse without acceleration. It sees Steam, Heroic, Lutris and Minecraft games, puts everything back afterwards, and keeps the time you played.
+  - Settings → Apps → Games: what it does, what's filling the memory, a launch line for Steam;
+  - <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> shows processor, graphics and memory in a corner.
+- **Music app:** Aeri (once ytm-rs), Spotify or YouTube Music, in its own scratchpad. Aeri follows Lumen's colours.
+- Battery charge limit, keyboard backlight and zoom (<kbd>Super</kbd>+<kbd>=</kbd> and <kbd>Super</kbd>+<kbd>−</kbd>).
 - **Hybrid GPUs:** the integrated GPU renders; `lumen-dgpu <app>` runs one app on the discrete GPU.
 - **Scroll shortcuts** (one grammar: Super moves you, +Shift carries the window, +Ctrl is the system, +Alt is finer):
   - <kbd>Super</kbd>+scroll: workspaces · +<kbd>Shift</kbd>: carry the window along · <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Alt</kbd>+scroll: only workspaces with windows;

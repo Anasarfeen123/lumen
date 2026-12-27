@@ -1,4 +1,4 @@
-// Wallpaper: current picture, picker, shuffle, match accent.
+// Wallpaper: current picture, picker, your own, how it looks, changing by itself.
 import QtQuick
 import Quickshell.Widgets
 import qs.theme
@@ -7,6 +7,7 @@ import qs.services
 import ".."
 
 Page {
+    Component.onCompleted: Wallpapers.refresh()         // its categories
 
     ClippingRectangle {
         width: parent.width
@@ -30,7 +31,7 @@ Page {
             LText {
                 anchors { left: parent.left; bottom: parent.bottom; margins: Theme.space.s4 }
                 role: "bodyStrong"; color: "white"
-                text: Wallpapers.current.split("/").slice(-3).join(" / ")
+                text: Wallpapers.chosen.split("/").slice(-3).join(" / ")
             }
         }
     }
@@ -38,9 +39,21 @@ Page {
     Row {
         spacing: Theme.space.s2
         Button { primary: true; icon: "grid_view"; text: "Choose wallpaper…"; onActivated: SettingsState.shellCall("wallpapers", "toggle") }
+        Button { icon: "add_photo_alternate"; text: "Add your own…"; onActivated: SettingsState.shellCall("wallpapers", "add") }
         Button { icon: "shuffle"; text: "Shuffle"; onActivated: SettingsState.shellCall("wallpapers", "random") }
     }
 
+    Group {
+        visible: Wallpapers.items.length > 0 && Wallpapers.own < Wallpapers.ownTotal
+        SetRow {
+            id: ownRow
+            property bool asked: false
+            icon: "brush"
+            title: "Lumen's own wallpapers"
+            description: asked ? "Being drawn; the island shows how far it is" : "40 pictures and 3 that move, drawn once on this computer and kept"
+            Button { text: "Draw them"; enabled: !ownRow.asked; onActivated: { SettingsState.shellCall("wallpapers", "draw"); ownRow.asked = true; } }
+        }
+    }
     Group {
         SetRow {
             icon: "colorize"
@@ -48,11 +61,55 @@ Page {
             description: "The wallpaper's most vivid hue"
             LSwitch { checked: Wallpapers.matchAccent; onToggled: Wallpapers.setMatchAccent(!checked) }
         }
+        SetRow {
+            icon: "brightness_6"
+            title: "Dim"
+            LSlider { width: 260; value: (Persist.data.wallpaperDim ?? 0) / 0.7; valueText: Math.round((Persist.data.wallpaperDim ?? 0) * 100) + "%"; onMoved: v => Persist.data.wallpaperDim = Math.round(v * 70) / 100 }
+        }
+        SetRow {
+            icon: "blur_on"
+            title: "Blur"
+            LSlider { width: 260; value: Persist.data.wallpaperBlur ?? 0; valueText: Math.round((Persist.data.wallpaperBlur ?? 0) * 100) + "%"; onMoved: v => Persist.data.wallpaperBlur = Math.round(v * 100) / 100 }
+        }
+        SetRow {
+            icon: "swipe"
+            title: "Move with the workspaces"
+            description: "Slides a little as you switch"
+            LSwitch { checked: Persist.data.wallpaperDrift; onToggled: Persist.data.wallpaperDrift = !checked }
+        }
+        SetRow {
+            visible: Wallpapers.video !== "" && Battery.available
+            icon: "motion_play"
+            title: "Play videos on battery"
+            description: "They always stop under fullscreen windows, games and the lock screen"
+            LSwitch { checked: Persist.data.wallpaperOnBattery; onToggled: Persist.data.wallpaperOnBattery = !checked }
+        }
     }
 
-    // ── By time of day ──
+    // ── By itself: every so often, or with the sun ──
     Group {
-        title: "Change with the time of day"
+        title: "Change by itself"
+        SetRow {
+            icon: "slideshow"
+            title: "A new one every"
+            Segmented {
+                width: 380
+                options: [{ id: "0", label: "Never" }, { id: "30", label: "30 min" }, { id: "60", label: "Hour" }, { id: "240", label: "4 hours" }, { id: "1440", label: "Day" }]
+                current: Persist.data.wallpaperByTime ? "0" : String(Persist.data.wallpaperEvery)
+                onPicked: id => { if (id !== "0") { Persist.data.wallpaperByTime = false; Persist.data.wallpaperChanged = Date.now(); } Persist.data.wallpaperEvery = Number(id); }
+            }
+        }
+        SetRow {
+            visible: Persist.data.wallpaperEvery > 0 && !Persist.data.wallpaperByTime && Wallpapers.categories.length > 2
+            icon: "photo_library"
+            title: "Out of"
+            Segmented {
+                width: Math.min(420, Wallpapers.categories.length * 100)
+                options: Wallpapers.categories.slice(0, 5).map(c => ({ id: c, label: c }))
+                current: Persist.data.wallpaperFrom
+                onPicked: id => Persist.data.wallpaperFrom = id
+            }
+        }
         SetRow {
             icon: "wb_twilight"
             title: "Follow the sun"
@@ -79,7 +136,7 @@ Page {
                     color: Theme.surfaceElevated
                     border.width: Sun.phase === modelData.id && Persist.data.wallpaperByTime ? 2 : 1
                     border.color: Sun.phase === modelData.id && Persist.data.wallpaperByTime ? Theme.accent : Theme.border
-                    Image { anchors.fill: parent; visible: slot.path !== ""; source: slot.path ? "file://" + slot.path : ""
+                    Image { anchors.fill: parent; visible: slot.path !== ""; source: !slot.path ? "" : Wallpapers.isVideo(slot.path) ? Wallpapers.thumbFor(slot.path) : "file://" + slot.path
                             fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(320, 180) }
                     LIcon { anchors.centerIn: parent; visible: slot.path === ""; icon: modelData.icon; size: 28; color: Theme.textMuted }
                 }
@@ -89,7 +146,7 @@ Page {
                 }
                 Row {
                     spacing: Theme.space.s1
-                    Button { text: "Use current"; onActivated: Wallpapers.setSlot(modelData.id, Wallpapers.current) }
+                    Button { text: "Use current"; onActivated: Wallpapers.setSlot(modelData.id, Wallpapers.chosen) }
                     Button { visible: slot.path !== ""; icon: "close"; text: ""; onActivated: Wallpapers.setSlot(modelData.id, "") }
                 }
             }

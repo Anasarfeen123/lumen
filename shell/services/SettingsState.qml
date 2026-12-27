@@ -23,7 +23,7 @@ Singleton {
         { id: "power",         icon: "battery_full",  label: "Power",           pages: ["power"] },
         { id: "notifications", icon: "notifications", label: "Notifications",   pages: ["notifications"] },
         { id: "ai",            icon: "auto_awesome",  label: "Halo",            pages: ["ai", "ai-models"] },
-        { id: "apps",          icon: "apps",          label: "Apps",            pages: ["apps", "notes", "whatsapp", "amazecc"] },
+        { id: "apps",          icon: "apps",          label: "Apps",            pages: ["apps", "games", "notes", "whatsapp", "amazecc"] },
         { id: "security",      icon: "lock",          label: "Lock & security", pages: ["lock", "faceid", "security", "findmy"] },
         { id: "system",        icon: "computer",      label: "System",          pages: ["system", "updates", "backup", "advanced"] }
     ]
@@ -45,7 +45,7 @@ Singleton {
     // Every page: its tab's name, and what finds it in search
     readonly property var pages: [
         { id: "appearance", icon: "palette",             label: "Theme",               keys: "theme dark light accent colour transparency glass blur motion clock 12 24 icons sounds desktop widgets login screen wallpaper music bars" },
-        { id: "wallpaper", icon: "wallpaper",           label: "Wallpaper",           keys: "background picture shuffle match accent" },
+        { id: "wallpaper", icon: "wallpaper",           label: "Wallpaper",           keys: "background picture shuffle match accent video live moving favourites blur dim slideshow rotate" },
         { id: "bar", icon: "top_panel_open",      label: "Bar & Island",        keys: "island date workspace hot corners" },
         { id: "windows", icon: "select_window",       label: "Windows",             keys: "gaps corners rounding border animation speed focus follows mouse terminal swallow replace" },
         { id: "ai", icon: "auto_awesome",        label: "General",             keys: "halo on off name character personality chattiness jarvis voice talk speak speech whisper piper listen microphone memory remember brief wrap-up away reminders doctor" },
@@ -56,6 +56,7 @@ Singleton {
         { id: "server", icon: "dns",                 label: "Server",              keys: "server home nas ssh tailscale docker containers disk backup shared folder sync syncthing remote files terminal" },
         { id: "accounts", icon: "calendar_month",      label: "Calendar & mail",     keys: "calendar email mail ical google gmail imap inbox accounts" },
         { id: "apps", icon: "apps",                label: "Default apps",        keys: "default apps browser files file manager editor code terminal system monitor brave firefox dolphin kitty" },
+        { id: "games", icon: "sports_esports",      label: "Games",               keys: "game mode gaming steam heroic lutris proton fps performance stats overlay mangohud time played" },
         { id: "notes", icon: "edit_note",           label: "Notes",               keys: "notes notepad markdown write sync phone syncthing obsidian scratchpad folder" },
         { id: "whatsapp", icon: "forum",               label: "WhatsApp",            keys: "whatsapp messages chat reply inbox whatsie contacts focus mute previews calls" },
         { id: "amazecc", icon: "school",              label: "AmazeCC",             keys: "amazecc vit vtop college university timetable classes attendance marks grades exams cat fat schedule semester reminders" },
@@ -70,7 +71,7 @@ Singleton {
         { id: "security", icon: "shield",              label: "Security",            keys: "security firewall ssh secure boot encryption selinux logins privacy" },
         { id: "findmy", icon: "travel_explore",      label: "Find my devices",     keys: "find my laptop phone device lost stolen ring locate location lock remote phone theft ntfy" },
         { id: "system", icon: "computer",            label: "About",               keys: "about version hyprland quickshell welcome tour system hardware cpu gpu nvidia amd memory ram disk storage battery temperature kernel" },
-        { id: "updates", icon: "system_update",       label: "Updates",             keys: "update upgrade dnf flatpak packages security software" },
+        { id: "updates", icon: "system_update",       label: "Updates",             keys: "update upgrade dnf flatpak packages security software apps tools everything automatic npm codex claude aeri" },
         { id: "backup", icon: "backup",              label: "Backup & recovery",   keys: "backup restore snapshot rsync drive usb external files recovery safe mode reset settings config" },
         { id: "advanced", icon: "tune",                label: "Advanced",            keys: "advanced config files local.lua session.env logs journal verify doctor reset reload rebuild developer debug version" }
     ]

@@ -65,8 +65,8 @@ rule({ class = "^(Spotify|spotify|com\\.spotify\\.Client)$" }, { workspace = "sp
 rule({ class = "^(brave|brave-origin|chrome|chromium|google-chrome)-music\\.youtube\\.com.*$" }, { workspace = "special:music silent" })
 -- WhatsApp lives in its scratchpad (Super+Shift+Z): ZapFast, Whatsie, or WhatsApp Web as a browser app window
 rule({ class = "^(zapfast|me\\.paolino\\.zapfast|.*[Ww]hatsie.*|(brave|brave-origin|chrome|chromium|google-chrome)-web\\.whatsapp\\.com.*)$" }, { workspace = "special:whatsapp silent" })
--- ytm-rs, the native YouTube Music app (github.com/grapedjuice/ytm-rs)
-rule({ class = "^(ytm-rs|ytm_rs)$" }, { workspace = "special:music silent" })
+-- Aeri, the native YouTube Music app (github.com/grapedjuice/aeri; its window still says ytm-rs)
+rule({ class = "^(aeri|ytm-rs|ytm_rs)$" }, { workspace = "special:music silent" })
 rule({ class = "^(steam)$" }, { workspace = "9 silent" })
 
 -- ── Games: tearing allowed; fullscreen keeps the screen awake ──

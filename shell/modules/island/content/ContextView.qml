@@ -51,7 +51,7 @@ Item {
                     role: "bodyStrong"
                     width: Math.min(implicitWidth, col.width * 0.55)
                     elide: Text.ElideRight
-                    text: root.dev ? (Context.projectDir ? Context.projectDir.split("/").pop() : "Development") : (Context.title || "Gaming")
+                    text: root.dev ? (Context.projectDir ? Context.projectDir.split("/").pop() : "Development") : (GameMode.name || Context.title || "Gaming")
                 }
             }
             // git chip
@@ -80,7 +80,8 @@ Item {
                 height: 22; radius: height / 2; width: pw.implicitWidth + 16
                 color: Theme.withAlpha(Theme.accent, 0.14)
                 LText { id: pw; anchors.centerIn: parent; role: "caption"; color: Theme.accent
-                        text: PowerProfiles.profile === PowerProfile.Performance ? "Performance" : PowerProfiles.profile === PowerProfile.PowerSaver ? "Saver" : "Balanced" }
+                        text: (GameMode.minutes > 0 ? GameMode.spell(GameMode.minutes) + " · " : "")
+                              + (PowerProfiles.profile === PowerProfile.Performance ? "Performance" : PowerProfiles.profile === PowerProfile.PowerSaver ? "Saver" : "Balanced") }
             }
         }
 

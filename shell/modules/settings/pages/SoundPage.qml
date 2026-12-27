@@ -77,18 +77,18 @@ Page {
         SetRow {
             icon: "queue_music"
             title: "Music app"
-            description: "ytm-rs, or YouTube Music in your browser. Super+Shift+M opens it."
+            description: "Aeri, or YouTube Music in your browser. Super+Shift+M opens it."
             Segmented {
                 width: 340
-                options: [{ id: "auto", label: "Auto" }, { id: "ytmrs", label: "ytm-rs" }, { id: "ytmusic", label: "Web" }, { id: "spotify", label: "Spotify" }]
+                options: [{ id: "auto", label: "Auto" }, { id: "ytmrs", label: "Aeri" }, { id: "ytmusic", label: "Web" }, { id: "spotify", label: "Spotify" }]
                 current: Persist.data.musicApp ?? "auto"
                 onPicked: id => Persist.data.musicApp = id
             }
         }
         SetRow {
             icon: "palette"
-            title: "Match Lumen's colours in ytm-rs"
-            description: MusicApp.ownFile ? "In ytm-rs: Settings › Appearance › Accent colour › From file" : "You have your own theme.conf, so Lumen leaves it alone"
+            title: "Match Lumen's colours in Aeri"
+            description: MusicApp.ownFile ? "In Aeri: Settings › Appearance › Accent colour › From file" : "You have your own theme.conf, so Lumen leaves it alone"
             LSwitch { checked: Persist.data.ytmTheme ?? true; onToggled: Persist.data.ytmTheme = !checked }
         }
         SetRow {

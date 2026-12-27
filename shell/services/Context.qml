@@ -27,7 +27,7 @@ Singleton {
     readonly property bool fullscreen: (win.fullscreen ?? 0) > 0
 
     readonly property string kind: {
-        if (GameMode.on || /^(steam_app_\d+|gamescope|.*\.exe|minecraft.*|com\.mojang.*|heroic)$/i.test(cls)) return "game";
+        if (GameMode.on || GameMode.games.includes(top)) return "game";
         if (fullscreen && (/(libreoffice-impress|soffice|org\.kde\.okular|evince|org\.gnome\.papers|zathura|sioyek)/i.test(cls)
                            || /(slide ?show|presentation|presenting)/i.test(title))) return "present";
         if (fullscreen && /(mpv|vlc|celluloid|haruna|totem|firefox|brave|chrom|zen)/i.test(cls)) return "video";

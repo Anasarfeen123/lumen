@@ -15,7 +15,12 @@ Singleton {
     // Phone widgets that call themselves a player, all day: Nothing's News Reporter
     // (KDE Connect passes it on as "Nothing Widgets - <phone>"; scripts/link.sh skips it too)
     readonly property var never: ["Nothing Widgets"]
-    readonly property var players: Mpris.players.values.filter(p => (p.trackTitle ?? "") !== "" && !never.some(n => (p.identity ?? "").startsWith(n)))
+    readonly property var shown: Mpris.players.values.filter(p => (p.trackTitle ?? "") !== "" && !never.some(n => (p.identity ?? "").startsWith(n)))
+    // An app signed in on both (Aeri) has the same song on the phone: this computer's is the one to show,
+    // unless it's paused here and playing there
+    readonly property var here: shown.filter(p => !onPhone(p))
+    readonly property var players: shown.filter(p => !onPhone(p) || !here.some(h => h.trackTitle === p.trackTitle && (h.isPlaying || !p.isPlaying)))
+    function onPhone(p) { return (p.dbusName ?? "").includes(".kdeconnect."); }
     property var lastPlaying: null
 
     // A player you picked in the switcher wins until it goes away

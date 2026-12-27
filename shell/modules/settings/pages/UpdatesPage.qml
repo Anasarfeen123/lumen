@@ -1,5 +1,5 @@
 // Updates: Lumen itself (from its git remote), then system packages (dnf)
-// and Flatpak apps. The shell does the work
+// and Flatpak apps, then what updates neither way (scripts/updates-more.py). The shell does the work
 // (services/Updates) so closing this window never interrupts an upgrade;
 // this page shows its state and sends it "check" / "install".
 import QtQuick
@@ -13,7 +13,7 @@ import ".."
 Page {
     id: page
 
-    property var st: ({ dnf: [], flatpak: [], count: 0, security: 0, lines: [] })
+    property var st: ({ dnf: [], flatpak: [], more: [], count: 0, security: 0, lines: [] })
     FileView {
         path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/lumen-updates.json"
         watchChanges: true
@@ -21,6 +21,15 @@ Page {
         onFileChanged: reload()
         onLoaded: { try { page.st = JSON.parse(text()); } catch (e) {} }
     }
+    // Security first; a long list waits until you ask for it
+    property bool everyPackage: false
+    readonly property int few: 12
+    readonly property var packages: {
+        const all = (st.dnf ?? []).filter(p => p.security).concat((st.dnf ?? []).filter(p => !p.security));
+        return everyPackage ? all : all.slice(0, few);
+    }
+    readonly property var tools: (st.more ?? []).filter(m => !m.how)
+    readonly property var byHand: (st.more ?? []).filter(m => m.how)
     function call(fn) { Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "updates", fn]); }
     // Also when it says "checking" or "installing": if the shell was reloaded in
     // the middle, nobody is, and the shell ignores this when it really is busy
@@ -161,11 +170,11 @@ Page {
 
     // ── System packages and apps ──
     Group {
-        title: "System and apps"
+        title: "Everything else"
         SetRow {
             icon: page.st.installing ? "downloading" : page.st.count > 0 ? "system_update" : "task_alt"
             title: page.st.checking ? "Checking…"
-                : page.st.installing ? (page.st.phase === "apps" ? "Updating apps…" : "Updating the system…")
+                : page.st.installing ? (page.st.phase === "more" ? "Updating tools…" : page.st.phase === "apps" ? "Updating apps…" : "Updating the system…")
                 : page.st.count > 0 ? page.st.count + (page.st.count === 1 ? " update" : " updates")
                 : page.st.checkedAt > 0 ? "Up to date" : "Not checked yet"
             description: [page.st.security > 0 ? page.st.security + " for security" : "", page.st.reboot ? "needs a restart" : "",
@@ -173,8 +182,20 @@ Page {
             Row {
                 spacing: Theme.space.s2
                 Button { text: "Check now"; enabled: !page.st.checking && !page.st.installing; onActivated: page.call("check") }
-                Button { primary: true; icon: "download"; text: "Install all"; visible: page.st.count > 0; enabled: !page.st.installing; onActivated: page.call("install") }
+                Button { primary: true; icon: "download"; text: "Update everything"; visible: page.st.count > 0; enabled: !page.st.installing; onActivated: page.call("install") }
             }
+        }
+        SetRow {
+            visible: (page.st.unread ?? []).length > 0
+            icon: "cloud_off"
+            title: "Couldn't read " + (page.st.unread ?? []).join(", ")
+            description: "Its signing key is new to you, or it's gone. Run “dnf check-upgrade” in a terminal to see which"
+        }
+        SetRow {
+            icon: "autorenew"
+            title: "Update apps by themselves"
+            description: "Once a day while plugged in, never during a game or call. System packages still ask you"
+            LSwitch { checked: Persist.data.updatesAuto; onToggled: Persist.data.updatesAuto = !checked }
         }
     }
 
@@ -201,10 +222,40 @@ Page {
     }
 
     Group {
+        title: page.tools.length + (page.tools.length === 1 ? " tool" : " tools")
+        visible: page.tools.length > 0
+        Repeater {
+            model: page.tools
+            delegate: SetRow {
+                required property var modelData
+                minHeight: 44
+                icon: modelData.id === "aeri" ? "music_note" : "terminal"
+                title: modelData.name
+                description: modelData.from ? modelData.from + " → " + modelData.to : modelData.to
+            }
+        }
+    }
+    Group {
+        title: "Needs you"
+        visible: page.byHand.length > 0
+        Repeater {
+            model: page.byHand
+            delegate: SetRow {
+                id: hand
+                required property var modelData
+                property bool copied: false
+                icon: modelData.id === "firmware" ? "memory" : "terminal"
+                title: modelData.name + " " + modelData.to
+                description: modelData.how
+                Button { text: hand.copied ? "Copied" : "Copy command"; onActivated: { Quickshell.execDetached(["wl-copy", "--", hand.modelData.how]); hand.copied = true; } }
+            }
+        }
+    }
+    Group {
         title: page.st.dnf.length + " system packages"
         visible: page.st.dnf.length > 0
         Repeater {
-            model: page.st.dnf
+            model: page.packages
             delegate: SetRow {
                 required property var modelData
                 minHeight: 44
@@ -218,6 +269,13 @@ Page {
                     LText { id: secLbl; anchors.centerIn: parent; role: "caption"; color: Theme.warning; text: "Security" }
                 }
             }
+        }
+        SetRow {
+            visible: !page.everyPackage && page.st.dnf.length > page.few
+            minHeight: 44
+            icon: "more_horiz"
+            title: (page.st.dnf.length - page.few) + " more"
+            Button { text: "Show all"; onActivated: page.everyPackage = true }
         }
     }
     Group {

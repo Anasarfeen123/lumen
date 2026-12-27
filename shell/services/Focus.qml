@@ -77,7 +77,6 @@ Singleton {
         saved = { dnd: Notifications.dnd, nightLight: NightLight.enabled, caffeine: Caffeine.on, profile: PowerProfiles.profile };
         if (m === "game") {
             if (!GameMode.on) GameMode.toggle();                 // GameMode announces itself
-            PowerProfiles.profile = PowerProfile.Performance;
             return;
         }
         if (m === "deep" || m === "study") {

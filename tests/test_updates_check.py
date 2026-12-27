@@ -48,6 +48,24 @@ class UpdateCheckTest(unittest.TestCase):
         self.assertEqual([p["name"] for p in result["dnf"]], ["kernel", "zlib"])
         self.assertTrue(result["reboot"])
 
+    def test_months_of_advisories_fit(self):
+        self.tool("pgrep", "exit 1")
+        self.tool("dnf", 'case "$1" in check-upgrade) echo "zlib.x86_64  1.3-2.fc44  updates"; exit 100 ;; advisory)'
+                         ' awk \'BEGIN { printf "["; for (i = 0; i < 9000; i++) printf "{\\"type\\":\\"security\\",\\"nevra\\":\\"other-%d-1.fc44.x86_64\\"},", i;'
+                         ' print "{\\"type\\":\\"security\\",\\"nevra\\":\\"zlib-1.3-2.fc44.x86_64\\"}]" }\' ;; esac')
+        self.tool("flatpak", "exit 0")
+        self.assertTrue(self.check()["dnf"][0]["security"])
+
+    def test_a_question_about_a_key_never_hangs_the_check(self):
+        self.tool("pgrep", "exit 1")
+        self.tool("dnf", 'case "$1" in check-upgrade) echo " Some Repo   100% | 1.0 KiB/s | 1.0 KiB | 00m01s" >&2; read answer && [ "$answer" = y ] ||'
+                         ' echo ">>> repomd.xml GPG signature verification error: Signing key not found" >&2;'
+                         ' printf "zlib.x86_64  1.3-2.fc44  updates\\nObsoleting packages\\nold.x86_64  1.0-1.fc44  updates\\n"; exit 100 ;; advisory) echo "[]" ;; esac')
+        self.tool("flatpak", "exit 0")
+        result = self.check()
+        self.assertEqual(result["unread"], ["Some Repo"])
+        self.assertEqual([p["name"] for p in result["dnf"]], ["zlib"])
+
 
 if __name__ == "__main__":
     unittest.main()

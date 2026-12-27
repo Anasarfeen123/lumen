@@ -5,6 +5,9 @@
   games.py watch <store> <id> <name>
                                    prints "started" once the game runs and "ended" when it's over
                                    (gives up after five minutes: an update, a login…)
+  games.py room                    a game is starting: takes Halo's local models out of memory
+                                   (Ollama loads them again when asked) and prints
+                                   {"free": MB, "app": the program holding most, "mb": how much}
 Reads what Steam, Heroic (Epic, GOG, Amazon, added by hand) and Lutris keep on this
 computer. Nothing is sent anywhere, and nothing is changed.
 """
@@ -16,6 +19,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 HOME = Path(os.environ.get("LUMEN_GAMES_HOME") or Path.home())
@@ -162,8 +166,45 @@ def watch(store, gid, name, wait=300, step=3):
     print("ended", flush=True)
 
 
+def biggest(proc=Path("/proc"), uid=None):
+    """The program holding most memory, all its processes together, what's swapped out included: (name, MB)"""
+    uid, held = os.getuid() if uid is None else uid, {}
+    for p in proc.iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            if p.stat().st_uid != uid:
+                continue
+            exe = os.path.basename(os.readlink(p / "exe")).removesuffix(" (deleted)")
+            kb = sum(int(n) for n in re.findall(r"^(?:RssAnon|VmSwap):\s+(\d+)", (p / "status").read_text(), re.M))
+        except OSError:
+            continue
+        held[exe] = held.get(exe, 0) + kb
+    # not the desktop itself, nor what runs the game
+    held = {k: v for k, v in held.items() if not re.match(r"(qs|quickshell|hyprland|steam|wine|pressure-vessel|pv-|python|reaper)", k, re.I)}
+    name = max(held, key=held.get, default="")
+    return name, held.get(name, 0) // 1024
+
+
+def room(ollama="http://127.0.0.1:11434"):
+    def ask(path, body=None):
+        req = urllib.request.Request(ollama + path, json.dumps(body).encode() if body else None, {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return json.load(r)
+    try:
+        for m in ask("/api/ps").get("models", []):
+            ask("/api/generate", {"model": m["name"], "keep_alive": 0})
+    except (OSError, ValueError, KeyError):
+        pass
+    free = int(re.search(r"^MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text(), re.M)[1]) // 1024
+    app, mb = biggest()
+    return dict(free=free, app=app, mb=mb)
+
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["list"]:
+    if sys.argv[1:] == ["room"]:
+        print(json.dumps(room()))
+    elif sys.argv[1:2] == ["list"]:
         print(json.dumps(library()))
     elif sys.argv[1:2] == ["watch"] and len(sys.argv) == 5:
         watch(*sys.argv[2:5])

@@ -11,6 +11,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs.theme
 import qs.services
 
@@ -44,6 +45,12 @@ PanelWindow {
         back.opacity = 0;
         back.source = path ? "file://" + path : "";
     }
+
+    // Dimmed, blurred, and drifting a little with the workspaces, if you like (Settings → Wallpaper)
+    readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
+    readonly property real blurred: Persist.data.wallpaperBlur ?? 0
+    readonly property bool drifts: (Persist.data.wallpaperDrift ?? false) && !Theme.reducedMotion && !GameMode.on
+    readonly property int spot: ((Math.max(1, monitor?.activeWorkspace?.id ?? 1) - 1) % 10)
 
     component Layer: Image {
         required property bool isA
@@ -89,8 +96,32 @@ PanelWindow {
             width: reach * Math.min(a.grown, b.grown); height: width; radius: width / 2
         }
     }
-    Layer { id: a; isA: true }
-    Layer { id: b; isA: false }
+    Item {
+        id: picture
+        width: parent.width; height: parent.height
+        scale: win.blurred > 0 ? 1.06 : win.drifts ? 1.04 : 1       // so no edge ever shows
+        x: win.drifts ? (4.5 - win.spot) / 4.5 * win.width * 0.018 : 0
+        Behavior on x { enabled: !win.carryOn; NumberAnimation { duration: 620; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+        layer.enabled: win.blurred > 0
+        layer.effect: MultiEffect { blurEnabled: true; blur: win.blurred; blurMax: 64; autoPaddingEnabled: false }
+        Layer { id: a; isA: true }
+        Layer { id: b; isA: false }
+        // a moving one, over its own first frame
+        Loader {
+            id: film
+            anchors.fill: parent
+            z: 2
+            active: Wallpapers.video !== ""
+            source: active ? "VideoLayer.qml" : ""
+            opacity: item?.seen ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.large } }
+            Binding { target: film.item; property: "path"; value: Wallpapers.video; when: film.item !== null }
+            Binding { target: film.item; property: "moving"; value: win.watched; when: film.item !== null }
+        }
+    }
+    // is anyone looking? Not under a fullscreen window, a game, the lock screen, or on battery unless you say so
+    readonly property bool watched: !Lock.locked && !GameMode.on && !(monitor?.activeWorkspace?.hasFullscreen ?? false) && !Theme.reducedMotion
+                                    && (Battery.pluggedIn || !Battery.available || (Persist.data.wallpaperOnBattery ?? false))
 
     // After a reload: a soft ring of light leaves the island and crosses the screen once
     Shape {
@@ -118,7 +149,7 @@ PanelWindow {
         anchors.fill: parent
         color: "black"
         z: 10                                   // above both picture layers (they swap z 0/1)
-        opacity: Focus.dimWallpaper ? 0.32 : 0
+        opacity: Math.max(Focus.dimWallpaper ? 0.32 : 0, Persist.data.wallpaperDim ?? 0)
         Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.large * 2 } }
     }
 

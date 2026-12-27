@@ -11,7 +11,7 @@
 //
 // ←/→ or scroll: move · click a side one: bring it to the middle · click the
 // middle one or Enter: apply (stays open) · Tab: next category · R: shuffle ·
-// A: match accent · Esc: close. Applying cross-fades the real desktop behind.
+// A: match accent · F: favourite · N: add your own · Esc: close. Applying cross-fades the real desktop behind.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -49,7 +49,7 @@ PanelWindow {
         return (m ? m[1] + (m[2] ? " (dark)" : "") : (p ?? "").replace(/^.*\//, "").replace(/\.[^.]+$/, "")).replace(/[_-]+/g, " ");
     }
     function goCurrent() {
-        const i = items.findIndex(i => i.path === Wallpapers.current);
+        const i = items.findIndex(i => i.path === Wallpapers.chosen);
         view.positionViewAtIndex(Math.max(0, i), PathView.Center);
         view.currentIndex = Math.max(0, i);
     }
@@ -58,6 +58,17 @@ PanelWindow {
         Wallpapers.apply(focused.path);
         applied.restart();
     }
+    // the middle one, in or out of your favourites; among them, the next one takes its place
+    function favFocused() {
+        if (!focused) return;
+        const at = view.currentIndex, on = !Wallpapers.isFav(focused.path);
+        Wallpapers.setFav(focused.path, on);
+        if (!on && Wallpapers.category === "Favourites") {
+            if (!Wallpapers.hasFavs) pickCategory("All");
+            else Qt.callLater(() => view.currentIndex = Math.min(at, win.items.length - 1));
+        }
+    }
+    function addOwn() { Wallpapers.hide(); Wallpapers.add(); }      // the file dialog needs the keyboard
     function pickCategory(c) {
         Wallpapers.category = c;
         Qt.callLater(goCurrent);
@@ -95,6 +106,8 @@ PanelWindow {
                 const i = cats.indexOf(Wallpapers.category);
                 win.pickCategory(cats[(i + (event.key === Qt.Key_Backtab ? -1 : 1) + cats.length) % cats.length]);
             } else if (event.key === Qt.Key_R) Wallpapers.random();
+            else if (event.key === Qt.Key_F) win.favFocused();
+            else if (event.key === Qt.Key_N) win.addOwn();
             else if (event.key === Qt.Key_A) Wallpapers.setMatchAccent(!Wallpapers.matchAccent);
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) win.applyFocused();
             else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) view.decrementCurrentIndex();
@@ -135,6 +148,11 @@ PanelWindow {
                         }
                     }
                     LText { anchors.verticalCenter: parent.verticalCenter; role: "bodyStrong"; text: "Match accent" }
+                }
+                Pill {
+                    onClicked: win.addOwn()
+                    LIcon { icon: "add_photo_alternate"; size: 17; anchors.verticalCenter: parent.verticalCenter }
+                    LText { role: "bodyStrong"; text: "Add"; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Pill {
                     onClicked: { Wallpapers.random(); Qt.callLater(win.goCurrent); }
@@ -236,7 +254,7 @@ PanelWindow {
                 id: cell
                 required property var modelData
                 required property int index
-                readonly property bool isCurrent: Wallpapers.current === modelData.path
+                readonly property bool isCurrent: Wallpapers.chosen === modelData.path
                 readonly property bool centered: PathView.isCurrentItem
                 width: view.tileW; height: view.tileH
                 z: PathView.itemZ ?? 0
@@ -302,6 +320,14 @@ PanelWindow {
                     Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     LIcon { anchors.centerIn: parent; icon: "check"; size: 18; fill: 1; color: Theme.accentInk }
                 }
+                // it moves
+                Rectangle {
+                    visible: Wallpapers.isVideo(cell.modelData.path)
+                    anchors { left: tile.left; bottom: tile.bottom; margins: 12 }
+                    width: 28; height: 28; radius: 14
+                    color: Theme.withAlpha(Theme.scrim, 0.55)
+                    LIcon { anchors.centerIn: parent; icon: "play_arrow"; size: 18; fill: 1; color: Theme.onMedia }
+                }
                 // the middle one, hovered: say what a click does
                 Rectangle {
                     anchors { horizontalCenter: tile.horizontalCenter; bottom: tile.bottom; bottomMargin: 14 }
@@ -321,6 +347,26 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { if (cell.centered) win.applyFocused(); else view.currentIndex = cell.index; }
+                }
+                // favourite: always there once it is one, offered on the middle one
+                MouseArea {
+                    id: heart
+                    readonly property bool on: Wallpapers.isFav(cell.modelData.path)
+                    anchors { left: tile.left; top: tile.top; margins: 12 }
+                    width: 32; height: 32
+                    enabled: cell.centered
+                    visible: on || cell.centered
+                    hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button; Accessible.name: on ? "Remove from favourites" : "Add to favourites"
+                    onClicked: win.favFocused()
+                    onOnChanged: if (on) beat.restart()
+                    Rectangle { anchors.fill: parent; radius: 16; color: Theme.withAlpha(Theme.scrim, heart.containsMouse ? 0.7 : 0.5); Behavior on color { ColorAnimation { duration: Theme.motion.micro } } }
+                    LIcon { id: heartIcon; anchors.centerIn: parent; icon: "favorite"; size: 18; fill: heart.on ? 1 : 0; color: Theme.onMedia }
+                    SequentialAnimation {
+                        id: beat
+                        NumberAnimation { target: heartIcon; property: "scale"; to: Theme.reducedMotion ? 1 : 1.35; duration: 110; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: heartIcon; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                    }
                 }
             }
         }
@@ -352,7 +398,7 @@ PanelWindow {
                 width: Math.min(implicitWidth, parent.width - 200)
                 elide: Text.ElideMiddle
                 role: "bodyStrong"
-                text: win.focused ? win.name(win.focused.path) + (win.focused.path === Wallpapers.current ? "  ·  current" : "") : ""
+                text: win.focused ? win.name(win.focused.path) + (win.focused.path === Wallpapers.chosen ? "  ·  current" : "") : ""
             }
             LText {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -366,7 +412,7 @@ PanelWindow {
             anchors.centerIn: view
             visible: win.items.length === 0
             color: Theme.textMuted
-            text: "Put pictures in ~/Pictures/Wallpapers"
+            text: "Add your own pictures or videos"
         }
     }
 

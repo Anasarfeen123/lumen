@@ -246,7 +246,7 @@ it's rough (Settings already has Display and Windows pages, for example).
 - [x] **Dictionary and unit/currency conversion**: units and money were already qalc's;
       `define <word>` asks Halo.
 - [ ] **Game launcher** (HyDE): Steam/Lutris/Heroic games with cover art, starting game mode
-      on launch. (Steam is installed but has no games yet.)
+      on launch. (Game mode already starts by itself; the art is what is missing.)
 - [x] **Shortcuts menu**: type `> command`, right-click → "Save as a shortcut"; saved ones come up
       when you type part of them (or "saved"), Enter runs, right-click forgets or opens in kitty.
 

@@ -1,5 +1,5 @@
 // Music picture-in-picture (services/MusicApp.qml): a small player that stays
-// on top in a corner, across workspaces, for whatever's playing — ytm-rs or
+// on top in a corner, across workspaces, for whatever's playing — Aeri or
 // any other player (MPRIS).
 //   Opens: hide the music scratchpad while music plays (Settings → Sound),
 //   Ctrl+Super+P on the music app, Halo "mini player".

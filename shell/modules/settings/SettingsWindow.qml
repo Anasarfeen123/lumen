@@ -184,7 +184,7 @@ FloatingWindow {
                 property string shown: ""       // not bound: it changes halfway through the fade
                 Component.onCompleted: shown = SettingsState.page
                 sourceComponent: ({
-                    appearance: appearanceC, wallpaper: wallpaperC, bar: barC, display: displayC,
+                    appearance: appearanceC, wallpaper: wallpaperC, games: gamesC, bar: barC, display: displayC,
                     sound: soundC, faceid: faceC, power: powerC, keyboard: keyboardC,
                     windows: windowsC, notifications: notificationsC, network: networkC, bluetooth: bluetoothC, lock: lockC, ai: aiC, "ai-models": aiModelsC, accounts: accountsC, updates: updatesC, system: systemC, security: securityC, phone: phoneC, server: serverC, whatsapp: whatsappC, findmy: findmyC, amazecc: amazeccC, notes: notesC, mouse: mouseC, apps: appsC, advanced: advancedC, backup: backupC
                 })[shown] ?? appearanceC
@@ -208,6 +208,7 @@ FloatingWindow {
 
     Component { id: appearanceC; AppearancePage {} }
     Component { id: wallpaperC; WallpaperPage {} }
+    Component { id: gamesC; GamePage {} }
     Component { id: barC; BarPage {} }
     Component { id: displayC; DisplayPage {} }
     Component { id: soundC; SoundPage {} }

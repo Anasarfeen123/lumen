@@ -1,7 +1,7 @@
 pragma Singleton
 // Your installed games (scripts/games.py: Steam, Heroic, Lutris), for search and
-// Halo. Starting one turns Game mode on once it's running and off again when you
-// quit, unless Game mode was already on.
+// Halo. While one started here runs, `going` is true: Game mode follows it
+// (services/GameMode.qml).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -12,7 +12,7 @@ Singleton {
     readonly property string helper: Theme.lumenRoot + "/scripts/games.py"
     property var list: []               // [{ id, store, name, icon, cmd, last }], most recent first
     property var playing: null          // the game being started or played
-    property bool ours: false           // Game mode is on because of it
+    property bool going: false          // …and it's running
 
     function refresh() { if (!scan.running) scan.running = true; }
     Process {
@@ -36,17 +36,15 @@ Singleton {
         watcher.running = true;
     }
     function finish() {
-        if (ours && GameMode.on) GameMode.toggle();
-        ours = false; playing = null;
+        going = false; playing = null;
     }
     Process {
         id: watcher
         stdout: SplitParser {
             onRead: line => {
-                if (line === "started" && !GameMode.on) { GameMode.toggle(); root.ours = true; }
+                if (line === "started") root.going = true;
                 if (line === "ended") root.finish();
             }
         }
     }
-    Connections { target: GameMode; function onOnChanged() { if (!GameMode.on) root.ours = false; } }      // you turned it off yourself
 }

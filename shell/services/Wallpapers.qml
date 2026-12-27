@@ -23,10 +23,18 @@ Singleton {
         function onActiveChanged() { if (root.open && SurfaceState.active !== root) root.open = false; }
     }
     property var items: []                  // [{ category, path, thumb }]
-    property string current: ""
+    property string current: ""             // the picture (a video's: its first frame)
+    property string video: ""               // the video behind it, "" for a picture
+    readonly property string chosen: video || current       // the file you picked
+    function isVideo(p) { return /\.(mp4|webm|mkv|mov)$/i.test(p ?? ""); }
+    readonly property var favs: Persist.data.wallpaperFavs ?? []
+    function isFav(p) { return favs.includes(p); }
+    function setFav(p, on) { if (p) Persist.data.wallpaperFavs = on ? favs.filter(x => x !== p).concat(p) : favs.filter(x => x !== p); }
+    readonly property bool hasFavs: items.some(i => favs.includes(i.path))
     property string category: "All"
-    readonly property var categories: ["All"].concat([...new Set(items.map(i => i.category))])
-    readonly property var visibleItems: category === "All" ? items : items.filter(i => i.category === category)
+    readonly property var categories: ["All"].concat(hasFavs ? ["Favourites"] : [], [...new Set(items.map(i => i.category))])
+    function inCategory(c) { return c === "All" ? items : c === "Favourites" ? items.filter(i => favs.includes(i.path)) : items.filter(i => i.category === c); }
+    readonly property var visibleItems: inCategory(categories.includes(category) ? category : "All")
     readonly property bool matchAccent: (Theme.tokens.accent_name ?? "") === "wallpaper"
     // build.py falls back to Ion's hue (212) when no wallpaper hue is stored
     readonly property bool hueKnown: (Theme.tokens.accent_hue ?? 212) !== 212
@@ -47,14 +55,19 @@ Singleton {
 
     function apply(path) {
         Quickshell.execDetached([script, "set", path]);
-        current = path;
+        Persist.data.wallpaperChanged = Date.now();
+        if (isVideo(path)) return;          // its first frame arrives through the file below
+        current = path; video = "";
         if (matchAccent) quantizer.source = "file://" + path;
     }
 
     property bool shuffleNext: false        // asked before the list was read (it's read when first needed)
     function random() {
         if (items.length === 0) { shuffleNext = true; refresh(); return; }
-        const pool = items.filter(i => i.path !== current);
+        // out of what you're looking at in the picker, else what Settings says
+        let from = inCategory(open ? category : Persist.data.wallpaperFrom ?? "All");
+        if (from.length < 2) from = items;
+        const pool = from.filter(i => i.path !== chosen);
         if (pool.length > 0) apply(pool[Math.floor(Math.random() * pool.length)].path);
     }
 
@@ -95,9 +108,62 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
-            root.current = text().trim();
+            const p = text().trim(), changed = root.current !== "" && p !== root.current;
+            root.current = p;
+            if (changed && root.matchAccent && /\/stills\/[0-9a-f]+\.jpg$/.test(p)) quantizer.source = "file://" + p;
             // Accent follows the wallpaper but no hue was ever derived → derive it now
             if (root.matchAccent && !root.hueKnown && root.current !== "") quantizer.source = "file://" + root.current;
+        }
+    }
+
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/lumen/wallpaper-video"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.video = text().trim()
+    }
+
+    // ── your own pictures ──
+    signal added(string path)
+    function add() { if (!adder.running) adder.running = true; }
+    Process {
+        id: adder
+        command: [root.script, "add"]
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (!p) return; root.refresh(); root.apply(p); root.added(p); } }
+    }
+
+    // ── Lumen's own collection, drawn on this computer (scripts/wallpaper-make.py) ──
+    readonly property int ownTotal: 43
+    readonly property int own: items.filter(i => i.category === "Lumen").length
+    property int drawn: -1              // while it draws: how many are done
+    property string drawError: ""
+    function drawOwn() {
+        if (maker.running) return;
+        drawn = 0; drawError = "";
+        const s = Quickshell.screens[0];
+        maker.command = ["nice", "-n", "15", Theme.lumenRoot + "/scripts/wallpaper-make.py", "all", "--size", Math.round(s.width * s.devicePixelRatio) + "x" + Math.round(s.height * s.devicePixelRatio)];
+        maker.running = true;
+    }
+    Process {
+        id: maker
+        stdout: SplitParser { onRead: l => { root.drawn++; Island.progress("wallpapers", "brush", "Drawing wallpapers", root.drawn / root.ownTotal, root.drawn + " of " + root.ownTotal); } }
+        stderr: StdioCollector { onStreamFinished: root.drawError = text.trim().split("\n").pop() }
+        onExited: code => {
+            root.drawn = -1;
+            root.refresh();
+            if (code === 0) Island.system("wallpaper", "Lumen's wallpapers are ready", "Super+Ctrl+T, then Lumen");
+            else Island.notice("error", "Couldn't draw the wallpapers", root.drawError, "error");
+        }
+    }
+
+    // ── a new one every so often (Settings → Wallpaper); not over a game or while locked ──
+    Timer {
+        interval: 60000; repeat: true; triggeredOnStart: true
+        running: (Persist.data.wallpaperEvery ?? 0) > 0 && !root.byTime && Persist.automates && !GameMode.on && !Lock.locked
+        onTriggered: {
+            if (!Persist.data.wallpaperChanged) Persist.data.wallpaperChanged = Date.now();
+            else if (Date.now() - Persist.data.wallpaperChanged >= Persist.data.wallpaperEvery * 60000 && !root.open) root.random();
         }
     }
 
@@ -160,7 +226,7 @@ Singleton {
         if (Sun.phase === lastPhase) return;
         lastPhase = Sun.phase;
         const p = slotFor(Sun.phase);
-        if (p && p !== current) apply(p);
+        if (p && p !== chosen) apply(p);
     }
     Timer { interval: 5000; running: true; onTriggered: root.followSun() }     // once after start
 }

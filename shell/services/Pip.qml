@@ -201,7 +201,7 @@ Singleton {
     function toggle() {
         // the music PiP: on, or the music app focused (its window lives in the music scratchpad)
         if (MusicApp.pipShown) { MusicApp.closePip(); return; }
-        if (MusicApp.scratchVisible || /^(ytm-rs|ytm_rs|spotify)$/i.test(Hyprland.activeToplevel?.lastIpcObject?.class ?? "")) { MusicApp.showPip(); return; }
+        if (MusicApp.scratchVisible || /^(aeri|ytm-rs|ytm_rs|spotify)$/i.test(Hyprland.activeToplevel?.lastIpcObject?.class ?? "")) { MusicApp.showPip(); return; }
         if (video) { closeVideo(); return; }
         if (nativeOpen) { endNative(); return; }
         if (windowActive && !state.browser) { back(); return; }
