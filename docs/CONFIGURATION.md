@@ -97,7 +97,7 @@ To make your own theme, copy `theme/themes/dark.toml`, change the values, run `l
 
 ## Scratchpads and apps
 
-- The **drop-down terminal** (<kbd>F12</kbd>) is kitty with the class `lumen-dropterm`.
+- The **drop-down terminal** (<kbd>Super</kbd>+<kbd>`</kbd>) is kitty with the class `lumen-dropterm`.
 - The **music scratchpad** (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>) starts the app chosen in Settings → Sound: YouTube Music (as a web app of your browser) or Spotify.
 - The default apps for Files, Browser, Code editor and Task manager are at the top of `hypr/keybinds.lua`. Each one picks the first program you have installed (the browser prefers Brave Origin, then Brave, Firefox, Chromium).
 

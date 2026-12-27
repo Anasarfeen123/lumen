@@ -218,7 +218,7 @@ Twenty-four pages in five groups, all searchable; the sidebar scrolls and keeps 
 
 - **Scratchpads:**
   - <kbd>Super</kbd>+<kbd>S</kbd> for general use;
-  - <kbd>F12</kbd> for a drop-down terminal;
+  - <kbd>Super</kbd>+<kbd>`</kbd> for a drop-down terminal;
   - <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> for music, which starts YouTube Music (as a Brave Origin / Brave / Chrome web app) or Spotify if it's empty.
 - **Game mode**, battery charge limit, keyboard backlight and zoom (<kbd>Super</kbd>+<kbd>=</kbd> and <kbd>Super</kbd>+<kbd>−</kbd>).
 - **Hybrid GPUs:** the integrated GPU renders; `lumen-dgpu <app>` runs one app on the discrete GPU.

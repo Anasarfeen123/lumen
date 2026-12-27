@@ -381,7 +381,7 @@
     [["Super"], "Search apps, windows, maths"], [["Super", "A"], "Control centre"], [["Super", "N"], "Notifications"],
     [["Super", "Shift", "A"], "Planner"], [["Super", "Shift", "Space"], "Lumen Halo"], [["Alt", "Tab"], "Switch windows"],
     [["Super", "V"], "Clipboard history"], [["Super", "Shift", "S"], "Screenshot a region"], [["Super", "Shift", "T"], "Copy text from screen"],
-    [["F12"], "Drop-down terminal"], [["Super", "Shift", "M"], "Music"], [["Ctrl", "Super", "Alt", "→"], "Next workspace with windows"],
+    [["Super", "`"], "Drop-down terminal"], [["Super", "Shift", "M"], "Music"], [["Ctrl", "Super", "Alt", "→"], "Next workspace with windows"],
     [["Super", "L"], "Lock"], [["Super", "I"], "Settings"], [["Super", "/"], "Every shortcut"],
   ];
   const kg = $("#keysGrid");

@@ -2,7 +2,7 @@
 -- 1–10 are normal workspaces (created on demand). Special workspaces are
 -- overlays that slide down over whatever you're doing:
 --   special:scratch  Super+S           general scratchpad (send: Super+Alt+S)
---   special:term     F12                     drop-down terminal (spawned on first use)
+--   special:term     Super+`                 drop-down terminal (spawned on first use)
 --   special:music    Super+Shift+M           music (starts your music app if empty)
 --   special:whatsapp Super+Shift+Z           WhatsApp (starts your WhatsApp app if empty)
 hl.workspace_rule({ workspace = "special:scratch", gaps_out = 48 })

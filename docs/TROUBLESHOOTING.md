@@ -34,7 +34,7 @@ systemctl --user status lumen-session.target xdg-desktop-portal
 Fixed: idle steps now skip any session that isn't on screen. If you're on an old checkout, `git pull` and log in again.
 
 ### The drop-down terminal or music key does nothing
-Use <kbd>F12</kbd> and <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>: the backtick key is unreliable on some layouts. The music scratchpad opens the app chosen in Settings → Sound.
+They are <kbd>Super</kbd>+<kbd>`</kbd> and <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. Some keyboard layouts have no plain backtick key: give the terminal other keys in Settings → Mouse & keyboard → Keyboard & Gestures. The music scratchpad opens the app chosen in Settings → Sound.
 
 ### Face ID never recognises me
 Settings → Face ID → Details shows Gaze's per-step scores. On ordinary RGB webcams the anti-photo check (liveness) often fails; turning it off is your choice (Settings → Face ID). Your password always works.

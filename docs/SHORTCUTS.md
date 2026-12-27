@@ -103,7 +103,7 @@
 | <kbd>Super</kbd> + <kbd>Back button</kbd> | Previous / next workspace (Back / Forward buttons) |
 | <kbd>Super</kbd> + <kbd>S</kbd> | Scratchpad |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Send window to scratchpad |
-| <kbd>F12</kbd> | Drop-down terminal |
+| <kbd>Super</kbd> + <kbd>`</kbd> | Drop-down terminal |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> | Music scratchpad |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | WhatsApp scratchpad |
 | <kbd>Super</kbd> + <kbd>Home</kbd> | First workspace with windows |
