@@ -364,6 +364,15 @@ Singleton {
     readonly property string canDo: "You can't change this computer yourself, but you can offer one action as a button. Only if the user wants something done on the computer, finish with one last line: DO: followed by exactly one of: "
         + "volume N | brightness N | open APP | dark theme | light theme | turn on night light | turn off night light | turn on do not disturb | turn off do not disturb | timer N min | play SONG | pause music | take a screenshot. Never write DO: for ordinary questions. Never say you did it.\n"
         + "Example: \"this room is gloomy, I can barely read the display\" -> \"A brighter screen should help.\nDO: brightness 90\". \"put on something calm\" -> \"Something calm it is.\nDO: play calm piano\". \"what is a kernel?\" -> just the answer."
+    // Halo shows Markdown, not LaTeX: "$1300 \div 60 \approx 21.7$" → "1300 ÷ 60 ≈ 21.7". Code and prices ("$5") stay.
+    function plainMaths(text) {
+        const signs = { times: "×", cdot: "·", div: "÷", approx: "≈", ge: "≥", geq: "≥", le: "≤", leq: "≤", ne: "≠", neq: "≠", pm: "±", Rightarrow: "⇒", implies: "⇒", rightarrow: "→", to: "→", quad: " ", left: "", right: "" };
+        const plain = m => m.replace(/\\(?:text|mathrm|mathbf|boxed)\{([^{}]*)\}/g, "$1").replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)")
+            .replace(/\\sqrt\{([^{}]*)\}/g, "√($1)").replace(/\\([A-Za-z]+)/g, (all, w) => signs[w] ?? all).replace(/\\([%$,;])/g, (all, c) => /[,;]/.test(c) ? " " : c).trim();
+        return text.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/).map((part, i) => i % 2 ? part
+            : part.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (all, a, b, c) => plain(a ?? b ?? c))
+                  .replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, (all, m) => /[\\=+×^]|^[A-Za-z]$|^[\d.,]+$/.test(m) ? plain(m) : all)).join("");
+    }
     // the last line only, so an answer that happens to contain "Do:" is left alone
     readonly property var offered: /(?:^|\n)\s*[*`]*DO:\s*[*`]*\s*([^\n]+?)[\s*`.]*$/i
     function clean(text) { return text.replace(/(?:^|\n)\s*[*`]*DO:[^\n]*\s*$/i, "").replace(/\s+$/, ""); }

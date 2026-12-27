@@ -577,6 +577,7 @@ PanelWindow {
                                         role: "caption"; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
                                         text: Ai.phase === "reading" ? "Reading what you attached…"
                                             : Ai.phase === "looking" ? "Looking at your screen…"
+                                            : msg.modelData.deep ? "Thinking harder — up to a minute, longer on battery…"
                                             : Ai.slow ? (Ai.local ? "Still working — the first answer loads the model (images take longer on this computer)…" : "Still waiting for " + Ai.providerLabel + "…")
                                             : Ai.local && !Ai.modelLoaded ? "Loading " + Ai.model + "…" : "Thinking…"
                                     }
@@ -1089,6 +1090,8 @@ PanelWindow {
                      onClicked: Ai.insert(aa.m.blocks.length === 1 && aa.m.modelData.text.trim().startsWith("```") ? aa.m.blocks[0].code : aa.m.modelData.text) }
         IconAction { icon: "note_add"; text: "Save to notes"; onClicked: Ai.saveToNotes(aa.m.modelData.text) }
         IconAction { visible: aa.m.last; icon: "refresh"; text: "Try again"; onClicked: Ai.retry() }
+        ActionPill { visible: aa.m.last && Ai.canThink(aa.m.index); anchors.verticalCenter: parent.verticalCenter; icon: "psychology"; text: "Think harder"; onClicked: Ai.harder() }
+        LText { visible: !!aa.m.modelData.deep; leftPadding: 6; anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted; text: "Thought harder" }
     }
     // A small icon that says what it does when you point at it
     component IconAction: HoverTarget {

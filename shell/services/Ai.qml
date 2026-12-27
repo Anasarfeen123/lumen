@@ -113,6 +113,9 @@ Singleton {
     // else the smallest text model, and switches to a model that reads images only
     // when a picture is attached.
     readonly property var tried: ["gemma3:4b", "qwen3.5:4b", "llama3.2:3b"]
+    // "Think harder": a slower, more careful model for one question, if you have it
+    readonly property string careful: "qwen3.5:9b"
+    readonly property string deepModel: provider === "ollama" && model !== careful && localInfo.some(i => i.name === careful) ? careful : ""
     readonly property bool auto: provider === "ollama" && (Persist.data.aiModel === "auto" || !Persist.data.aiModel)
     readonly property var localInfo: (status.ollamaInfo ?? []).slice().sort((a, b) => a.size - b.size)
     readonly property string textModel: tried.find(t => localInfo.some(i => i.name === t)) ?? (localInfo.find(i => !i.vision) ?? localInfo[0])?.name ?? "gemma3:4b"
@@ -353,7 +356,7 @@ Singleton {
         if (provider === "smart") return "No model is free right now — add a key in Settings → Halo, or try again later.";
         return "No " + (providerInfo(provider)?.label ?? provider) + " API key yet — add one in Settings → Halo.";
     }
-    function clear() { stop(); messages = []; error = ""; speed = 0; }
+    function clear() { before = null; stop(); messages = []; error = ""; speed = 0; }
     function stop() { routeError = null; route = []; if (ask.running) ask.running = false; ctxProc.running = false; busy = false; phase = ""; slow = false; }
 
     // A card from Halo itself (an action it did, a brief, a check) as an answer
@@ -614,7 +617,7 @@ Singleton {
         if (!busy) return;
         const user = { role: "user", text: pending.text, shown: pending.shown, chips: pending.chips, fileNames: pending.fileNames ?? [], renameFor: pending.renameFor ?? null };
         if (image) user.image = image;
-        messages = messages.concat([user, { role: "assistant", text: "" }]);
+        messages = messages.concat([user, deep ? { role: "assistant", text: "", deep: true } : { role: "assistant", text: "" }]);
         phase = "thinking";
         speed = 0;
         streamText = ""; _pendingTokens = ""; slow = false;
@@ -626,7 +629,8 @@ Singleton {
         // pictures — it's told one was there instead (a 400 otherwise).
         const hasImage = history.some(m => m.image);
         askHistory = history; askHasImage = hasImage;
-        if (smart) {
+        if (deep) askVia({ provider: "ollama", model: deepModel, vision: false, unload: textModel });
+        else if (smart) {
             // Smart: a model for this question, and the ones to try if it fails
             const chars = system.length + history.reduce((n, m) => n + (m.text?.length ?? 0), 0);
             route = AiRouter.plan(AiRouter.kindOf(pending.shown, chars, hasImage), chars);
@@ -654,6 +658,13 @@ Singleton {
                               + " (" + Qt.formatDateTime(now, "t") + ", the user's local time).\n" + HaloSense.facts(askHistory.filter(m => m.role === "user").slice(-1)[0]?.shown) + (HaloSense.mayDo(askHistory.filter(m => m.role === "user").slice(-1)[0]?.shown) ? HaloSense.canDo : ""),
                       messages: askHistory.map(m => Object.assign({ role: m.role, text: m.image && !sees ? m.text + "\n\n(A picture was attached here; this model can't see it.)" : m.text },
                                                                   m.image && sees ? { image: m.image } : {})) };
+        if (c.unload) {
+            req.unload = c.unload;                  // two at once don't fit
+            // "be concise" alone makes it answer first and reason afterwards; asking for steps makes it ramble
+            req.system += "\nThis question needs care. If it involves any numbers or logic, always write the working first, as at most five short lines of plain arithmetic with units "
+                        + "(no LaTeX, no headings, no restating the question), and only then the answer, on its own last line in bold. "
+                        + "Never put an answer before the working, and stop after the answer. 1 GB = 1000 MB = 8000 megabits. If it needs no working out, just answer briefly.";
+        }
         const body = JSON.stringify(req);
         AiRouter.sent(c.provider, body.length);
         routeError = null; askOut = 0;
@@ -685,9 +696,21 @@ Singleton {
         busy = true;
         nextContext();
     }
+    // The last question again, to the careful model. The answer you have comes
+    // back if that one fails or you stop it before it says anything.
+    property bool deep: false
+    property var before: null
+    function canThink(i) { return deepModel !== "" && !busy && !messages[i]?.deep && !messages[i]?.kind && !messages.some(m => m.image); }
+    function harder() {
+        if (busy || !deepModel) return;
+        const had = messages;
+        retry(true);
+        if (busy) before = had;
+    }
     // Ask the last question again (a new answer)
-    function retry() {
+    function retry(harder) {
         if (busy) return;
+        deep = harder === true;
         let i = messages.length - 1;
         while (i >= 0 && messages[i].role !== "user") i--;
         if (i < 0) return;
@@ -696,6 +719,7 @@ Singleton {
         pending = { text: u.text, shown: u.shown, chips: u.chips ?? [], ctx: [], ctxText: "", screen: false, image: "", renameFor: u.renameFor ?? null, fileNames: u.fileNames ?? [] };
         busy = true;
         begin(u.image ?? "");
+        deep = false;       // this question only
     }
     FileView { id: reqFile; path: root.runDir + "/request.json"; blockWrites: true; printErrors: false }
     Process {
@@ -729,7 +753,7 @@ Singleton {
             }
             flush.stop();
             const said = root.streamText + root._pendingTokens, offer = HaloSense.mayDo(root.askHistory.filter(m => m.role === "user").slice(-1)[0]?.shown) ? HaloSense.offer(said) : null;
-            const answer = HaloSense.clean(said) || (offer ? offer.title + "?" : said);
+            const answer = HaloSense.plainMaths(HaloSense.clean(said)) || (offer ? offer.title + "?" : said);
             AiRouter.answered(root.routed?.provider ?? root.provider, root.askOut || Math.ceil(answer.length / 4));
             root.streamText = ""; root._pendingTokens = "";
             root.slow = false; slowTimer.stop();
@@ -745,12 +769,13 @@ Singleton {
             // Drop an empty answer bubble if the request failed
             const m = root.messages;
             if (m.length && m[m.length - 1].role === "assistant" && m[m.length - 1].text === "" && !m[m.length - 1].kind) {
-                root.messages = m.slice(0, -1);
+                root.messages = root.before ?? m.slice(0, -1);
                 if (Halo.session) { Halo.session = false; Halo.say({ key: "live", icon: "error", title: "I couldn't answer that", text: root.error, level: "asked", tone: "concerned", speak: false }); }
             }
             else if (m.length >= 2 && m[m.length - 2].renameFor) root.parseRenames(m.length - 1);
             else if (Halo.session && m.length && m[m.length - 1].role === "assistant") Halo.answered(m[m.length - 1].text, offer);
             else if (!root.open && m.length) root.announceDone();
+            root.before = null;
             if (offer && answer !== "" && !Halo.session && !Converse.open && root.messages.length) root.note(offer);
         }
     }
@@ -859,6 +884,9 @@ Singleton {
         function mock(): void { root.devProvider = "mock"; }
         function mockLong(): void { root.devProvider = "mocklong"; }
         function busy(): bool { return root.busy; }
+        function harder(): void { root.harder(); }
+        function lastEnd(): string { return (root.messages[root.messages.length - 1]?.text ?? "").slice(-160); }
+        function stop(): void { root.stop(); }
         function clear(): void { root.clear(); }
         function dump(): string { return JSON.stringify(root.messages.map(m => ({ role: m.role, text: m.text.slice(0, 400), renames: m.renames, state: m.renameState, results: m.renameResults }))); }
         function picker(): void { root.clear(); root.show(); root.pickerOpen = true; root.loadDownloads(); }

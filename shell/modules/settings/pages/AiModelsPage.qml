@@ -247,7 +247,7 @@ Page {
         { name: "llama3.2:3b", size: "2.0 GB", note: "Quickest answers, a little less careful" },
         { name: "qwen3.5:4b", size: "3.3 GB", note: "Good with code; reads images" },
         { name: "qwen2.5-coder:3b", size: "1.9 GB", note: "Code, commands and commit messages" },
-        { name: "qwen3:8b", size: "5.2 GB", note: "Smarter, slower; needs 8 GB of video memory to be quick" },
+        { name: "qwen3.5:9b", size: "6.6 GB", note: "Adds Think harder under answers: slow, much better at reasoning; needs 16 GB of memory" },
     ]
 
     Group {

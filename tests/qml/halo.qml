@@ -74,6 +74,17 @@ Scope {
           run: () => Halo.intent("forget the phrase study time").run(),
           done: () => HaloSense.phrases.length === 0,
           check: () => expect(!/^Study time/.test(Halo.intent("study time")?.title ?? ""), "it no longer means anything") },
+        { name: "maths reads as text", limit: 3000,
+          run: () => {},
+          done: () => true,
+          check: () => {
+              const is = (from, to) => expect(HaloSense.plainMaths(from) === to, from + " → " + HaloSense.plainMaths(from));
+              is("So $1,300 \\div 60 \\approx 21.67 \\text{ minutes}$.", "So 1,300 ÷ 60 ≈ 21.67  minutes.");
+              is("\\[ x = \\frac{3}{4} \\]", "x = (3)/(4)");
+              is("It costs $5 or $10, not $15.", "It costs $5 or $10, not $15.");
+              is("Run `echo $A=$B` or\n```sh\nx=$a+$b\n```", "Run `echo $A=$B` or\n```sh\nx=$a+$b\n```");
+              is("Set $HOME and $PATH first", "Set $HOME and $PATH first");
+          } },
         { name: "a question is answered", limit: 10000,
           run: () => { phases = []; Ai.send("What does the mock say?"); expect(Ai.busy, "busy while answering"); },
           done: () => !Ai.busy,
@@ -83,6 +94,15 @@ Scope {
               expect(phases.includes("thinking") && phases.includes("writing"), "loading states shown, got " + phases);
               expect(Ai.phase === "", "phase clears");
               expect(Ai.messages.length === 2, "one question, one answer");
+          } },
+        { name: "Think harder asks the careful model, once", limit: 10000,
+          run: () => { expect(Ai.canThink(Ai.messages.length - 1), "offered under an answer"); Ai.harder(); },
+          done: () => !Ai.busy,
+          check: () => {
+              expect(last().deep === true && last().text === "Hello from mock.", "the careful answer is kept, got: " + JSON.stringify(last()));
+              expect(Ai.messages.length === 2, "in place of the quick one, got " + Ai.messages.length);
+              expect(!Ai.canThink(Ai.messages.length - 1), "not offered twice");
+              expect(!Ai.deep, "the next question is back on the everyday model");
           } },
         { name: "a dropped answer is reported", limit: 10000,
           run: () => Ai.send("CUT this short"),

@@ -178,7 +178,10 @@ class AiServiceTest(unittest.TestCase):
                 self.assertNotIn("System snapshot", plain, "context was sent without its chip")
                 self.assertIn("System snapshot", with_context, "the system chip did not add its context")
                 self.assertFalse(any("NOTREADY" in u or "OFF question" in u for u in users), "a question went out while Halo was not ready")
-                self.assertTrue(all(c["model"] == "tiny:1b" for c in chats), {c["model"] for c in chats})
+                careful = [c for c in chats if c["model"] == "qwen3.5:9b"]
+                self.assertEqual(len(careful), 1, "Think harder asks the careful model, and only that once")
+                self.assertEqual(careful[0]["keep_alive"], "1m", "and gives its memory back soon")
+                self.assertTrue(all(c["model"] == "tiny:1b" for c in chats if c not in careful), {c["model"] for c in chats})
 
                 stopped = int(re.search(r"LUMEN_QA_STOPPED (\d+)", output).group(1)) / 1000
                 gone = [e["at"] for e in mock.events() if e.get("stream") == "client-gone"]

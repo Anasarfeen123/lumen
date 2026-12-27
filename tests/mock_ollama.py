@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MODELS = [
     {"name": "tiny:1b", "size": 800_000_000, "details": {"family": "llama", "parameter_size": "1B"}},
     {"name": "seeing:4b", "size": 3_000_000_000, "details": {"family": "gemma3", "parameter_size": "4B"}},
+    {"name": "qwen3.5:9b", "size": 6_600_000_000, "details": {"family": "qwen35", "parameter_size": "9B"}},
 ]
 lock = threading.Lock()
 

@@ -241,20 +241,27 @@ ask)
     ollama)
         images_json "$req"
         jq -c --slurpfile imgs "$TMP/imgs.json" '
-          {model, stream:true, keep_alive:"6m"}
+          # the careful one ("Think harder") takes 6 GB: give that back soon
+          {model, stream:true, keep_alive:(if .unload then "1m" else "6m" end)}
           # models that think first answer a chat question much later, not better
           + (if (.model | test("^(qwen3|gemma4|deepseek-r1|gpt-oss)")) then {think:false} else {} end) + {
-           options:{num_ctx:(if ([.messages[].text] | add | length) > 9000 then 8192 else 4096 end),
-                    temperature:0.3},    # Ollama defaults to ~0.8: small models make things up
+           options: ({num_ctx:(if ([.messages[].text] | add | length) > 9000 then 8192 else 4096 end),
+                    temperature:0.3}      # Ollama defaults to ~0.8: small models make things up
+             + (if .unload then {num_predict:900} else {} end)),    # slow: never minutes of rambling
            messages:([{role:"system", content:.system}] + [.messages[] | {role, content:.text} + (if .image then {images:[$imgs[0][.image]]} else {} end)])}
           + (if .json then {format:"json"} else {} end)' \
           "$req" > "$body"
         # Images on a model that runs partly on the CPU can take minutes
         t=300; [ "$has_image" = true ] && t=900
         FILTER='if .error then {e:.error}
-                elif .done then {s:{n:(.eval_count // 0), ms:((.eval_duration // 0) / 1000000 | floor)}}
+                elif .done then {s:{n:(.eval_count // 0), ms:((.eval_duration // 0) / 1000000 | floor)}},
+                                (if .done_reason == "length" then {e:"The answer got too long and was cut short."} else empty end)
                 else {t:(.message.content // "")} end'
         curl -fsS --max-time 1 "$OLLAMA/api/tags" >/dev/null 2>&1 || err "Ollama isn't running on this computer (systemctl start ollama)."
+        # Think harder: the everyday model leaves memory first
+        unload=$(jq -r '.unload // empty' "$req")
+        [ -z "$unload" ] || jq -cn --arg m "$unload" '{model:$m, keep_alive:0}' |
+            curl -fsS --max-time 5 -H 'content-type: application/json' --data-binary @- "$OLLAMA/api/generate" >/dev/null 2>&1 || true
         stream --max-time "$t" -H 'content-type: application/json' --data-binary @"$body" "$OLLAMA/api/chat" ;;
     anthropic)
         [ -s "$(key_file anthropic)" ] || err "No Anthropic API key yet — add one in Settings → Halo."
