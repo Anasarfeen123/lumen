@@ -1100,6 +1100,8 @@ def cmd_topics(code):
                 by["FAT"] = len(t["fat"])
             rows.append({"topic": t["topic"], "module": t.get("module"), "papers": sum(by.values()), "by": by, "marks": t.get("marks", ""),
                          "asks": t.get("asks", ""), "book": t.get("book") or {}, "exams": [k for k, v in by.items() if v]})
+            if isinstance(t.get("of"), dict):            # a course that joins two older ones: only some papers could ask it
+                rows[-1]["of"] = {k: t["of"].get(j, 0) for k, j in (("FAT", "FAT"), ("CAT 1", "CAT-1"), ("CAT 2", "CAT-2"))}
         rows.sort(key=lambda r: -(3 * r["by"]["FAT"] + r["by"]["CAT 1"] + r["by"]["CAT 2"]))
         guides = sorted(f for f in glob.glob(os.path.join(glob.escape(pack["dir"]), "*.pdf")))
         return out({"ok": True, "code": code, "source": "pack", "note": pack.get("note", ""), "papersRead": tot, "papersTotal": tot,

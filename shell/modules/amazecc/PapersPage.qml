@@ -125,12 +125,13 @@ AppPage {
         // the exam picked in the filter above, else the FAT and both CATs together
         readonly property string ex: ["FAT", "CAT 1", "CAT 2"].includes(page.exam) ? page.exam : ""
         readonly property int of: ex && page.topics?.of ? page.topics.of[ex] : page.topics?.papersRead ?? 0
+        function total(t) { return ex && t.of ? t.of[ex] : of; }
         function hits(t) { return ex ? (t.by?.[ex] ?? 0) : t.papers; }
         // both exams together: a FAT weighs as much as three CATs, the order the table is in
         function weight(t) { return 3 * (t.by?.["FAT"] ?? 0) + (t.by?.["CAT 1"] ?? 0) + (t.by?.["CAT 2"] ?? 0); }
-        function share(t) { return tc.pack && !tc.ex ? tc.weight(t) / Math.max(1, tc.weight(page.topics.topics[0])) : tc.hits(t) / Math.max(1, tc.of); }
+        function share(t) { return tc.pack && !tc.ex ? tc.weight(t) / Math.max(1, tc.weight(page.topics.topics[0])) : tc.hits(t) / Math.max(1, tc.total(t)); }
         function count(t) {
-            if (!tc.pack || tc.ex) return tc.hits(t) + " of " + tc.of;
+            if (!tc.pack || tc.ex) return tc.hits(t) + " of " + tc.total(t);
             const cat = t.papers - t.by["FAT"];
             return [t.by["FAT"] ? t.by["FAT"] + " FAT" : "", cat ? cat + " CAT" : ""].filter(x => x).join(" · ");
         }
