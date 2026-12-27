@@ -576,7 +576,7 @@ Singleton {
         if (/^(?:show (?:me )?|what are )?my reminders$/.test(lower))
             return { glyph: "alarm", title: "Your reminders", own: () => root.say({ key: "fact", icon: "alarm", title: root.reminders.length ? "Your reminders" : "No reminders", level: "asked", duration: 12000,
                                                                                    text: root.reminders.map(r => "• " + root.whenText(r.at) + ", " + r.text).join("\n") }) };
-        if ((m = /^(?:search the web for|search online for|google|web search:?) (.+)$/i.exec(q)))
+        if ((m = (Ai.webMode === "off" ? /^(?:search the web for|search online for|google|web search:?) (.+)$/i : /^google (.+)$/i).exec(q)))
             return { glyph: "travel_explore", title: "Searching the web for " + m[1], plain: true, run: () => root.webSearch(m[1]) };
 
         // ── files ──

@@ -51,6 +51,7 @@ Nothing goes online until you set it up:
 | Weather | After you type a city | The city name, once, to Open-Meteo's geocoder; then its coordinates, every 30 minutes |
 | Lumen Halo, Claude | Only when you press Enter | Your question, plus the selection or screenshot, but only if you turned those chips on |
 | Lumen Halo, Ollama | Only when you press Enter | Nothing leaves your computer |
+| Lumen Halo, looking things up | When you ask it to, or by itself if you chose "When it helps" | The question you typed (and the one before it, for "how tall is it?"), to [Tavily](https://tavily.com) or your own SearXNG; if neither answers, to Wikipedia, GitHub and Stack Exchange. Then the pages it found are opened, like a browser without cookies would. Never your selection, files, notes or screen |
 | WhatsApp | Never by Lumen | Lumen only reads notifications WhatsApp Web already shows and opens chats with text filled in; you send. Message text stays in memory, never on disk |
 | Calendars | After you add a link | A normal download of that link, from whoever hosts it |
 | Mail | After you add an account | Your address and app password, over TLS, to your own mail server. Mail text stays in memory; the password is in a mode 600 file |
@@ -68,6 +69,10 @@ Nothing goes online until you set it up:
 - Written only when you paste it into Settings → Halo → Models. It's never shown again.
 - Handed to `curl` on standard input, never as a command-line argument (which other processes could read).
 - Conversations live in memory only.
+
+## What Halo reads on the web
+
+Web pages are written by strangers, and a page can try to give a model instructions. Halo tells the model to use pages only as reference, an answer that used the web never gets an action button, and commands in it run only if you press Run and confirm. Search results that point into your own network are not opened. Check the listed sources for anything that matters.
 
 ## Data on disk
 

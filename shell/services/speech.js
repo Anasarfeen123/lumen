@@ -25,7 +25,7 @@ function spoken(t) {
 // Markdown → plain words (shown: to read on screen, so code is just left out)
 function plain(t, shown) {
     return (t ?? "").replace(/```[\s\S]*?(```|$)/g, shown ? "\n" : "\nThe code is on screen.\n").replace(/`([^`]*)`/g, "$1")
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "a link")
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\s*\[[⁰¹²³⁴⁵⁶⁷⁸⁹]\]\([^)]*\)|\s*\[\d(?:\s*,\s*\d)*\](?!\()/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "a link")
         .replace(/^\s*(#+|[-•*]|\d+[.)])\s+/gm, "")
         .replace(/[*_~>|#]/g, "").replace(/:\s*\n/g, ": ")
         .replace(/([^\s.!?:;,])[ \t]*\n+/g, "$1. ")          // a line without a full stop still ends there

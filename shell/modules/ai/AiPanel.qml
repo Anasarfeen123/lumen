@@ -582,7 +582,8 @@ PanelWindow {
                                             RotationAnimation on rotation { running: waiting.visible && !Theme.reducedMotion; from: 0; to: 360; duration: 1000; loops: Animation.Infinite } }
                                     LText {
                                         role: "caption"; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter
-                                        text: Ai.phase === "reading" ? "Reading what you attached…"
+                                        text: Ai.phase === "searching" ? "Looking it up…"
+                                            : Ai.phase === "reading" ? "Reading what you attached…"
                                             : Ai.phase === "looking" ? "Looking at your screen…"
                                             : msg.modelData.deep ? "Thinking harder — up to a minute, longer on battery…"
                                             : Ai.slow ? (Ai.local ? "Still working — the first answer loads the model (images take longer on this computer)…" : "Still waiting for " + Ai.providerLabel + "…")
@@ -708,6 +709,24 @@ PanelWindow {
                                 }
                             }
                         }
+                        // Where it's from, when it looked things up: the pages it named, else all
+                        Flow {
+                            id: from
+                            readonly property var w: msg.modelData.web ?? null
+                            readonly property var list: {
+                                const all = (w?.sources ?? []).map((s, i) => Object.assign({ mark: "¹²³⁴⁵"[i] }, s));
+                                const named = all.filter(s => msg.modelData.text.includes("[" + s.mark + "]("));
+                                return named.length ? named : all;
+                            }
+                            visible: !!w && msg.modelData.text !== "" && !msg.live
+                            width: parent.width - (msg.last ? 0 : 150)   // an older answer's buttons come up there
+                            spacing: 4
+                            Repeater {
+                                model: from.visible ? from.list : []
+                                ActionPill { required property var modelData; icon: "public"; text: modelData.mark + " " + modelData.site; Accessible.name: modelData.title; onClicked: Qt.openUrlExternally(modelData.url) }
+                            }
+                            LText { visible: !!from.w?.note; height: 26; verticalAlignment: Text.AlignVCenter; leftPadding: 6; role: "caption"; color: Theme.textMuted; text: "The full search wasn't available" }
+                        }
                         // What you can do with it: under the last answer, always
                         AnswerActions { visible: msg.last && msg.modelData.text !== "" && !msg.live; m: msg }
                     }
@@ -728,9 +747,10 @@ PanelWindow {
             Flow {
                 width: parent.width
                 spacing: Theme.space.s2
-                visible: Ai.configured && (win.attaching || Ai.selection !== "" || Ai.useClipboard || Ai.useScreen || Ai.useWindow || Ai.useSystem || Ai.useProject || Ai.files.length > 0 || Ai.pickerOpen)
+                visible: Ai.configured && (win.attaching || Ai.selection !== "" || Ai.useClipboard || Ai.useScreen || Ai.useWindow || Ai.useSystem || Ai.useProject || Ai.useWeb || Ai.files.length > 0 || Ai.pickerOpen)
                 ContextChip { visible: Ai.selection !== "" && Ai.messages.length === 0; kind: "selection"; on: Ai.useSelection
                               label: "Selection · " + Ai.selection.split(/\s+/).length + " words"; onClicked: Ai.useSelection = !Ai.useSelection }
+                ContextChip { visible: Ai.webMode !== "off" && (win.attaching || on); kind: "web"; on: Ai.useWeb; onClicked: Ai.useWeb = !Ai.useWeb }
                 ContextChip { visible: win.attaching || on; kind: "clipboard"; on: Ai.useClipboard; onClicked: Ai.useClipboard = !Ai.useClipboard }
                 ContextChip { visible: win.attaching || on; kind: "screen"; on: Ai.useScreen; enabled: Ai.vision; opacity: enabled ? 1 : 0.45
                               label: Ai.vision ? "Screen" : "Screen · needs a vision model"; onClicked: Ai.useScreen = !Ai.useScreen }
@@ -1077,7 +1097,7 @@ PanelWindow {
 
     // ── pieces ──
     function ctxIcon(k) { return ({ selection: "format_quote", clipboard: "content_paste", screen: "screenshot_monitor", window: "select_window", system: "monitor_heart", project: "commit", file: "attach_file", college: "school", notes: "edit_note", lens: "gesture", web: "travel_explore", mail: "mail" })[k] ?? "attach_file"; }
-    function ctxLabel(k) { return ({ selection: "Selection", clipboard: "Clipboard", screen: "Screen", window: "Window", system: "System", project: "Project", file: "Files", college: "Classes & marks", notes: "Notes", lens: "Circled", web: "Web page", mail: "Your inbox" })[k] ?? k; }
+    function ctxLabel(k) { return ({ selection: "Selection", clipboard: "Clipboard", screen: "Screen", window: "Window", system: "System", project: "Project", file: "Files", college: "Classes & marks", notes: "Notes", lens: "Circled", web: "Web", mail: "Your inbox" })[k] ?? k; }
     function fileIcon(name) {
         const e = (name.match(/\.([^.\/]+)$/)?.[1] ?? "").toLowerCase();
         if (e === "pdf") return "picture_as_pdf";
@@ -1108,6 +1128,7 @@ PanelWindow {
                      onClicked: Ai.insert(aa.m.blocks.length === 1 && aa.m.modelData.text.trim().startsWith("```") ? aa.m.blocks[0].code : aa.m.modelData.text) }
         IconAction { icon: "note_add"; text: "Save to notes"; onClicked: Ai.saveToNotes(aa.m.modelData.text) }
         IconAction { visible: aa.m.last; icon: "refresh"; text: "Try again"; onClicked: Ai.retry() }
+        ActionPill { visible: aa.m.last && Ai.canLook(aa.m.index); anchors.verticalCenter: parent.verticalCenter; icon: "travel_explore"; text: "Look it up"; onClicked: Ai.lookAgain() }
         ActionPill { visible: aa.m.last && Ai.canThink(aa.m.index); anchors.verticalCenter: parent.verticalCenter; icon: "psychology"; text: "Think harder"; onClicked: Ai.harder() }
         LText { visible: !!aa.m.modelData.deep; leftPadding: 6; anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: Theme.textMuted; text: "Thought harder" }
     }

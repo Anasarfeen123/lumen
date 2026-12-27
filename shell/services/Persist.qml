@@ -96,6 +96,8 @@ Singleton {
             property var seenDevices: []          // USB / Bluetooth / display ids already announced as "New"             // pinned clipboard items: { kind: "text"|"image", text, file }
             property var weatherPlace: null       // { name, lat, lon } — Open-Meteo, set by you
             property string aiProvider: "off"     // "off" | "anthropic" | "ollama"
+            property string haloWeb: "ask"        // looking things up online: "ask" (when you ask for it) | "auto" (when a question needs it) | "off"
+            property bool haloWebOffered: false   // asked once whether it should do so by itself
             property string aiModel: ""           // empty = the provider default
             property var focusSchedule: ({ sleep: { on: false, from: "23:00", to: "07:00" }, work: { on: false, from: "09:00", to: "17:00", weekdays: true } })
             property var focusAllow: []           // apps that may interrupt any Focus mode

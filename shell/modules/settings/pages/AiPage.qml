@@ -40,7 +40,7 @@ Page {
     Group {
         SetRow {
             icon: "auto_awesome"
-            title: Ai.provider === "off" ? "Answers" : "Answers from " + page.info.label.replace(/^This /, "this ")
+            title: Ai.provider === "off" ? "Answers" : "Answers from " + (page.info.label ?? "").replace(/^This /, "this ")
             description: Ai.provider === "off" ? "Off: no model is ever contacted"
                 : !Ai.configured ? "Not set up yet: see Models"
                 : Ai.local ? "Answers never leave this computer" : "Your key is stored on this computer only"
@@ -238,6 +238,58 @@ Page {
                 Button { text: "Mention again"; onActivated: Persist.data.haloDoctorIgnore = (Persist.data.haloDoctorIgnore ?? []).filter(a => a !== modelData) }
             }
         }
+    }
+
+    // ── the internet (scripts/halo-web.py) ──
+    property var web: ({ key: false, searx: "" })
+    property string webMsg: ""
+    Process { id: webStatus; running: true; command: [Theme.lumenRoot + "/scripts/halo-web.py", "status"]
+              stdout: StdioCollector { onStreamFinished: { try { page.web = JSON.parse(text); } catch (e) {} } } }
+    Process {
+        id: webSet
+        property string line: ""
+        function put(what, text) { page.webMsg = ""; line = text; command = [Theme.lumenRoot + "/scripts/halo-web.py", what]; stdinEnabled = true; running = true; }
+        onStarted: { write(line + "\n"); line = ""; stdinEnabled = false; }
+        stderr: StdioCollector { onStreamFinished: page.webMsg = text.trim() }
+        onExited: webStatus.running = true
+    }
+    Group {
+        title: "Internet"
+        SetRow {
+            icon: "travel_explore"
+            title: "Look things up online"
+            description: (Persist.data.haloWeb ?? "ask") === "auto" ? "Also by itself, when an answer changes with time. Only your question is sent."
+                       : Persist.data.haloWeb === "off" ? "Never" : "When you say “look up…”, or press Look it up. Only your question is sent."
+            Segmented {
+                width: 330
+                options: [{ id: "auto", label: "When it helps" }, { id: "ask", label: "When I ask" }, { id: "off", label: "Never" }]
+                current: Persist.data.haloWeb ?? "ask"
+                onPicked: id => { Persist.data.haloWeb = id; Persist.data.haloWebOffered = true; }
+            }
+        }
+        SetRow {
+            visible: (Persist.data.haloWeb ?? "ask") !== "off"
+            icon: "key"
+            title: page.web.key ? "Tavily key saved" : "Search more"
+            description: page.web.key ? "1000 searches a month are free" : "It works without a key, but the free searches run out quickly on a shared network. A free key from app.tavily.com gives 1000 searches a month."
+            Row {
+                spacing: Theme.space.s2
+                LField { id: webKey; visible: !page.web.key; width: 220; icon: "key"; placeholder: "tvly-…"; input.echoMode: TextInput.Password; onAccepted: t => webSet.put("key", t) }
+                Button { text: page.web.key ? "Remove key" : "Save"; onActivated: page.web.key ? webSet.put("key", "") : webKey.accepted(webKey.text) }
+            }
+        }
+        SetRow {
+            visible: (Persist.data.haloWeb ?? "ask") !== "off"
+            icon: "dns"
+            title: "Your own SearXNG"
+            description: page.web.searx ? page.web.searx + ", asked first" : "If you run one, it's asked first. It needs JSON turned on in its settings."
+            Row {
+                spacing: Theme.space.s2
+                LField { id: webHome; visible: !page.web.searx; width: 220; icon: "dns"; placeholder: "http://server:8080"; onAccepted: t => webSet.put("searx", t) }
+                Button { text: page.web.searx ? "Remove" : "Save"; onActivated: page.web.searx ? webSet.put("searx", "") : webHome.accepted(webHome.text) }
+            }
+        }
+        SetRow { visible: page.webMsg !== ""; icon: "info"; title: page.webMsg }
     }
 
     Group {
