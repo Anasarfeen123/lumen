@@ -882,7 +882,7 @@ PanelWindow {
                                     width: 22; height: 22
                                     sourceSize: Qt.size(44, 44)
                                     source: ScreenTime.iconOf(modelData.id)
-                                    asynchronous: true
+                                    asynchronous: false
                                 }
                                 LText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width - 4); elide: Text.ElideRight
                                         role: "panelCaption"; color: Theme.textSecondary; text: ScreenTime.nameOf(modelData.id) }

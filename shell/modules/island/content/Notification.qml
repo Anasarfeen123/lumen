@@ -32,7 +32,7 @@ Item {
             source: root.info.image || ""
             sourceSize: Qt.size(80, 80)
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            asynchronous: !(root.info.image || "").startsWith("image://")      // (see DESIGN.md §19)
         }
     }
 

@@ -65,7 +65,7 @@ Item {
             width: ListView.view.width; height: 46
             readonly property string icon: { const e = DesktopEntries.heuristicLookup(modelData.app); return e?.icon ? Quickshell.iconPath(e.icon, true) : ""; }
             Image { id: ic; x: Theme.space.s2; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; sourceSize: Qt.size(44, 44)
-                    source: row.modelData.app === "Lumen" ? "file://" + Theme.lumenRoot + "/assets/lumen.svg" : row.icon; visible: status === Image.Ready; asynchronous: true }
+                    source: row.modelData.app === "Lumen" ? "file://" + Theme.lumenRoot + "/assets/lumen.svg" : row.icon; visible: status === Image.Ready; asynchronous: false }
             LIcon { visible: ic.status !== Image.Ready; x: Theme.space.s2 + 3; anchors.verticalCenter: parent.verticalCenter; icon: "apps"; size: 16; color: Theme.textMuted }
             LText { id: nm; x: 40; width: 240; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; role: "bodyStrong"; text: row.modelData.app }
             Rectangle {

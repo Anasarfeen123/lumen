@@ -22,7 +22,7 @@ Row {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 }
                 width: 32; height: 32
                 source: Apps.iconFor(modelData)
-                asynchronous: true
+                asynchronous: false
             }
             LText {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }

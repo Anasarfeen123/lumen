@@ -698,6 +698,8 @@ not available to Wayland shells for most toolkits, so Lumen offers the window's 
 
 ## 19. Icons, sounds, mark
 
+- Images from the icon theme (`IconImage`, `image://icon/…`) never load with `asynchronous: true`: KDE's icon
+  loader isn't thread-safe, and two at once crash the shell. Files and covers may.
 - **App icons**: Lumen can use its own icon theme (default McMojave-circle-dark) while KDE and ii keep
   theirs: `Apps.iconNamed` indexes the theme's app icons once (SVG first, then the largest PNG) and
   falls back to the system theme for anything missing. Settings → Appearance.

@@ -162,7 +162,7 @@ GlassSurface {
                     implicitSize: cell.isActive ? 16 : cell.containsMouse ? 17 : 14
                     source: cell.entry ? Apps.iconFor(cell.entry) : ""
                     opacity: cell.isActive || cell.containsMouse ? 1 : 0.62
-                    asynchronous: true
+                    asynchronous: false
                     scale: cell.pressed ? 0.86 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveOvershoot } }
                     Behavior on implicitSize { NumberAnimation { duration: Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }

@@ -43,7 +43,7 @@ Item {
             onClicked: SystemMonitor.setStartup(modelData, !modelData.enabled)
             readonly property string iconPath: modelData.icon ? Quickshell.iconPath(modelData.icon, true) : ""
             Image { id: ic; x: Theme.space.s3; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; sourceSize: Qt.size(56, 56)
-                    source: it.iconPath; visible: status === Image.Ready; asynchronous: true }
+                    source: it.iconPath; visible: status === Image.Ready; asynchronous: false }
             LIcon { visible: ic.status !== Image.Ready; x: Theme.space.s3 + 4; anchors.verticalCenter: parent.verticalCenter
                     icon: it.modelData.kind === "service" ? "settings_applications" : "apps"; size: 20; color: Theme.textMuted }
             Column {

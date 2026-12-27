@@ -49,7 +49,7 @@ Item {
             anchors.fill: parent
             visible: (root.modelData.icon ?? "") !== ""
             source: root.modelData.icon ?? ""
-            asynchronous: true
+            asynchronous: false
         }
         // A copied colour shows itself
         Rectangle {

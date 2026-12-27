@@ -12,6 +12,17 @@ class QmlNames(unittest.TestCase):
             bad += [f"{f.name}: {n}" for n in names if re.match(r"on[A-Z]", n) and n[2].lower() + n[3:] in names]
         self.assertEqual(bad, [])
 
+    def test_theme_icons_load_on_the_main_thread(self):
+        """KDE's icon loader isn't thread-safe: an icon loaded in the background while another
+        loads in front crashed the shell (KIconLoaderPrivate::drawOverlays)."""
+        shell, bad = Path(__file__).parent.parent / "shell", []
+        for f in shell.rglob("*.qml"):
+            for m in re.finditer(r"\b(?:Icon)?Image \{(?:[^{}]|\{[^{}]*\})*\}", f.read_text()):
+                b = m.group(0)
+                if re.search(r"asynchronous: true", b) and (b.startswith("Icon") or re.search(r"source:.*[iI]con", b)):
+                    bad.append(f"{f.relative_to(shell)}: {b[:60]}")
+        self.assertEqual(bad, [])
+
     def test_every_called_function_exists(self):
         """Halo.say called react() after it was removed: happy and worried cards were never spoken."""
         shell = Path(__file__).parent.parent / "shell"

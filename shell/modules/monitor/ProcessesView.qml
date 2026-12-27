@@ -225,7 +225,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: r.depth === 0 ? SystemMonitor.iconFor(r.g) : ""
                                 visible: status === Image.Ready
-                                asynchronous: true
+                                asynchronous: false
                             }
                             LIcon { visible: ic.status !== Image.Ready; icon: r.g.kernel ? "memory" : r.depth ? "subdirectory_arrow_right" : "terminal"; size: 16; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                             LText {

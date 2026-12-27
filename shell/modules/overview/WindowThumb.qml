@@ -57,7 +57,7 @@ ClippingRectangle {
         opacity: preview.hasContent ? 0.9 : 1
         width: Math.min(32, root.width * 0.4); height: width
         source: root.entry ? Apps.iconFor(root.entry) : Quickshell.iconPath("application-x-executable")
-        asynchronous: true
+        asynchronous: false
     }
 
     MouseArea {

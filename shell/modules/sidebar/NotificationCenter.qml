@@ -184,7 +184,7 @@ Item {
                                     anchors { left: parent.left; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
                                     width: 20; height: 20; radius: Theme.radius.xs
                                     color: "transparent"
-                                    Image { id: gIcon; anchors.fill: parent; source: group.items[0].icon; sourceSize: Qt.size(40, 40); fillMode: Image.PreserveAspectFit; asynchronous: true }
+                                    Image { id: gIcon; anchors.fill: parent; source: group.items[0].icon; sourceSize: Qt.size(40, 40); fillMode: Image.PreserveAspectFit; asynchronous: false }
                                     LIcon { anchors.centerIn: parent; visible: gIcon.status !== Image.Ready; icon: "notifications"; size: 16; fill: 1; color: Theme.textMuted }
                                 }
                                 LText {
