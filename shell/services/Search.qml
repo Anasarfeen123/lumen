@@ -25,6 +25,7 @@ Singleton {
         { title: "Folders & shelf", glyph: "folder_open", keys: "folders portals pinned files shelf browse", fn: () => DesktopTools.show("folders") },
         { title: "File jobs", glyph: "swap_horiz", keys: "files operations queue copy move compress progress cancel jobs", fn: () => DesktopTools.show("operations") },
         { title: "Storage", glyph: "hard_drive", keys: "storage disk space large folders usage size explorer", fn: () => DesktopTools.show("storage") },
+        { title: "Dev servers & containers", glyph: "terminal", keys: "dev server servers containers docker podman localhost node next vite memory stop kill running", fn: () => DesktopTools.show("dev") },
         { title: "Saved colours", glyph: "palette", keys: "colour color clipboard palette hex rgb hsl swatches", fn: () => DesktopTools.show("colours") },
         { title: "Meeting", glyph: "video_call", keys: "meeting tray call microphone camera devices notes", fn: () => DesktopTools.show("meeting") },
         { title: "Lock", glyph: "lock", keys: "lock screen", cmd: ["loginctl", "lock-session"] },

@@ -1,5 +1,5 @@
 // Shared desktop tools. Only the current page is constructed; scans and jobs
-// live in services and survive closing this surface. Ctrl+1…7 switches pages.
+// live in services and survive closing this surface. Ctrl+1…8 switches pages.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -37,7 +37,7 @@ PanelWindow {
         focus: win.showing
         Keys.onEscapePressed: DesktopTools.hide()
         Keys.onPressed: event => {
-            if ((event.modifiers & Qt.ControlModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_7) {
+            if ((event.modifiers & Qt.ControlModifier) && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + DesktopTools.pages.length) {
                 DesktopTools.show(DesktopTools.pages[event.key - Qt.Key_1].id, DesktopTools.origin);
                 event.accepted = true;
             }
@@ -86,7 +86,7 @@ PanelWindow {
             transform: Translate { y: turn.offset }
             anchors { left: heading.left; right: parent.right; rightMargin: Theme.space.s5; top: heading.bottom; topMargin: Theme.space.s4; bottom: feedback.top; bottomMargin: Theme.space.s3 }
             active: win.visible
-            source: ({ screenshots: "ScreenshotPage.qml", folders: "FoldersPage.qml", operations: "OperationsPage.qml", storage: "StoragePage.qml", colours: "ColoursPage.qml", meeting: "MeetingPage.qml", usage: "UsagePage.qml" })[turn.presentedKey] ?? "ScreenshotPage.qml"
+            source: ({ screenshots: "ScreenshotPage.qml", folders: "FoldersPage.qml", operations: "OperationsPage.qml", storage: "StoragePage.qml", dev: "DevPage.qml", colours: "ColoursPage.qml", meeting: "MeetingPage.qml", usage: "UsagePage.qml" })[turn.presentedKey] ?? "ScreenshotPage.qml"
         }
         LText {
             id: feedback

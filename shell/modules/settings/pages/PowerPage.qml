@@ -44,6 +44,18 @@ Page {
         }
         SetRow {
             visible: Persist.data.batteryAware ?? true
+            icon: "energy_savings_leaf"
+            title: "Battery saver by itself"
+            description: Persist.data.batterySaver > 0 ? "At " + Persist.data.batterySaver + " %: Saver mode, 60 Hz, no blur, still wallpaper. Not during games" : "Off"
+            Segmented {
+                width: 260
+                options: [{ id: "0", label: "Off" }, { id: "20", label: "20 %" }, { id: "30", label: "30 %" }, { id: "50", label: "50 %" }]
+                current: String(Persist.data.batterySaver)
+                onPicked: id => Persist.data.batterySaver = parseInt(id)
+            }
+        }
+        SetRow {
+            visible: Persist.data.batteryAware ?? true
             icon: "brightness_low"
             title: "Dim the screen"
             description: (Persist.data.batteryDim ?? 15) > 0 ? "By " + (Persist.data.batteryDim ?? 15) + " %" : "Off"

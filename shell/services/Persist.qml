@@ -126,6 +126,8 @@ Singleton {
             property int vaultLock: 5             // …minutes until they lock again
             property real phoneSeen: 0            // when the phone was last linked (services/Link.qml)
             property bool findMy: false           // Find my laptop listens for your phone (services/FindMy.qml)
+            property int batterySaver: 30         // unplugged at or under this %: battery saver by itself (0: never)
+            property int batteryBefore: -1        // … the power mode to go back to
             property bool batteryAware: true      // unplugged: services/LowPower.qml's battery step
             property int batteryDim: 15           // …dims the screen this many percent (0: no)
             property bool batteryCalm: true       // …calmer animations

@@ -135,7 +135,7 @@ PanelWindow {
     // tiled windows leave only the gaps between them to see it through
     readonly property bool covered: (monitor?.activeWorkspace?.toplevels?.values ?? []).some(t => t.lastIpcObject?.floating === false)
     // is anyone looking? Not under a fullscreen window, a game, the lock screen, or on battery unless you say so
-    readonly property bool watched: !Lock.locked && !GameMode.on && !(monitor?.activeWorkspace?.hasFullscreen ?? false) && !Theme.reducedMotion
+    readonly property bool watched: !Lock.locked && !GameMode.on && !LowPower.saving && !(monitor?.activeWorkspace?.hasFullscreen ?? false) && !Theme.reducedMotion
                                     && (Battery.pluggedIn || !Battery.available || (Persist.data.wallpaperOnBattery ?? false))
 
     // After a reload: a soft ring of light leaves the island and crosses the screen once

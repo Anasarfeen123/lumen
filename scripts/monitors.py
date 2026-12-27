@@ -5,12 +5,14 @@
   monitors.py apply '<json>'  set it live: [{name, mode: "1920x1080@144", x, y, scale}]
   monitors.py save '<json>'   apply, and keep it: ~/.local/state/lumen/monitors.lua, which
                               hypr/hyprland.lua loads after its own monitors.lua (local.lua still wins)
+  monitors.py eco on|off      the laptop's own screen at about 60 Hz, and back to what it was (services/LowPower.qml)
   monitors.py forget          remove the saved layout (back to Lumen's defaults at the next reload)
 """
 import json, os, re, subprocess, sys
 
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "lumen")
 SAVED = os.path.join(STATE, "monitors.lua")
+BEFORE = os.path.join(STATE, "refresh-before.json")
 SAFE = re.compile(r"^[A-Za-z0-9_.@x:-]+$")
 
 
@@ -49,12 +51,47 @@ def apply(layout):
             raise SystemExit(r.stdout + r.stderr)
 
 
+def calmer(mons):
+    """The laptop's own screens that can run at about 60 Hz and are faster now: [(now, then)], as layouts."""
+    out = []
+    for m in mons:
+        if m["disabled"] or m["refresh"] <= 61 or not re.match(r"(eDP|LVDS|DSI)", m["name"]):
+            continue
+        size = "%dx%d@" % (m["width"], m["height"])
+        rates = [float(x[len(size):]) for x in m["modes"] if x.startswith(size)]
+        near = [x for x in rates if 48 <= x <= 61]
+        if near:
+            now = {k: m[k] for k in ("name", "x", "y", "scale")}
+            fast = min(rates, key=lambda x: abs(x - m["refresh"]))
+            out.append((dict(now, mode=size + "%g" % fast), dict(now, mode=size + "%g" % max(near))))
+    return out
+
+
+def eco(on):
+    if on:
+        pairs = calmer(listing())
+        if pairs:
+            os.makedirs(STATE, exist_ok=True)
+            with open(BEFORE, "w") as f:
+                json.dump([a for a, _ in pairs], f)
+            apply([b for _, b in pairs])
+    elif os.path.exists(BEFORE):
+        with open(BEFORE) as f:
+            was = json.load(f)
+        here = {m["name"]: m for m in listing()}
+        # where it stands now, with the speed it had
+        apply([dict(w, x=here[w["name"]]["x"], y=here[w["name"]]["y"], scale=here[w["name"]]["scale"]) for w in was if w["name"] in here])
+        os.remove(BEFORE)
+
+
 def main():
     a = sys.argv[1:]
     if not a:
         print(__doc__); sys.exit(2)
     if a[0] == "list":
         print(json.dumps(listing()))
+    elif a[0] == "eco" and a[1:] in (["on"], ["off"]):
+        eco(a[1] == "on")
     elif a[0] in ("apply", "save") and len(a) > 1:
         layout = json.loads(a[1])
         apply(layout)

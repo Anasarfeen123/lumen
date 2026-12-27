@@ -30,6 +30,7 @@ Singleton {
         { id: "folders", name: "Folders", icon: "folder_open" },
         { id: "operations", name: "File jobs", icon: "swap_horiz" },
         { id: "storage", name: "Storage", icon: "hard_drive" },
+        { id: "dev", name: "Dev", icon: "terminal" },
         { id: "colours", name: "Colours", icon: "palette" },
         { id: "usage", name: "AI usage", icon: "hourglass_top" },
         { id: "meeting", name: "Meeting", icon: "video_call" }

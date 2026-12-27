@@ -64,6 +64,7 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - Workspaces show live previews; drag a window onto one to move it.
 - **Window layouts:** `save study` in search remembers the open apps, their places and each terminal's folder. Later just type `study`: windows already open move back into place, missing ones start, nothing is closed.
 - **Games:** Steam, Heroic and Lutris games in search, or all of them with their covers and the time you played (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>). See Game mode below.
+- **Dev** (Tools → Dev, or search "dev"): your dev servers and Docker or Podman projects with their ports, how long they've run and the memory they hold. Stop them in a click, start a stopped project again, or open one in the browser.
 - **New mail:** with Aerion as your email app, the bar says how many mails came since you last looked. Lumen reads only Aerion's own count, never the mail.
 - **Music between computer and phone:** the phone button in the player goes on with the song on the other one (*needs KDE Connect and yt-dlp*).
 - **Straight to a site:** `yt`, `gh`, `wiki`, `maps`, `img`, `reddit`, `so`, `amazon` and your words. **Translate:** `tr good morning to tamil`.
@@ -203,6 +204,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Evening:** after local sunset the accent warms a little, motion calms, and banners are briefer (Settings → Appearance → Adapt to the time of day).
 - **Soften bright windows** (Settings → Display, off by default): after sunset the screen turns down while it's mostly white.
 - **Night light** by hand, from sunset to sunrise (calculated on your machine), or at custom hours.
+- **Battery saver by itself** (Settings → Power): unplugged at 30 % (or 20, 50, never), the power mode goes to Saver, the laptop's screen to 60 Hz, blur off and moving wallpapers still. Plugging in brings it all back. It waits during games, and choosing another power mode yourself turns it off until you next unplug.
 - **Wallpapers:** pick, favourite, shuffle, or add your own pictures and videos; dim or blur them, let them drift with the workspaces, or change by themselves. Videos stop for games, a full screen and (unless you say otherwise) the battery.
 - **Lumen's own wallpapers:** 40 pictures, drawn once at your screen's size and kept (Settings → Wallpaper → Draw them; *needs numpy and Pillow*). The silks, glows and night skies can move (Let it move): the graphics chip draws them live, sharp on any screen, at a calm, slow or lively pace. They rest under tiled windows, a full screen, games, the lock screen and, unless you say otherwise, on battery.
 - **Theme from the wallpaper:** a light picture gets your light theme, a dark one your dark theme (Appearance → Change theme by itself).
