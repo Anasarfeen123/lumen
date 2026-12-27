@@ -8,7 +8,6 @@ import qs.services
 
 Scope {
     GlobalShortcut { appid: "lumen"; name: "wallpapers"; description: "Wallpaper picker"; onPressed: Wallpapers.toggle() }
-    GlobalShortcut { appid: "lumen"; name: "wallpaperRandom"; description: "Random wallpaper"; onPressed: Wallpapers.random() }
 
     IpcHandler {
         target: "wallpapers"

@@ -322,7 +322,7 @@ PanelWindow {
                         }
                     }
                 }
-                // What Halo noticed lately (the doctor, wrap-ups, things held while you were busy)
+                // What Halo noticed lately (what you missed, things held while you were busy)
                 Column {
                     readonly property var recent: Halo.log.filter(c => Date.now() - (c.time ?? 0) < 6 * 3600000 && c.key !== "live" && c.key !== "act").slice(-3).reverse()
                     visible: recent.length > 0

@@ -63,7 +63,7 @@ Tap <kbd>Super</kbd> to search apps and windows, do maths, run commands or start
 ### Lumen Halo
 An optional assistant built into the desktop (<kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>). Select an error and ask, or type `/` for skills: `/diagnose` reads a system snapshot, `/cmd` writes a command you can run after confirming, `/commit` drafts a commit message from your diff. Halo is off until you pick a provider. The supported, tested setup is a **local model through Ollama**, so nothing leaves your machine. Nothing is sent until you press Enter, and conversations are never saved. Ask it to look something up and it reads the web and shows its sources.
 
-Everything else Halo can do is **experimental**: cloud providers and Smart routing, screen and vision, voice, memory and the proactive cards. [What's tested and what isn't](docs/FEATURES.md#lumen-halo-supershiftspace--optional-needs-setup).
+Everything else Halo can do is **experimental**: cloud providers and Smart routing, screen and vision, voice and memory. [What's tested and what isn't](docs/FEATURES.md#lumen-halo-supershiftspace--optional-needs-setup).
 
 </td>
 </tr>
@@ -144,7 +144,7 @@ Inside any Wayland desktop, `bin/lumen-session` runs Lumen in a window, so nothi
 | <kbd>Super</kbd>+<kbd>L</kbd> · <kbd>Super</kbd>+<kbd>I</kbd> | Lock · Settings |
 | <kbd>Super</kbd>+<kbd>/</kbd> | Every shortcut |
 
-All 132 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
+All 118 shortcuts and the gestures: **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**.
 
 ## Documentation
 

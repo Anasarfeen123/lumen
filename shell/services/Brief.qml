@@ -1,13 +1,10 @@
 pragma Singleton
 // Halo's wrap-ups — what Lumen already knows, said in one card:
-//   morning   the first unlock of the day: greeting, weather, today's classes
-//             and events, an exam coming up, anything that came in overnight
-//   away      back after 10+ minutes locked: notifications by app, WhatsApp
-//             chats, finished downloads, what Halo held, what's next
-//   evening   at the time you chose (Settings → Halo, default 21:30): your
-//             screen time and focus, what's left unread, tomorrow's first
-//             class, exams and events — and "Sleep mode" one tap away
-// Ask any time: "what did I miss", "brief me", "wrap up my day".
+//   away      back after 10+ minutes locked (if you turned it on), or "what did I miss":
+//             notifications by app, WhatsApp chats, finished downloads, what Halo held, what's next
+//   morning   "brief me": weather, today's classes and events, an exam coming up
+//   evening   "wrap up my day": your screen time and focus, what's left unread,
+//             tomorrow's first class, exams and events
 // Built locally from data already on this computer; "Summarise" hands the
 // notifications to Halo's model only when you press it.
 import QtQuick
@@ -24,7 +21,6 @@ Singleton {
     property var downloads: []          // [{ name, at }] this session
     Connections { target: Downloads; function onDone(name, at) { root.downloads = root.downloads.concat([{ name, at }]).slice(-20); } }
 
-    function dayKey(d) { return Qt.formatDate(d ?? new Date(), "yyyy-MM-dd"); }
     function plural(n, one, many) { return n + " " + (n === 1 ? one : (many ?? one + "s")); }
     function list(a) { return a.length <= 1 ? (a[0] ?? "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
     function clock(ms) { return Qt.formatTime(new Date(ms), Theme.timeFormatFull); }
@@ -42,28 +38,9 @@ Singleton {
         id: backTimer
         interval: 1600                  // after the unlock animation
         onTriggered: {
-            if (Persist.data.haloMorning === true && root.morningDue()) root.morning(false);
-            else if (Persist.data.haloAway === true && root.awayFrom > 0 && Date.now() - root.awayFrom >= 10 * 60000) root.away(false);
+            if (Persist.data.haloAway === true && root.awayFrom > 0 && Date.now() - root.awayFrom >= 10 * 60000) root.away(false);
         }
     }
-    // Not locked at the first look of the day (the shell started this morning)
-    Timer {
-        interval: 20000; running: root.active; repeat: true; triggeredOnStart: false
-        onTriggered: {
-            if (!Lock.locked && Persist.data.haloMorning === true && root.morningDue() && root.idleOk()) root.morning(false);
-            const w = Persist.data.haloWrapUp ?? "";
-            const m = /^(\d{1,2}):(\d{2})$/.exec(w);
-            if (!m) return;
-            const now = new Date(), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +m[1], +m[2]);
-            if (now >= at && now - at < 3 * 3600000 && Persist.data.haloLastWrap !== root.dayKey(now)) root.evening(false);
-        }
-    }
-    function idleOk() { return !Overview.open; }
-    function morningDue() {
-        const h = new Date().getHours();
-        return h >= 5 && h < 12 && Persist.data.haloLastMorning !== dayKey();
-    }
-
     // ── what came in since a moment ──
     function since(t) {
         const by = {}, texts = [];
@@ -133,8 +110,7 @@ Singleton {
         Halo.log = Halo.log.concat(held).slice(-20);
     }
 
-    function morning(asked) {
-        if (!asked) Persist.data.haloLastMorning = dayKey();
+    function morning() {
         const parts = [];
         if (Weather.ready) parts.push(Math.round(Weather.now.temp) + "° and " + Weather.describe(Weather.now.code).toLowerCase() + (Weather.days?.[0] ? " (high " + Math.round(Weather.days[0].max) + "°)" : ""));
         if (Amazecc.cfg?.enabled && Amazecc.ready) {
@@ -155,13 +131,12 @@ Singleton {
         // an exam within two days: Halo is a little anxious for you
         const examSoon = HaloCollege.on && Amazecc.nextExam && Amazecc.nextExam.when - Date.now() < 2 * 86400000;
         Halo.say({ key: "morning", icon: "wb_sunny", title: Halo.greeting(), text: parts.join(" · ") || "Nothing on the calendar. A clear day.",
-                   level: asked ? "asked" : "important", tone: examSoon ? "concerned" : "happy", duration: 15000,
+                   level: "asked", tone: examSoon ? "concerned" : "happy", duration: 15000,
                    speak: Halo.greeting() + " " + parts.slice(0, 3).join(". ") + ".",
                    actions: [{ label: "Today's plan", icon: "event_note", run: () => { Planner.open = true; } }].concat(catchUpActions(s)) });
     }
 
-    function evening(asked) {
-        if (!asked) Persist.data.haloLastWrap = dayKey();
+    function evening() {
         const parts = [];
         const st = ScreenTime.data ?? {};
         if (st.total > 300) {
@@ -183,9 +158,9 @@ Singleton {
         if (ev.length) parts.push(ev.slice(0, 2).map(e => e.title + (e.allDay ? "" : " at " + clock(e.when))).join(", "));
         const todos = (Planner.todos ?? []).filter(t => !t.done);
         if (todos.length) parts.push(plural(todos.length, "to-do") + " left");
-        Halo.say({ key: "evening", icon: "nights_stay", title: asked ? "Your day" : "Wrapping up the day", text: parts.join(" · ") || "A quiet day. Nothing waiting for tomorrow.",
-                   level: asked ? "asked" : "important", duration: 16000,
-                   speak: (asked ? "" : "Time to wrap up. ") + parts.slice(0, 3).join(". ") + ".",
+        Halo.say({ key: "evening", icon: "nights_stay", title: "Your day", text: parts.join(" · ") || "A quiet day. Nothing waiting for tomorrow.",
+                   level: "asked", duration: 16000,
+                   speak: parts.slice(0, 3).join(". ") + ".",
                    actions: [{ label: "Plan tomorrow", icon: "event_note", run: () => { Planner.open = true; } },
                              { label: "Journal", icon: "auto_stories", run: () => HaloExtras.journal() },
                              Focus.mode !== "sleep" ? { label: "Sleep mode", icon: "bedtime", run: () => Focus.set("sleep") } : null].concat(catchUpActions(s)).filter(a => a) });

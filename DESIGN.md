@@ -867,10 +867,10 @@ is doing (listening, thinking, speaking) is one icon and a word. Rules:
 - **It speaks up rarely, and never in the way.** Chattiness is Silent · Helpful · Companion. It is
   quiet on calls, in games, fullscreen, presenting, Focus and Do Not Disturb; what waited comes back
   as **one** card afterwards, never a burst.
-- **Every card carries its fix.** The watchful doctor (a hog draining the battery, memory, heat,
-  disk, a failed service, a crash) says it once and offers the tap that helps (Close it, Battery
-  saver, Ask Halo, Not now, Never for this app).
-- **Wrap-ups are made from what Lumen already knows** (notifications, chats, classes, planner,
+- **Every card carries its fix.** "How's my computer?" (battery drain, memory, heat, disk, a failed
+  service, a crash) offers the tap that helps: Close it, Battery saver, Ask Halo. It looks when you
+  ask, not by itself.
+- **Wrap-ups come when you ask, made from what Lumen already knows** (notifications, chats, classes, planner,
   screen time, weather), built on this computer; a model sees them only when you press Summarise.
 - **Doing beats chatting.** "dark mode on", "volume 40", "remind me at 9 to…" are done by Lumen
   directly, no model; destructive things (shut down, log out) always ask first.

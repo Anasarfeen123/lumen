@@ -103,6 +103,7 @@ Drag files to the right edge of the screen and a shelf slides out: **Send to pho
 - The island announces your phone with its battery, warns when it's low, and tells you when a file arrives (Open / Show).
 - **In the control centre:** your phone gets a tile. It opens to send files, the clipboard or part of the screen, look through the phone's files, ring it, and play, pause or skip what it's playing.
 - **The other way round:** let the phone lock this computer, put it to sleep, play or pause, skip, or ask for a picture of the screen (off until you turn it on; KDE Connect → Run command). Music here can pause while the phone rings.
+- **Phone as mouse and keyboard:** KDE Connect's Remote input, which Hyprland alone has no support for. Switch it on in Settings → Phone; this computer asks before the first use.
 - Settings → Phone shows the battery and how it's linked. Ring, send a file, send the clipboard and send a screenshot are in the launcher. Phone notifications arrive in the notification centre.
 
 ## WhatsApp (through your WhatsApp Web session) · *needs setup, experimental*
@@ -160,9 +161,9 @@ The assistant built into the desktop. It's off until you choose where answers co
   - **With a model:** an answer can end with a button for one harmless thing (brightness, volume, a theme, a timer, a song…). Nothing happens until you press it.
 - **Files and PDFs:** `/pdf`, `/file`, `/rename` (you apply, with undo), `/quiz`.
 - **Voice:** talk to Halo (<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, needs an ear: Settings → Halo → Recognition gets Parakeet, 660 MB, on the processor; whisper.cpp works too). Your words show as you speak, and it waits when a sentence is plainly unfinished. It answers out loud while the answer is still being written, with one of four natural voices (Settings → Halo; about 200 MB, offline).
-- **Off until you turn them on** (Settings → Halo): memory, follow-up listening, and every proactive card below.
+- **Off until you turn them on** (Settings → Halo): memory, follow-up listening, and the card below.
 - **Memory** you control (Settings → Halo lists and forgets it), plus calendar and email context, college and WhatsApp context.
-- **Proactive cards:** the watchful doctor, morning brief, "while you were away", and the evening wrap-up.
+- **"While you were away":** what you missed, when you come back. Ask any time with "what did I miss", "brief me", "wrap up my day" or "how's my computer?".
 
 ## Capture
 
@@ -221,6 +222,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Face ID** (Gaze, *needs a supported camera*): the lock screen, Passwords and locked apps, and, if you turn them on, admin prompts and `sudo` in a terminal. Your password always works. On battery the camera starts only when you press <kbd>F2</kbd>, unless you choose otherwise. In the dark the lock screen can light your face.
 - **Locked apps:** choose apps that stay covered until it's you, previews included. It keeps people beside you out; it isn't encryption.
 - **Passwords and sign-in codes** (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>K</kbd>, *needs `python3-pykeepass`*): one KeePass file, on this computer only, that KeePassXC and the KeePass apps on phones open too. In LibreWolf and Firefox the entries for the site you're on come first, by its address, and Lumen warns you before typing one into a different site. In private windows and other apps it goes by the window's title. <kbd>Enter</kbd> copies the password (cleared after 30 seconds), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> types name and password for you, <kbd>Ctrl</kbd>+<kbd>T</kbd> copies the code, <kbd>Ctrl</kbd>+<kbd>N</kbd> adds one. Codes can be read from a QR on the screen, Google Authenticator's export included, and a browser's passwords from its CSV. It's hidden from screenshots and screen sharing.
+- **Passkeys** (*needs `scripts/passkey-setup.sh on` once*): save and use them from Passwords in the browser. They're in the same file, so KeePassXC and KeePassDX can use them too. Turn them on in Passwords → Settings.
 - **Admin prompts:** Lumen is the polkit agent, and draws a clear card saying what's asking.
 - **Settings → Security:** firewall, SSH, Secure Boot, disk encryption, SELinux and recent logins at a glance (read-only).
 

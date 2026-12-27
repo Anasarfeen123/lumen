@@ -44,7 +44,6 @@
 | <kbd>Super</kbd> + <kbd>F</kbd> | Fullscreen |
 | <kbd>Super</kbd> + <kbd>D</kbd> | Maximise |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd> | Keep on all workspaces |
-| <kbd>Super</kbd> + <kbd>U</kbd> | Pseudo-tile |
 | <kbd>Super</kbd> + <kbd>J</kbd> | Flip split |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd> | Menu of the focused app |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Background apps (tray) |
@@ -53,7 +52,6 @@
 | <kbd>Alt</kbd> + <kbd>`</kbd> | Switch between this app's windows |
 | <kbd>Super</kbd> + <kbd>H</kbd> | Minimise |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Show minimised windows |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> | Floating terminal |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> | Float and centre |
 
 ## Tools
@@ -97,18 +95,11 @@
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | All windows (Exposé) |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>→</kbd> | Next workspace |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>←</kbd> | Previous workspace |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>→</kbd> | Next workspace with windows |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>←</kbd> | Previous workspace with windows |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>PgDn</kbd> | Send window to next workspace |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>PgUp</kbd> | Send window to previous workspace |
-| <kbd>Super</kbd> + <kbd>Back button</kbd> | Previous / next workspace (Back / Forward buttons) |
 | <kbd>Super</kbd> + <kbd>S</kbd> | Scratchpad |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Send window to scratchpad |
 | <kbd>Super</kbd> + <kbd>`</kbd> | Drop-down terminal |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> | Music scratchpad |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | WhatsApp scratchpad |
-| <kbd>Super</kbd> + <kbd>Home</kbd> | First workspace with windows |
-| <kbd>Super</kbd> + <kbd>End</kbd> | Last workspace with windows |
 | <kbd>Super</kbd> + <kbd>Backspace</kbd> | Back to the last workspace |
 
 ## Media
@@ -153,21 +144,16 @@
 | <kbd>PrtSc</kbd> | Screenshot (screen) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Capture (picture, recording, text) |
 | <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Screenshot (window) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | Screenshot and mark up |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Scrolling screenshot (again: finish) |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record an area (again: stop) |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Record the screen |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Record the screen with its sound |
 
 ## Lumen
 
 | Keys | Action |
 |---|---|
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>T</kbd> | Wallpaper picker |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Random wallpaper |
 | <kbd>Super</kbd> + <kbd>=</kbd> | Zoom in |
 | <kbd>Super</kbd> + <kbd>−</kbd> | Zoom out |
-| <kbd>Super</kbd> + <kbd>R</kbd> | Run a command |
 | <kbd>Super</kbd> + <kbd>X</kbd> | Drop Zone shelf |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Folders |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Captures |

@@ -120,6 +120,7 @@ Singleton {
             property var lockedApps: []           // window classes that ask for your face or password (services/AppLock.qml)
             property bool vaultFace: false        // Passwords: unlock with Face ID
             property string vaultFile: ""         // …where they are; "" = ~/Shared/Passwords.kdbx, or ~/Documents without it
+            property bool vaultPasskeys: false    // …and be a security key for the browser (scripts/passkey.py)
             property int vaultLock: 5             // …minutes until they lock again
             property real phoneSeen: 0            // when the phone was last linked (services/Link.qml)
             property bool findMy: false           // Find my laptop listens for your phone (services/FindMy.qml)
@@ -147,14 +148,7 @@ Singleton {
             property string haloVoice: "off"      // spoken replies: "off" | "on" | "headphones"
             property string haloVoiceName: ""     // which Kokoro voice ("" = by character)
             property real haloVoiceRate: 1.0
-            property bool haloDoctor: false       // experimental, opt-in: the watchful doctor: hogs, drain, heat, disk, crashes
-            property var haloDoctorIgnore: []     // apps it never mentions
-            property var haloDoctorRest: ({})     // what the doctor said, and until when it stays quiet about it
             property bool haloAway: false         // experimental, opt-in: "while you were away", on your return
-            property bool haloMorning: false      // experimental, opt-in: a short brief at the first unlock of the day
-            property string haloWrapUp: ""        // experimental, opt-in: the evening wrap-up time ("" = off)
-            property string haloLastMorning: ""   // the day the morning brief last ran (yyyy-MM-dd)
-            property string haloLastWrap: ""      // … and the evening wrap-up
             property var haloReminders: []
             property var haloPhrases: []          // [{ say, does: [..] }] — "when I say …" (HaloSense)
             property real haloQuietUntil: 0       // Do Not Disturb for a while: when it ends (ms)

@@ -82,7 +82,6 @@ key("CTRL + SUPER + F", global("lumen:findPointer"), "Find the pointer")
 key("CTRL + SUPER + D", global("lumen:draw"), "Draw on the screen")
 key("CTRL + SUPER + P", global("lumen:pip"), "Picture in picture")
 group("Windows")
-key("SUPER + U", hl.dsp.window.pseudo(), "Pseudo-tile")
 key("SUPER + J", hl.dsp.layout("togglesplit"), "Flip split")
 key("SUPER + ALT + Return", global("lumen:appMenu"), "Menu of the focused app")
 key("SUPER + ALT + T", global("lumen:tray"), "Background apps (tray)")
@@ -158,7 +157,7 @@ end
 key("SUPER + SHIFT + Tab", global("lumen:expose"), "All windows (Exposé)")
 key("CTRL + SUPER + right", hl.dsp.focus({ workspace = "r+1" }), "Next workspace")
 key("CTRL + SUPER + left",  hl.dsp.focus({ workspace = "r-1" }), "Previous workspace")
--- Only workspaces that have windows, wrapping from the last back to the first
+-- Only workspaces that have windows (scrolling), wrapping from the last back to the first
 local function occupied(step)
     return function()
         local ids = {}
@@ -180,14 +179,8 @@ local function occupied(step)
         hl.dispatch(hl.dsp.focus({ workspace = target }))
     end
 end
-key("CTRL + SUPER + ALT + right", occupied(1), "Next workspace with windows")
-key("CTRL + SUPER + ALT + left",  occupied(-1), "Previous workspace with windows")
-key("SUPER + SHIFT + Page_Down", hl.dsp.window.move({ workspace = "r+1" }), "Send window to next workspace")
-key("SUPER + SHIFT + Page_Up",   hl.dsp.window.move({ workspace = "r-1" }), "Send window to previous workspace")
 key("SUPER + mouse_down", hl.dsp.focus({ workspace = "r+1" }))
 key("SUPER + mouse_up",   hl.dsp.focus({ workspace = "r-1" }))
-key("SUPER + mouse:275", hl.dsp.focus({ workspace = "r-1" }), "Previous / next workspace (Back / Forward buttons)")
-key("SUPER + mouse:276", hl.dsp.focus({ workspace = "r+1" }))
 key("SUPER + S", hl.dsp.workspace.toggle_special("scratch"), "Scratchpad")
 key("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:scratch", follow = false }), "Send window to scratchpad")
 key("SUPER + grave", hl.dsp.workspace.toggle_special("term"), "Drop-down terminal")
@@ -267,20 +260,16 @@ group("Capture")
 key("Print", exec(scripts .. "/screenshot.sh screen"), "Screenshot (screen)")
 key("SUPER + SHIFT + S", exec(scripts .. "/screenshot.sh region"), "Capture (picture, recording, text)")
 key("ALT + Print", exec(scripts .. "/screenshot.sh window"), "Screenshot (window)")
-key("SUPER + SHIFT + E", exec(scripts .. "/screenshot.sh edit"), "Screenshot and mark up")
 key("CTRL + SUPER + SHIFT + S", exec(scripts .. "/screenshot.sh scroll"), "Scrolling screenshot (again: finish)")
 group("Tools")
 key("SUPER + SHIFT + T", exec(scripts .. "/screen-text.sh"), "Copy text from the screen (OCR)")
 key("SUPER + SHIFT + C", exec(ipc .. " tools colour"), "Colour picker")
 group("Capture")
-key("SUPER + SHIFT + R", exec(scripts .. "/screen-record.sh toggle region"), "Record an area (again: stop)", { locked = true })
 key("CTRL + ALT + R", exec(scripts .. "/screen-record.sh toggle screen"), "Record the screen", { locked = true })
-key("SUPER + SHIFT + ALT + R", exec(scripts .. "/screen-record.sh toggle screen computer"), "Record the screen with its sound", { locked = true })
 
 -- ── Look ──
 group("Lumen")
 key("CTRL + SUPER + T", global("lumen:wallpapers"), "Wallpaper picker")
-key("CTRL + SUPER + ALT + T", global("lumen:wallpaperRandom"), "Random wallpaper")
 -- Zoom (accessibility): multiply / divide, never below 1×
 local function zoom(f)
     return function()
@@ -319,7 +308,6 @@ key("CTRL + SUPER + mouse:274", exec("playerctl play-pause"), "Ctrl+middle-click
 group("Windows")
 key("SUPER + H", hl.dsp.window.move({ workspace = "special:minimized", follow = false }), "Minimise")
 key("SUPER + SHIFT + H", hl.dsp.workspace.toggle_special("minimized"), "Show minimised windows")
-key("SUPER + SHIFT + Return", hl.dsp.exec_cmd(terminal, { float = true, size = "1100 680", center = true }), "Floating terminal")
 key("SUPER + SHIFT + F", function()
     hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
     hl.dispatch(hl.dsp.window.resize({ x = 1280, y = 800, relative = false }))
@@ -331,22 +319,9 @@ key("SUPER + ALT + SHIFT + right", hl.dsp.window.swap({ direction = "right" }))
 key("SUPER + ALT + SHIFT + up",    hl.dsp.window.swap({ direction = "up" }))
 key("SUPER + ALT + SHIFT + down",  hl.dsp.window.swap({ direction = "down" }))
 group("Workspaces")
-key("SUPER + Home", function()
-    local ids = {}
-    for _, ws in ipairs(hl.get_workspaces()) do if ws.id > 0 and not ws.is_empty then ids[#ids + 1] = ws.id end end
-    table.sort(ids)
-    if #ids > 0 then hl.dispatch(hl.dsp.focus({ workspace = ids[1] })) end
-end, "First workspace with windows")
-key("SUPER + End", function()
-    local ids = {}
-    for _, ws in ipairs(hl.get_workspaces()) do if ws.id > 0 and not ws.is_empty then ids[#ids + 1] = ws.id end end
-    table.sort(ids)
-    if #ids > 0 then hl.dispatch(hl.dsp.focus({ workspace = ids[#ids] })) end
-end, "Last workspace with windows")
 key("SUPER + Backspace", hl.dsp.focus({ workspace = "previous" }), "Back to the last workspace")
 
 group("Lumen")
-key("SUPER + R", exec(ipc .. ' overview search ">"'), "Run a command")
 key("SUPER + X", exec(ipc .. " dropzone toggle"), "Drop Zone shelf")
 key("SUPER + ALT + F", exec(ipc .. " tools open folders"), "Folders")
 key("SUPER + ALT + Print", exec(ipc .. " tools open screenshots"), "Captures")

@@ -200,43 +200,10 @@ Page {
     Group {
         title: "On its own"
         SetRow {
-            icon: "wb_sunny"
-            title: "Morning brief"
-            description: "At the first unlock: weather, classes, events, what came in overnight"
-            LSwitch { checked: Persist.data.haloMorning ?? false; onToggled: Persist.data.haloMorning = !checked }
-        }
-        SetRow {
             icon: "inbox"
             title: "While you were away"
             description: "Back after 10 minutes or more: what you missed"
             LSwitch { checked: Persist.data.haloAway ?? false; onToggled: Persist.data.haloAway = !checked }
-        }
-        SetRow {
-            icon: "nights_stay"
-            title: "Evening wrap-up"
-            description: "Screen time, what's unread, tomorrow's first event"
-            Segmented {
-                width: 300
-                options: [{ id: "", label: "Off" }, { id: "20:00", label: "8 pm" }, { id: "21:30", label: "9:30 pm" }, { id: "23:00", label: "11 pm" }]
-                current: Persist.data.haloWrapUp ?? ""
-                onPicked: id => Persist.data.haloWrapUp = id
-            }
-        }
-        SetRow {
-            icon: "stethoscope"
-            title: "Keep an eye on this computer"
-            description: "Speaks up once about a runaway app, low disk, overheating or a crash"
-            LSwitch { checked: Persist.data.haloDoctor ?? false; onToggled: Persist.data.haloDoctor = !checked }
-        }
-        Repeater {
-            model: Persist.data.haloDoctorIgnore ?? []
-            SetRow {
-                required property string modelData
-                icon: "visibility_off"
-                title: modelData
-                description: "Never mentioned as a hog"
-                Button { text: "Mention again"; onActivated: Persist.data.haloDoctorIgnore = (Persist.data.haloDoctorIgnore ?? []).filter(a => a !== modelData) }
-            }
         }
     }
 

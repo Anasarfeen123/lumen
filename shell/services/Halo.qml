@@ -166,9 +166,9 @@ Singleton {
         if (/^(what did i miss|catch me up|anything new|while i was away|what happened)\b/i.test(lower))
             return { glyph: "inbox", title: "Catching you up", own: () => Brief.away(true) };
         if (/^(wrap ?up|how was my day|end of (the )?day|summari[sz]e (my|the) day|day summary)\b/i.test(lower))
-            return { glyph: "nights_stay", title: "Your day", own: () => Brief.evening(true) };
+            return { glyph: "nights_stay", title: "Your day", own: () => Brief.evening() };
         if (/^(good morning|brief me|morning brief|what'?s (on )?today|plan for today)\b/i.test(lower))
-            return { glyph: "wb_sunny", title: "Today", own: () => Brief.morning(true) };
+            return { glyph: "wb_sunny", title: "Today", own: () => Brief.morning() };
         if (/^(how'?s|how is|check|is) (my |the )?(computer|laptop|system|pc|machine|battery)\b|^(is anything|what'?s) (wrong|slowing)|^why is (it|my (computer|laptop)) (slow|hot|loud)|^health check/i.test(lower))
             return { glyph: "stethoscope", title: "Checking", own: () => Doctor.checkNow(true) };
         if (/^(let me |i want to |can i )?(draw|annotate|scribble) (on|over) (the |my )?screen|^(screen )?(pen|marker|ink)( mode)?$/i.test(lower))

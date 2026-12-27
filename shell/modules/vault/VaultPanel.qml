@@ -2,6 +2,7 @@
 //   list   type to find; what fits the window you came from is first
 //          Enter copies the password · Ctrl+Enter types name and password into that window
 //          Ctrl+B copies the name · Ctrl+T the code · → opens it · Ctrl+N a new one
+//   passkey  a site in the browser asks to save one, or to sign in with one
 //   entry  see, change, delete · new  with a made-up password, or a code's QR from the screen
 // Esc steps back, then closes.
 import QtQuick
@@ -20,10 +21,11 @@ PanelWindow {
     screen: modelData
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property bool showing: Vault.open && (Quickshell.screens.length <= 1 || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? ""))
-    property string stage: "list"           // list | entry | edit | more
+    property string stage: "list"           // list | entry | edit | more | rekey | passkey
     property var target: null
     property int current: 0
     property bool sure: false
+    property bool dropping: false
     property string from: ""                // the window you came from
     property double now: Date.now()
     property string newOtp: ""
@@ -40,30 +42,40 @@ PanelWindow {
     Region { id: nothing }
 
     onShowingChanged: {
-        if (!showing) { key.text = ""; again.text = ""; fPass.text = ""; return; }
+        if (!showing) { key.text = ""; again.text = ""; fPass.text = ""; rOld.text = ""; rNew.text = ""; rAgain.text = ""; return; }
         const w = Hyprland.activeToplevel, title = w?.title ?? "";
         from = title.toLowerCase(); warned = "";
         Vault.where = null;
         if (/librewolf|firefox/i.test(w?.lastIpcObject?.class || w?.wayland?.appId || "")) Vault.ask({ do: "where", title });
-        find.text = ""; current = 0; target = null; sure = false; stage = "list";
+        find.text = ""; current = 0; target = null; sure = false; stage = Vault.pass ? "passkey" : "list";
         if (Vault.scanned) fromScan();
         focusSoon.restart();
     }
+    Component.onCompleted: if (Vault.pass) { askedFor = Vault.pass.n; asked = Date.now(); }
     Timer { id: focusSoon; interval: 1; onTriggered: win.focusIt() }
     function focusIt() {
         if (Vault.state === "locked" || Vault.state === "none") key.input.forceActiveFocus();
+        else if (stage === "passkey") { if (mine.visible) mine.input.forceActiveFocus(); else panel.forceActiveFocus(); }
         else if (stage === "list") find.input.forceActiveFocus();
+        else if (stage === "rekey") rOld.input.forceActiveFocus();
         else if (stage === "edit") fTitle.input.forceActiveFocus();
         else panel.forceActiveFocus();
     }
     Connections {
         target: Vault
+        function onPassChanged() {
+            if (!Vault.pass) { win.askedFor = 0; win.asking = false; if (win.stage === "passkey" && win.showing) win.stage = "list"; return; }
+            if (win.askedFor === Vault.pass.n) return;       // the same one, now being signed
+            win.askedFor = Vault.pass.n; win.current = 0; win.asking = false; win.asked = Date.now(); mine.text = ""; Verify.stop();
+            if (win.showing) { win.stage = "passkey"; focusSoon.restart(); }
+        }
         function onStateChanged() {
             focusSoon.restart();
             if (Vault.state === "locked" && Vault.face && Verify.byItself && win.showing) Vault.ask({ do: "face" });
         }
         function onScannedChanged() { if (Vault.scanned && win.showing) win.fromScan(); }
         function onSaved(id) { win.target = Vault.entries.find(e => e.id === id) ?? null; win.stage = win.target ? "entry" : "list"; focusSoon.restart(); }
+        function onRekeyed() { win.stage = "list"; focusSoon.restart(); }
         function onMadeChanged() { if (Vault.made) fPass.text = Vault.made; }
     }
     Timer { running: win.showing && Vault.state === "open"; interval: 250; repeat: true; triggeredOnStart: true; onTriggered: win.now = Date.now() }
@@ -84,9 +96,28 @@ PanelWindow {
         return q ? l : good.filter(exact).concat(good.filter(e => !exact(e)), l.filter(e => !good.includes(e)));
     }
     onRowsChanged: current = Math.min(current, Math.max(0, rows.length - 1))
+    // ── a passkey ──
+    readonly property var pass: Vault.pass
+    readonly property var keys: pass?.ask === "get" ? Vault.fitting(pass) : []
+    property bool asking: false             // is it you?
+    property double asked: 0
+    property int askedFor: 0
+    function go() {
+        // it opened by itself: an Enter meant for the page isn't an answer
+        if (!pass || pass.sent || Date.now() - asked < 700) return;
+        if (pass.uv && Date.now() - Vault.proved > 110000) {
+            if (asking) return;
+            asking = true; focusSoon.restart();
+            if (Verify.faceReady) Verify.face(yes);
+            return;
+        }
+        Vault.approve(keys[Math.min(current, keys.length - 1)]?.id);
+    }
+    function yes() { if (!asking) return; asking = false; Vault.proved = Date.now(); go(); }
+
     readonly property var at: stage === "entry" ? target : rows[current]
 
-    function openEntry(e) { if (!e) return; target = e; sure = false; Vault.shown = null; stage = "entry"; panel.forceActiveFocus(); }
+    function openEntry(e) { if (!e) return; target = e; sure = false; dropping = false; Vault.error = ""; Vault.shown = null; stage = "entry"; panel.forceActiveFocus(); }
     function edit(e) {
         target = e; newOtp = "";
         fTitle.text = e?.title ?? ""; fUser.text = e?.user ?? ""; fUrl.text = e?.url ?? ""; fPass.text = ""; fOtp.text = "";
@@ -115,16 +146,28 @@ PanelWindow {
         if (newOtp || fOtp.text.trim()) r.otp = newOtp || fOtp.text.trim();
         Vault.made = ""; Vault.ask(r);
     }
+    function rekey() {
+        if (Vault.busy) return;
+        if (rNew.text !== rAgain.text) { Vault.error = "They're not the same"; return; }
+        Vault.ask({ do: "rekey", old: rOld.text, password: rNew.text });
+        rOld.text = "";
+    }
     function back() {
-        if (stage === "list") Vault.hide();
-        else { stage = stage === "edit" && target ? "entry" : "list"; Vault.shown = null; Vault.made = ""; Vault.error = ""; focusSoon.restart(); }
+        if (stage === "list" || stage === "passkey") Vault.hide();
+        else { stage = stage === "edit" && target ? "entry" : stage === "rekey" ? "more" : "list"; Vault.shown = null; Vault.made = ""; Vault.error = ""; focusSoon.restart(); }
     }
     function keysFor(e) {
         const ctrl = e.modifiers & Qt.ControlModifier, a = win.at;
         if (e.key === Qt.Key_Escape) win.back();
+        else if (win.stage === "passkey" && Vault.state === "open") {
+            if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (!e.isAutoRepeat) win.go(); }
+            else if (e.key === Qt.Key_Down) win.current = Math.min(win.keys.length - 1, win.current + 1);
+            else if (e.key === Qt.Key_Up) win.current = Math.max(0, win.current - 1);
+            else return;
+        }
         else if (ctrl && e.key === Qt.Key_N && Vault.state === "open" && win.stage === "list") win.fresh();
         else if (Vault.state !== "open" || !["list", "entry"].includes(win.stage) || !a) return;
-        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (ctrl) typeInto(a); else copyAndGo(a, a.password ? "password" : "code"); }
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (ctrl) typeInto(a); else if (a.password || a.code) copyAndGo(a, a.password ? "password" : "code"); else if (win.stage === "list") openEntry(a); }
         else if (ctrl && e.key === Qt.Key_B) copyAndGo(a, "user");
         else if (ctrl && e.key === Qt.Key_T) copyAndGo(a, "code");
         else if (win.stage === "list" && e.key === Qt.Key_Down) win.current = Math.min(win.rows.length - 1, win.current + 1);
@@ -171,11 +214,12 @@ PanelWindow {
             // ── header ──
             Item {
                 width: parent.width; height: 30
-                HoverTarget { id: backBtn; visible: win.stage !== "list" && Vault.state === "open"; width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter; onClicked: win.back()
+                HoverTarget { id: backBtn; visible: !["list", "passkey"].includes(win.stage) && Vault.state === "open"; width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter; onClicked: win.back()
                               LIcon { anchors.centerIn: parent; icon: "arrow_back"; size: 18; color: Theme.textMuted } }
                 LText { role: "heading"; textFormat: Text.PlainText; elide: Text.ElideRight
                         anchors { left: backBtn.visible ? backBtn.right : parent.left; leftMargin: backBtn.visible ? Theme.space.s2 : 0; right: tools.left; verticalCenter: parent.verticalCenter }
-                        text: Vault.state !== "open" || win.stage === "list" ? (Vault.state === "open" && Vault.where ? "Passwords for " + Vault.where.site : "Passwords") : win.stage === "more" ? "Settings" : win.target?.title ?? "New" }
+                        text: win.stage === "passkey" && win.pass ? (win.pass.ask === "make" ? "Save a passkey" : win.pass.ask === "get" ? "Sign in with a passkey" : "Use Passwords?")
+                              : Vault.state !== "open" || win.stage === "list" ? (Vault.state === "open" && Vault.where ? "Passwords for " + Vault.where.site : "Passwords") : win.stage === "more" ? "Settings" : win.stage === "rekey" ? "Master password" : win.target?.title ?? "New" }
                 Row {
                     id: tools
                     visible: Vault.state === "open" && win.stage === "list"
@@ -188,6 +232,49 @@ PanelWindow {
                 }
             }
 
+            // ── a site asks ──
+            Column {
+                visible: win.stage === "passkey" && !!win.pass
+                width: parent.width; spacing: Theme.space.s3
+                LText { visible: !!win.pass?.rp; width: parent.width; elide: Text.ElideMiddle; textFormat: Text.PlainText; role: "bodyStrong"; text: win.pass?.rp ?? "" }
+                LText { visible: win.pass?.ask === "touch"; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary; text: "Your browser asks which security key to use." }
+                Item {
+                    visible: Vault.state === "open" && win.pass?.ask === "make"
+                    width: parent.width; height: 40
+                    Letter { id: who; name: win.pass?.user || win.pass?.display || "?" }
+                    LText { anchors { left: who.right; leftMargin: Theme.space.s3; right: parent.right; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; textFormat: Text.PlainText; text: win.pass?.user || win.pass?.display || "Your account" }
+                }
+                Column {
+                    visible: Vault.state === "open" && win.keys.length > 0
+                    width: parent.width; spacing: 2
+                    Repeater {
+                        model: win.keys.slice(0, 8)
+                        HoverTarget {
+                            id: kr
+                            required property var modelData
+                            required property int index
+                            width: parent.width; height: 48; radius: Theme.radius.sm
+                            highlighted: win.keys.length > 1 && win.current === index
+                            onClicked: { win.current = index; if (win.keys.length > 1) win.go(); }
+                            Letter { id: kl; x: 8; name: kr.modelData.passkey.user || kr.modelData.title }
+                            LText { anchors { left: kl.right; leftMargin: Theme.space.s3; right: parent.right; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; textFormat: Text.PlainText; text: kr.modelData.passkey.user || kr.modelData.title }
+                        }
+                    }
+                }
+                LField { id: mine; visible: win.asking && Vault.state === "open"; width: parent.width; implicitHeight: 42; icon: "key"; clearOnAccept: false
+                         placeholder: Verify.state === "looking" ? "Looking for you… or your login password" : "Your login password"
+                         input.echoMode: TextInput.Password; input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                         input.Keys.onEscapePressed: win.back()
+                         onAccepted: t => { Verify.password(t, win.yes); text = ""; } }
+                LText { visible: mine.visible && Verify.message !== ""; role: "caption"; color: Theme.error; text: Verify.message }
+                Row {
+                    visible: Vault.state === "open" || win.pass?.ask === "touch"
+                    spacing: Theme.space.s2
+                    Btn { visible: !win.asking; icon: "passkey"; text: win.pass?.ask === "make" ? "Save" : "Continue"; primary: true; onClicked: win.go() }
+                    Btn { icon: "close"; text: "Cancel"; onClicked: Vault.hide() }
+                }
+            }
+
             // ── not there yet ──
             Column {
                 visible: Vault.state === "missing"
@@ -197,7 +284,7 @@ PanelWindow {
             }
             // ── locked, or new ──
             Column {
-                visible: Vault.state === "locked" || Vault.state === "none"
+                visible: (Vault.state === "locked" || Vault.state === "none") && win.pass?.ask !== "touch"
                 width: parent.width; spacing: Theme.space.s3
                 LText { visible: Vault.state === "none"; width: parent.width; wrapMode: Text.Wrap; color: Theme.textSecondary
                         text: "Choose one password to remember. It opens all the others, and nobody can recover it for you, so write it down somewhere safe." }
@@ -259,6 +346,10 @@ PanelWindow {
                 Line { label: "Password"; visible: win.target?.password ?? false; mono: true; copies: "password"
                        value: Vault.shown?.id === win.target?.id ? Vault.shown?.password ?? "" : "••••••••••"
                        Tool { icon: Vault.shown ? "visibility_off" : "visibility"; onClicked: { if (Vault.shown) Vault.shown = null; else Vault.ask({ do: "show", id: win.target.id }); } } }
+                Line { label: "Passkey"; value: win.target?.passkey?.rp ?? ""
+                       Tool { icon: win.dropping ? "delete_forever" : "delete"; tip: win.dropping ? "Really remove it" : "Remove the passkey"
+                              onClicked: { if (!win.dropping) { win.dropping = true; Vault.error = "Without it you can't sign in with a passkey there. Again to remove it."; return; }
+                                           Vault.ask({ do: "pass_drop", id: win.target.id }); win.dropping = false; win.stage = "list"; focusSoon.restart(); } } }
                 Line { label: "Code"; visible: !!Vault.codes[win.target?.id ?? ""]; value: " "; copies: "code"
                        Code { code: Vault.codes[win.target?.id ?? ""] ?? null; anchors.verticalCenter: parent?.verticalCenter; onClicked: win.copyAndGo(win.target, "code") } }
                 Line { label: "Website"; value: win.target?.url ?? ""
@@ -267,7 +358,7 @@ PanelWindow {
                 Item { width: 1; height: Theme.space.s2 }
                 Row {
                     spacing: Theme.space.s2
-                    Btn { icon: "keyboard"; text: "Type it in"; primary: true; onClicked: win.typeInto(win.target) }
+                    Btn { visible: win.target?.password ?? false; icon: "keyboard"; text: "Type it in"; primary: true; onClicked: win.typeInto(win.target) }
                     Btn { icon: "edit"; text: "Change"; onClicked: win.edit(win.target) }
                     Btn { icon: "delete"; text: win.sure ? "Really delete" : "Delete"; danger: win.sure
                           onClicked: { if (!win.sure) { win.sure = true; return; } Vault.ask({ do: "remove", id: win.target.id }); win.stage = "list"; focusSoon.restart(); } }
@@ -296,6 +387,17 @@ PanelWindow {
                 Btn { icon: "check"; text: "Save"; primary: true; onClicked: win.save() }
             }
 
+            // ── another master password ──
+            Column {
+                visible: Vault.state === "open" && win.stage === "rekey"
+                width: parent.width; spacing: Theme.space.s2
+                Secret { id: rOld; placeholder: "The one you have now"; onAccepted: rNew.input.forceActiveFocus() }
+                Secret { id: rNew; placeholder: "A long password or a few words"; onAccepted: rAgain.input.forceActiveFocus() }
+                Secret { id: rAgain; placeholder: "Again"; onAccepted: win.rekey() }
+                LText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textMuted; text: "Write it down somewhere safe: nobody can recover it. Your phone will ask for it too." }
+                Btn { icon: "check"; text: "Change it"; primary: true; onClicked: win.rekey() }
+            }
+
             // ── settings ──
             Column {
                 visible: Vault.state === "open" && win.stage === "more"
@@ -309,10 +411,29 @@ PanelWindow {
                     LSwitch { id: sw; anchors { right: parent.right; verticalCenter: parent.verticalCenter } checked: Vault.face; onToggled: Vault.ask({ do: "remember", on: !checked }) }
                 }
                 Item {
+                    width: parent.width; height: 52
+                    Column { anchors { left: parent.left; right: pks.left; rightMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
+                             LText { text: "Passkeys in your browser" }
+                             LText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Vault.keys === "failed" ? Theme.error : Theme.textMuted
+                                     text: Vault.keys === "failed" ? "It stopped. Switch it off and on again" : Vault.keys === "setup" ? "Needs your login password once, in a terminal" : "Sites see Passwords as a security key" } }
+                    Row {
+                        id: pks
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.space.s2
+                        Btn { visible: Vault.keys === "setup"; icon: "terminal"; text: "Set up"; onClicked: { Vault.hide(); Vault.setUpKeys(); } }
+                        LSwitch { anchors.verticalCenter: parent.verticalCenter; checked: Vault.passkeys; onToggled: Persist.data.vaultPasskeys = !checked }
+                    }
+                }
+                Item {
                     width: parent.width; height: 40
                     LText { anchors.verticalCenter: parent.verticalCenter; text: "Lock after" }
                     Segmented { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 260
                                 options: [{ id: "1", label: "1 min" }, { id: "5", label: "5 min" }, { id: "30", label: "30 min" }]; current: String(Persist.data.vaultLock ?? 5); onPicked: id => Persist.data.vaultLock = Number(id) }
+                }
+                Item {
+                    width: parent.width; height: 40
+                    LText { anchors.verticalCenter: parent.verticalCenter; text: "Master password" }
+                    Btn { anchors { right: parent.right; verticalCenter: parent.verticalCenter } icon: "key"; text: "Change"; onClicked: { Vault.error = ""; win.stage = "rekey"; focusSoon.restart(); } }
                 }
                 Row {
                     spacing: Theme.space.s2
@@ -330,6 +451,8 @@ PanelWindow {
         stdout: StdioCollector { onStreamFinished: if (text.trim()) Vault.ask({ do: "import", path: text.trim() }); else Vault.open = true }
     }
 
+    component Secret: LField { width: parent?.width ?? 0; implicitHeight: 40; icon: "key"; clearOnAccept: false
+                               input.echoMode: TextInput.Password; input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText }
     component Tool: HoverTarget { id: tl; property string icon; property string tip: ""; width: 32; height: 32
                                   Accessible.role: Accessible.Button; Accessible.name: tip || icon
                                   LIcon { anchors.centerIn: parent; icon: tl.icon; size: 18; color: Theme.textSecondary } }
