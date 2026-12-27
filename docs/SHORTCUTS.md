@@ -95,6 +95,8 @@
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | All windows (Exposé) |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>→</kbd> | Next workspace |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>←</kbd> | Previous workspace |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>→</kbd> | Next workspace with windows |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>←</kbd> | Previous workspace with windows |
 | <kbd>Super</kbd> + <kbd>S</kbd> | Scratchpad |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Send window to scratchpad |
 | <kbd>Super</kbd> + <kbd>`</kbd> | Drop-down terminal |

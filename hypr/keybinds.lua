@@ -157,7 +157,7 @@ end
 key("SUPER + SHIFT + Tab", global("lumen:expose"), "All windows (Exposé)")
 key("CTRL + SUPER + right", hl.dsp.focus({ workspace = "r+1" }), "Next workspace")
 key("CTRL + SUPER + left",  hl.dsp.focus({ workspace = "r-1" }), "Previous workspace")
--- Only workspaces that have windows (scrolling), wrapping from the last back to the first
+-- Only workspaces that have windows, wrapping from the last back to the first
 local function occupied(step)
     return function()
         local ids = {}
@@ -179,6 +179,8 @@ local function occupied(step)
         hl.dispatch(hl.dsp.focus({ workspace = target }))
     end
 end
+key("CTRL + SUPER + ALT + right", occupied(1), "Next workspace with windows")
+key("CTRL + SUPER + ALT + left",  occupied(-1), "Previous workspace with windows")
 key("SUPER + mouse_down", hl.dsp.focus({ workspace = "r+1" }))
 key("SUPER + mouse_up",   hl.dsp.focus({ workspace = "r-1" }))
 key("SUPER + S", hl.dsp.workspace.toggle_special("scratch"), "Scratchpad")
