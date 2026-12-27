@@ -352,7 +352,7 @@ Item {
                     : Lock.faceStatus === "scanning" ? "Looking for you…"
                     : Lock.faceStatus === "matched" ? "Welcome back"
                     : Lock.message !== "" ? Lock.message
-                    : Lock.faceReady && !Lock.autoFace ? "F2 for Face ID" : ""
+                    : Lock.faceReady && (!Lock.autoFace || Lock.faceMisses >= 3) ? "F2 for Face ID" : ""
                 opacity: text !== "" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
             }

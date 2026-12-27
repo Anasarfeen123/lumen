@@ -61,6 +61,7 @@ key("SUPER + ALT + period", exec(ipc .. " voice stop"), "Stop talking or listeni
 group("Apps")
 key("CTRL + SUPER + A", global("lumen:amazecc"), "AmazeCC")
 key("SUPER + SHIFT + W", global("lumen:inbox"), "Messages")
+key("CTRL + SUPER + K", global("lumen:vault"), "Passwords and codes")
 
 -- ── Windows ──
 group("Windows")

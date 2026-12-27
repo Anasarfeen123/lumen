@@ -25,6 +25,10 @@ PanelWindow {
     readonly property bool showing: flow !== null && isFocused
     property bool details: false
     property bool busy: false
+    property string waiting: ""              // typed while the camera was still looking
+    readonly property string said: ((flow?.inputPrompt ?? "") + " " + (flow?.supplementaryMessage ?? "")).toLowerCase()
+    readonly property bool looking: !!flow && !flow.isResponseRequired && said.includes("look at the camera")
+    readonly property bool confirming: !!flow && flow.isResponseRequired && said.includes("face verified")
 
     visible: showing || scrim.opacity > 0
     anchors { top: true; bottom: true; left: true; right: true }
@@ -34,10 +38,12 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: showing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    onShowingChanged: if (showing) { details = false; busy = false; field.text = ""; field.forceActiveFocus(); }
+    onShowingChanged: if (showing) { details = false; busy = false; waiting = ""; field.text = ""; field.forceActiveFocus(); }
 
     function submit() {
-        if (!flow || busy || !flow.isResponseRequired) return;
+        if (!flow || busy) return;
+        if (confirming) { busy = true; field.text = ""; flow.submit(""); return; }
+        if (!flow.isResponseRequired) { if (field.text) { waiting = field.text; field.text = ""; busy = true; } return; }
         busy = true;
         const v = field.text;
         field.text = "";
@@ -49,7 +55,10 @@ PanelWindow {
         target: win.flow
         ignoreUnknownSignals: true
         function onFailedChanged() { if (win.flow?.failed) { win.busy = false; shake.restart(); field.forceActiveFocus(); } }
-        function onIsResponseRequiredChanged() { if (win.flow?.isResponseRequired) { win.busy = false; field.forceActiveFocus(); } }
+        function onIsResponseRequiredChanged() { if (win.flow?.isResponseRequired) {
+            // the password you typed meanwhile, for a password question only
+            if (win.waiting !== "" && !win.confirming) { const v = win.waiting; win.waiting = ""; win.flow.submit(v); return; }
+            win.waiting = ""; win.busy = false; field.forceActiveFocus(); } }
     }
 
     Rectangle {
@@ -90,7 +99,7 @@ PanelWindow {
             spacing: Theme.space.s3
 
             // Shield
-            LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "admin_panel_settings"; size: 36; fill: 1; color: Theme.textSecondary }
+            LIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: win.confirming || win.looking ? "face" : "admin_panel_settings"; size: 36; fill: 1; color: Theme.textSecondary }
             LText {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -142,6 +151,7 @@ PanelWindow {
             FrostField {
                 id: fieldBox
                 width: parent.width
+                visible: !win.confirming
                 failed: win.flow?.supplementaryIsError ?? false
                 TextInput {
                     id: field
@@ -184,7 +194,7 @@ PanelWindow {
                 wrapMode: Text.Wrap
                 role: "caption"
                 color: (win.flow?.supplementaryIsError ?? false) ? Theme.error : Theme.textMuted
-                text: win.flow?.supplementaryMessage ?? ""
+                text: win.confirming ? "That's you. Allow it?" : win.looking ? "Looking for you…" : (win.flow?.supplementaryMessage ?? "").replace(/ ?Enter your password\.$/, "")
             }
 
             // Details: exactly what is being allowed
@@ -220,10 +230,10 @@ PanelWindow {
                     }
                     HoverTarget {
                         width: 128; height: 38
-                        enabled: field.text !== "" && !win.busy
+                        enabled: (win.confirming || field.text !== "") && !win.busy
                         onClicked: win.submit()
                         Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.accent; opacity: parent.enabled ? 1 : 0.4 }
-                        LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.accentInk; text: "Authenticate" }
+                        LText { anchors.centerIn: parent; role: "bodyStrong"; color: Theme.accentInk; text: win.confirming ? "Allow" : "Authenticate" }
                     }
                 }
             }

@@ -1,7 +1,6 @@
 pragma Singleton
 // Opens the tray drawer (apps running in the background) on one screen.
-// Sources: the tray button, right-click on the workspaces pill, right-click
-// on the resting island, Super+Alt+T, `ipc call tray toggle`.
+// Sources: the tray button, Super+Alt+T, `ipc call tray toggle`.
 import QtQuick
 import Quickshell
 import Quickshell.Io

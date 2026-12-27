@@ -17,6 +17,7 @@ Flickable {
     contentHeight: col.y + col.implicitHeight + Theme.space.s8
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+    SmoothScroll { view: root }
     QQC.ScrollBar.vertical: QQC.ScrollBar { policy: root.contentHeight > root.height ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff }
 
     Item {

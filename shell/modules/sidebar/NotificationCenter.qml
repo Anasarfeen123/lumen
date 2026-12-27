@@ -106,6 +106,7 @@ Item {
         anchors { top: toolbar.bottom; topMargin: Theme.space.s3; left: parent.left; right: parent.right; bottom: parent.bottom }
         contentHeight: stack.implicitHeight + Theme.space.s4
         boundsBehavior: Flickable.StopAtBounds
+        SmoothScroll { view: flick }
         clip: true
 
         Column {

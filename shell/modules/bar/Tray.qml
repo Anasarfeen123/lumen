@@ -1,10 +1,11 @@
 // Tray: apps running in the background (Discord, Steam, WARP…).
 //
-// The bar shows one small button — up to three of their icons, overlapped —
+// The bar shows one small button — up to three of their icons —
 // and a click opens the tray drawer: every app by name, in colour.
-//   click: open the app · right-click / ⋯: its own menu · middle: secondary action
-// Also opens from right-click on the workspaces pill or on the resting island,
-// and with Super+Alt+T.
+//   in the bar      click: the drawer · right-click an icon: that app's own menu
+//                   middle-click an icon: open that app
+//   in the drawer   click: open the app · right-click / ›: its own menu · middle: secondary action
+// Super+Alt+T opens it too.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -25,7 +26,17 @@ HoverTarget {
     width: visible ? peek.width + Theme.space.s2 * 2 : 0
     height: Theme.barHeight - 8
     highlighted: drawer.shown
-    onClicked: drawer.shown ? drawer.close() : drawer.open()
+    // The app whose icon is under the pointer
+    function itemAt(x) {
+        const list = items.slice(0, 3), at = Math.floor((x - peek.x) / (18 + peek.spacing));
+        return list[Math.max(0, Math.min(list.length - 1, at))] ?? null;
+    }
+    onClicked: m => {
+        const it = m && m.button !== Qt.LeftButton ? itemAt(m.x) : null;
+        if (it && m.button === Qt.MiddleButton) { it.activate(); return; }
+        if (drawer.shown) { const same = drawer.menuApp === it; drawer.close(); if (!it || same) return; }
+        if (it?.hasMenu) drawer.menuFor(it); else drawer.open();
+    }
     // Last app quit while the drawer was open → close it
     onItemsChanged: if (items.length === 0) drawer.close()
 
@@ -43,11 +54,11 @@ HoverTarget {
         }
     }
 
-    // Up to three icons, overlapped, quiet until hovered
+    // Up to three icons, quiet until hovered
     Row {
         id: peek
         anchors.centerIn: parent
-        spacing: -5
+        spacing: 4          // apart, so each is easy to hit
         Repeater {
             model: root.items.slice(0, 3)
             delegate: Item {
@@ -66,7 +77,7 @@ HoverTarget {
         LText {
             visible: root.items.length > 3
             anchors.verticalCenter: parent.verticalCenter
-            leftPadding: 8
+            leftPadding: 2
             role: "caption"
             color: Theme.textMuted
             text: "+" + (root.items.length - 3)

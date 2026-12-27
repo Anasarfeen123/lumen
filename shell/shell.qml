@@ -159,7 +159,9 @@ ShellRoot {
     OnDemand { ready: true; file: "modules/capture/CaptureWindow.qml" }
     OnDemand { ready: true; file: "modules/capture/RecordingFrame.qml" }
     OnDemand { wanted: Markup.active; file: "modules/capture/MarkupWindow.qml" }
-    OnDemand { wanted: DrawState.open; file: "modules/lens/DrawOverlay.qml" }
+    OnDemand { wanted: DrawState.open || DrawState.kept; file: "modules/lens/DrawOverlay.qml" }
+    OnDemand { wanted: Vault.open; file: "modules/vault/VaultPanel.qml" }
+    OnDemand { ready: (Persist.data.lockedApps ?? []).length > 0; wanted: AppLock.covered.length > 0; file: "modules/applock/AppLockCover.qml" }
     OnDemand { wanted: Pip.videoShown; file: "modules/pip/VideoPip.qml" }
     OnDemand { wanted: MusicApp.pipVisible; file: "modules/pip/MusicPip.qml" }
     OnDemand { wanted: FindMy.ringing; file: "modules/findmy/RingOverlay.qml" }

@@ -1,5 +1,5 @@
-// Face ID (Gaze). Scope is deliberate: the Lumen lock screen only — never
-// sudo, admin prompts or login — and your password always works.
+// Face ID (Gaze): the lock screen, apps you choose, your passwords, and, if you
+// turn them on, admin prompts and sudo. Your password always works. Never login.
 //
 // Enrolment is Gaze's own guided multi-angle capture from the live camera
 // (`gaze add-face`); it opens in a small terminal because it needs your
@@ -24,6 +24,7 @@ Page {
     property bool livenessOn: true
     property real threshold: 0.8
     property bool diagnostics: false
+    property var uses: []             // system services that ask for your face
     property bool applying: false
     readonly property string helper: Theme.lumenRoot + "/scripts/gaze-admin.sh"
     // Calibration result
@@ -41,6 +42,7 @@ Page {
         id: probe
         command: ["sh", "-c", "command -v gaze >/dev/null && echo installed; systemctl is-active -q gazed && echo running; " +
                   "{ [ -e /etc/systemd/system/gazed.service.d/lumen-debug.conf ] || [ -e /etc/systemd/system/gazed.service.d/debug.conf ]; } && echo diagnostics; " +
+                  "for f in sudo polkit-1; do grep -qs '^auth.*pam_gaze' /etc/pam.d/$f && echo use:$f; done; " +
                   "sed -n '/^\\[liveness\\]/,/^\\[/p' /etc/gaze/config.toml 2>/dev/null | sed 's/^/cfg:/'; gaze list-faces 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -48,6 +50,7 @@ Page {
                 page.probed = true;
                 page.installed = lines.includes("installed");
                 page.running = lines.includes("running");
+                page.uses = lines.filter(l => l.startsWith("use:")).map(l => l.slice(4));
                 page.diagnostics = lines.includes("diagnostics");
                 for (const l of lines) {
                     const m = l.match(/^cfg:(enabled|threshold) = (.+)$/);
@@ -148,7 +151,6 @@ Page {
                 required property string modelData
                 icon: "face"
                 title: modelData
-                description: "Used on the lock screen"
                 Row {
                     spacing: Theme.space.s2
                     Button { icon: "auto_fix_high"; text: "Improve"; onActivated: page.inTerminal("Face ID — improve", "gaze refine-face " + modelData) }
@@ -183,6 +185,78 @@ Page {
                 Button { icon: "query_stats"; text: "Details"; onActivated: page.inTerminal("Face ID — details", "gaze auth --verbose") }
             }
         }
+    }
+
+    // ── Where and when ──
+    Group {
+        title: "Use it for"
+        visible: page.ready
+        SetRow {
+            icon: "lock"; title: "The lock screen"
+            description: "F2 always looks, whatever you choose"
+            Segmented { width: 300; options: [{ id: "plugged", label: "Plugged in" }, { id: "always", label: "Always" }, { id: "ask", label: "Only F2" }]
+                        current: Persist.data.faceStart ?? "plugged"; onPicked: id => Persist.data.faceStart = id }
+        }
+        SetRow {
+            icon: "wb_incandescent"; title: "Light my face in the dark"
+            description: "Too dark to see you: the screen turns white for a moment"
+            LSwitch { checked: Persist.data.faceLight ?? true; onToggled: Persist.data.faceLight = !checked }
+        }
+        SetRow {
+            icon: "admin_panel_settings"; title: "Admin prompts"
+            description: "Look, then press Enter to allow it"
+            LSwitch { checked: page.uses.includes("polkit-1"); enabled: !page.applying; onToggled: page.adminSet(["prompts", checked ? "off" : "on"]) }
+        }
+        SetRow {
+            icon: "terminal"; title: "sudo in a terminal"
+            description: "Look, then press Enter. Never over ssh."
+            LSwitch { checked: page.uses.includes("sudo"); enabled: !page.applying; onToggled: page.adminSet(["sudo", checked ? "off" : "on"]) }
+        }
+        SetRow {
+            icon: "key"; title: "Passwords"
+            description: "Turn it on in Passwords itself, Ctrl+Super+K"
+            Button { text: "Open"; onActivated: Quickshell.execDetached([Theme.lumenRoot + "/bin/lumen-shell-ipc", "vault", "toggle"]) }
+        }
+    }
+
+    // ── Locked apps ──
+    Group {
+        title: "Locked apps"
+        visible: page.probed
+        Repeater {
+            model: Persist.data.lockedApps ?? []
+            delegate: SetRow {
+                id: lockedRow
+                required property string modelData
+                readonly property var app: Apps.entryFor(modelData)
+                icon: "lock"
+                title: app?.name || modelData
+                description: page.taking === modelData ? (Verify.state === "looking" ? "Looking for you…" : Verify.message || "Your password, to take the lock off") : ""
+                Row {
+                    LField { visible: page.taking === lockedRow.modelData; width: 200; icon: "key"; placeholder: "Your password"; input.echoMode: TextInput.Password
+                             onAccepted: t => Verify.password(t, () => page.unlock(lockedRow.modelData)) }
+                    Button { visible: page.taking !== lockedRow.modelData; text: "Remove"; onActivated: { page.taking = lockedRow.modelData; Verify.face(() => page.unlock(lockedRow.modelData)); } }
+                }
+            }
+        }
+        SetRow {
+            icon: "add"; title: "Lock an app"
+            description: "Its window stays covered until it's you. This keeps people beside you out; it doesn't encrypt anything."
+            LDropdown {
+                width: 200
+                options: page.openApps.filter(c => !(Persist.data.lockedApps ?? []).includes(c)).map(c => ({ id: c, label: Apps.entryFor(c)?.name || c }))
+                placeholder: "An open app"
+                onPicked: id => Persist.data.lockedApps = (Persist.data.lockedApps ?? []).concat([id])
+            }
+        }
+    }
+    property string taking: ""
+    function unlock(cls) { taking = ""; Persist.data.lockedApps = (Persist.data.lockedApps ?? []).filter(a => a !== cls); }
+    property var openApps: []
+    Process {
+        running: true
+        command: ["sh", "-c", "hyprctl -j clients | python3 -c 'import json,sys; print(json.dumps(sorted({c[\"class\"] for c in json.load(sys.stdin) if c[\"class\"] and c[\"class\"] != \"org.quickshell\"})))'"]
+        stdout: StdioCollector { onStreamFinished: { try { page.openApps = JSON.parse(text); } catch (e) {} } }
     }
 
     // ── Calibrate ──
@@ -253,10 +327,6 @@ Page {
         }
     }
 
-    Group {
-        title: "Good to know"
-        SetRow { icon: "lock"; title: "Lock screen only"; description: "Never for sudo, admin prompts or logging in. Your password always works." }
-        SetRow { icon: "keyboard"; title: "On battery, press F2"; description: "Plugged in, the camera starts when you touch a key or open the lid" }
-        SetRow { icon: "shield"; title: "For convenience, not high security"; description: "On a normal webcam a good video or mask could still fool it. Face data stays on this laptop." }
-    }
+    LText { width: parent.width; wrapMode: Text.Wrap; role: "caption"; color: Theme.textMuted
+            text: "Your password always works too. On a normal webcam a good video or mask could still fool Face ID. Your face stays on this laptop." }
 }

@@ -219,6 +219,7 @@ PanelWindow {
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.VerticalFlick
             maximumFlickVelocity: 3200
+            SmoothScroll { view: flick }
             Behavior on contentY { enabled: flick.animating; NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutCubic } }
             property bool animating: false
             function scrollTo(y) {

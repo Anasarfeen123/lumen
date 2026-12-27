@@ -34,6 +34,7 @@ Singleton {
         { title: "Restart into BIOS settings", glyph: "memory", keys: "bios uefi firmware setup reboot restart boot order", cmd: ["systemctl", "reboot", "--firmware-setup"], destructive: true },
         { title: "Shut down", glyph: "power_settings_new", keys: "shutdown shut down power off poweroff", cmd: ["systemctl", "poweroff"], destructive: true },
         { title: "Draw on the screen", glyph: "draw", keys: "draw on screen annotate ink pen marker highlight presentation scribble", fn: () => DrawState.open = true , delay: true },
+        { title: "Passwords", common: true, glyph: "key", keys: "passwords vault login keepass authenticator otp totp 2fa codes generate secret", fn: () => Vault.show(), delay: true },
         { title: "Circle to search", glyph: "gesture", keys: "circle to search lens look up what is this screen google lens ocr", fn: () => Lens.start() , delay: true },
         { title: "Talk to Halo", glyph: "mic", keys: "talk voice speak halo jarvis listen", fn: () => Halo.talk() },
         { title: "Screenshot (region)", common: true, glyph: "screenshot_region", keys: "screenshot capture snip", cmd: [Theme.lumenRoot + "/scripts/screenshot.sh", "region"], delay: true },

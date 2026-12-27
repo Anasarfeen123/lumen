@@ -81,5 +81,7 @@ rule({ class = ".*" }, { idle_inhibit = "fullscreen" })
 hl.layer_rule({ match = { namespace = "^(lumen-.*)$" }, no_anim = true, blur = true, blur_popups = true, ignore_alpha = 0.3 })
 -- …except the wallpaper: nothing sits behind it, so blurring it is pure cost
 hl.layer_rule({ match = { namespace = "^(lumen-wallpaper)$" }, blur = false })
+-- Your passwords never show in a shared screen, a recording or a screenshot
+hl.layer_rule({ match = { namespace = "^(lumen-vault)$" }, no_screen_share = true })
 -- Pickers/selectors must appear instantly
 hl.layer_rule({ match = { namespace = "^(hyprpicker|selection)$" }, no_anim = true })

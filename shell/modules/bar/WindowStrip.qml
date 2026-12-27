@@ -1,7 +1,7 @@
 // The Ribbon's window strip: this workspace's windows as app icons, right
 // after the focused app's name. The focused one wears a small accent bar.
 //   scroll: that app's volume
-//   click: focus · middle-click: close · hover: Peek (live preview + stats)
+//   click: focus · right-click: its menu · middle-click: close · hover: Peek (live preview + stats)
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -34,6 +34,7 @@ Row {
         NumberAnimation { properties: "scale,opacity"; to: 1; duration: Theme.motion.micro }       // moved before it had finished popping in
     }
 
+    Timer { id: menuSoon; interval: 140; onTriggered: AppMenuState.toggleRequested() }
     Rectangle { width: 1; height: 14; color: Theme.border; anchors.verticalCenter: parent.verticalCenter }
     Item { width: Theme.space.s1; height: 1 }
 
@@ -49,11 +50,13 @@ Row {
             width: 30; height: Theme.barHeight
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             onClicked: m => {
                 const addr = ipc.address ?? ("0x" + modelData.address);
                 Hyprland.dispatch(m.button === Qt.MiddleButton ? `hl.dsp.window.close({ window = "address:${addr}" })`
                                                                : `hl.dsp.focus({ window = "address:${addr}" })`);
+                // the menu is the focused app's: it opens once this one is
+                if (m.button === Qt.RightButton) { root.peek.leave(); menuSoon.restart(); }
             }
             readonly property var sound: Audio.groupFor(cls, entry?.name, ipc.pid)
             ScrollSteps { id: appVolume; onStep: dir => Audio.nudgeApp(slot.sound, dir * 0.05, slot.entry?.name) }

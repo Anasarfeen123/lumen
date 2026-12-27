@@ -3,8 +3,9 @@ pragma Singleton
 //
 // The shell registers as the session's authentication agent; the password is
 // checked by polkit itself (polkit-agent-helper-1, PAM service polkit-1) —
-// Lumen only draws the dialog and passes the typed text through. Face ID is
-// never used here (DESIGN.md §16).
+// Lumen only draws the dialog and passes the typed text through. With Face ID
+// on for admin prompts (Settings → Face ID) the system looks first, and still
+// wants your Enter (DESIGN.md §16).
 //
 // Not registered in: the Settings app (client) and nested test sessions, which
 // would otherwise answer prompts for the session they're nested in.

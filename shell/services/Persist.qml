@@ -110,6 +110,14 @@ Singleton {
             property bool musicPip: true          // hiding the music scratchpad while music plays opens the music PiP
             property string musicPipCorner: "br"
             property string mailApp: "auto"       // email: "auto" | "aerion" | "web" (services/Accounts.qml)
+            property int inkColour: 0             // Ink: the last colour and size you drew with
+            property real inkWidth: 5
+            property bool faceLight: true         // Face ID: in the dark, light your face with the screen
+            property string faceStart: "plugged"  // when it looks by itself: "plugged" | "always" | "ask" (F2)
+            property var lockedApps: []           // window classes that ask for your face or password (services/AppLock.qml)
+            property bool vaultFace: false        // Passwords: unlock with Face ID
+            property string vaultFile: ""         // …where they are; "" = ~/Shared/Passwords.kdbx, or ~/Documents without it
+            property int vaultLock: 5             // …minutes until they lock again
             property real phoneSeen: 0            // when the phone was last linked (services/Link.qml)
             property bool findMy: false           // Find my laptop listens for your phone (services/FindMy.qml)
             property bool batteryAware: true      // unplugged: services/LowPower.qml's battery step

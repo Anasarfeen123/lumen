@@ -150,36 +150,29 @@ Item {
                 }
                 Rectangle { width: parent.width; height: 1; color: Theme.border }
 
-                component Item_: HoverTarget {
-                    id: it
-                    property string icon: ""
-                    property string label: ""
-                    property string keys: ""
-                    property bool checked: false
-                    property bool danger: false
-                    width: body.width
-                    height: 34
-                    radius: Theme.radius.sm
-                    LIcon { id: ic; anchors { left: parent.left; leftMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                            icon: it.checked ? "check" : it.icon; size: 18; color: it.danger ? Theme.error : it.checked ? Theme.accent : Theme.textSecondary }
-                    LText { anchors { left: ic.right; leftMargin: Theme.space.s3; verticalCenter: parent.verticalCenter }
-                            text: it.label; color: it.danger ? Theme.error : Theme.text }
-                    LText { anchors { right: parent.right; rightMargin: Theme.space.s2; verticalCenter: parent.verticalCenter }
-                            role: "caption"; color: Theme.textMuted; text: it.keys }
-                }
-
-                Item_ {
+                MenuRow {
                     visible: !!root.entry
                     icon: "open_in_new"; label: "New window"
                     onClicked: { Apps.launch(root.entry); menu.close(); }
                 }
-                Item_ { icon: "picture_in_picture"; label: "Float"; keys: "Super+Alt+Space"; checked: root.ipc.floating === true
+                // its other windows, wherever they are
+                Repeater {
+                    model: menu.shown ? Hyprland.toplevels.values.filter(t => t !== root.focused && root.cls !== "" && (t.lastIpcObject?.class ?? "") === root.cls).slice(0, 5) : []
+                    MenuRow {
+                        required property var modelData
+                        readonly property var w: modelData.lastIpcObject ?? ({})
+                        icon: "web_asset"; label: w.title || root.appName
+                        keys: (w.workspace?.id ?? 0) > 0 ? "" + w.workspace.id : ""
+                        onClicked: menu.act(() => Hypr.focusWindow(w.address))
+                    }
+                }
+                MenuRow { icon: "picture_in_picture"; label: "Float"; keys: "Super+Alt+Space"; checked: root.ipc.floating === true
                         onClicked: menu.act(() => Hypr.toggleFloat(root.address)) }
-                Item_ { icon: "fit_screen"; label: "Maximise"; keys: "Super+D"; checked: root.ipc.fullscreen === 1
+                MenuRow { icon: "fit_screen"; label: "Maximise"; keys: "Super+D"; checked: root.ipc.fullscreen === 1
                         onClicked: menu.act(() => Hypr.fullscreen("maximized")) }
-                Item_ { icon: "fullscreen"; label: "Fullscreen"; keys: "Super+F"; checked: root.ipc.fullscreen === 2
+                MenuRow { icon: "fullscreen"; label: "Fullscreen"; keys: "Super+F"; checked: root.ipc.fullscreen === 2
                         onClicked: menu.act(() => Hypr.fullscreen("fullscreen")) }
-                Item_ { icon: "push_pin"; label: "Keep on all workspaces"; keys: "Super+P"; checked: root.ipc.pinned === true
+                MenuRow { icon: "push_pin"; label: "Keep on all workspaces"; keys: "Super+P"; checked: root.ipc.pinned === true
                         onClicked: menu.act(() => Hypr.pin(root.address)) }
 
                 // Move to workspace
@@ -213,11 +206,14 @@ Item {
                 }
 
                 Rectangle { width: parent.width; height: 1; color: Theme.border }
-                Item_ { icon: "screenshot_monitor"; label: "Screenshot this window"; keys: "Alt+PrtSc"
+                MenuRow { icon: "screenshot_monitor"; label: "Screenshot this window"; keys: "Alt+PrtSc"
                         onClicked: { menu.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.25; exec \"$1\" window", "sh", Theme.lumenRoot + "/scripts/screenshot.sh"]); } }
-                Item_ { icon: "close"; label: "Close"; keys: "Super+Q"
+                MenuRow { visible: !root.lumenApp && root.cls !== ""; icon: AppLock.isLocked(root.cls) ? "lock" : "lock_open"; checked: false
+                          label: AppLock.isLocked(root.cls) ? "Stop asking for your face" : "Ask for your face to open"
+                          onClicked: menu.act(() => AppLock.setLocked(root.cls, !AppLock.isLocked(root.cls))) }
+                MenuRow { icon: "close"; label: "Close"; keys: "Super+Q"
                         onClicked: menu.act(() => Hypr.closeWindow(root.address)) }
-                Item_ { icon: "dangerous"; label: "Force quit"; danger: true
+                MenuRow { icon: "dangerous"; label: "Force quit"; danger: true
                         onClicked: menu.act(() => Hypr.killWindow(root.address)) }
             }
         }

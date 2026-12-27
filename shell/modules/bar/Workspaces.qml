@@ -2,7 +2,8 @@
 // between slots (motion-large, emphasized) — DESIGN.md §7.
 //   empty: faint dot · occupied: its main app's icon (a dot with "Icons" off,
 //   Settings → Bar & Island) · active: the accent capsule, softly glowing
-// Click a slot to switch; scroll anywhere on the pill to step through.
+// Click a slot to switch; right-click for its menu (what is open there, moving
+// windows in and out); scroll anywhere on the pill to step through.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -124,10 +125,10 @@ GlassSurface {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                // Right-click: the tray drawer (background apps) · middle-click: send the
+                // Right-click: this workspace's menu · middle-click: send the
                 // window you're in to this workspace (you stay where you are)
                 onClicked: m => {
-                    if (m.button === Qt.RightButton) TrayState.toggle(root.screen?.name ?? "");
+                    if (m.button === Qt.RightButton) { root.peek?.leave(); menu.openFor(wsId, mapToItem(root.barWindow.contentItem, 0, 0).x); }
                     else if (m.button === Qt.MiddleButton) {
                         const a = Hyprland.activeToplevel?.lastIpcObject?.address;
                         if (a && wsId !== root.activeId) { Hypr.moveToWorkspace(a, wsId, false); Island.system("move_item", "Moved to workspace " + wsId, Hyprland.activeToplevel?.title ?? ""); }
@@ -137,7 +138,7 @@ GlassSurface {
                     if (!root.peek) return;
                     const ws = root.workspaces.find(w => w.id === wsId);
                     const list = ws?.toplevels?.values ?? [];
-                    if (containsMouse && list.length && !isActive)
+                    if (containsMouse && list.length && !isActive && !menu.shown)
                         root.peek.peek(list, "Workspace " + wsId, mapToItem(root.barWindow.contentItem, width / 2, 0).x);
                     else root.peek.leave();
                 }
@@ -180,6 +181,61 @@ GlassSurface {
                     Behavior on opacity { NumberAnimation { duration: Theme.motion.micro } }
                 }
             }
+        }
+    }
+
+    // ── A workspace's menu ──
+    LumenPopup {
+        id: menu
+        property int ws: 1
+        readonly property bool here: ws === root.activeId
+        readonly property var there: windowsOn(ws)
+        readonly property var mine: Hyprland.activeToplevel?.lastIpcObject ?? null
+        returnFocus: root
+        motionOrigin: Item.TopLeft
+        anchor.window: root.barWindow
+        anchor.rect.y: Theme.edgeGap + Theme.barHeight + Theme.space.s2 - margin
+        contentWidth: 300
+        contentHeight: list.implicitHeight + Theme.space.s2 * 2
+        function openFor(id, x) {
+            if (shown && ws === id) { close(); return; }
+            ws = id;
+            anchor.rect.x = Math.max(Theme.edgeGap, x) - margin;
+            open();
+        }
+        function act(fn) { fn(); close(); }
+        function windowsOn(id) { return (root.workspaces.find(w => w.id === id)?.toplevels?.values ?? []).map(t => t.lastIpcObject).filter(w => w?.address); }
+        function send(list_, to) { for (const w of list_) Hypr.moveToWorkspace(w.address, to, false); }
+
+        Column {
+            id: list
+            x: Theme.space.s2; y: Theme.space.s2
+            width: parent.width - Theme.space.s2 * 2
+            LText { leftPadding: Theme.space.s2; topPadding: Theme.space.s1; bottomPadding: Theme.space.s2; role: "caption"; color: Theme.textMuted
+                    text: "Workspace " + menu.ws + (menu.there.length ? "" : " · empty") }
+            Repeater {
+                model: menu.there.slice(0, 8)
+                MenuRow {
+                    required property var modelData
+                    readonly property var app: Apps.entryFor(modelData.class ?? "")
+                    image: app ? Apps.iconFor(app) : Quickshell.iconPath("application-x-executable")
+                    label: modelData.title || app?.name || modelData.class
+                    checked: menu.mine?.address === modelData.address
+                    action: "close"
+                    onClicked: menu.act(() => Hypr.focusWindow(modelData.address))
+                    onActed: Hypr.closeWindow(modelData.address)
+                }
+            }
+            Rectangle { visible: menu.there.length > 0; width: parent.width; height: 1; color: Theme.border }
+            MenuRow { visible: !menu.here && !!menu.mine?.address; icon: "move_item"; label: "Send this window there"; keys: "Middle-click"
+                      onClicked: menu.act(() => menu.send([menu.mine], menu.ws)) }
+            MenuRow { visible: !menu.here && menu.there.length > 0; icon: "download"; label: "Bring its windows here"
+                      onClicked: menu.act(() => menu.send(menu.there, root.activeId)) }
+            MenuRow { visible: !menu.here && menu.windowsOn(root.activeId).length > 0; icon: "swap_horiz"; label: menu.there.length ? "Swap with this one" : "Move everything there"
+                      onClicked: menu.act(() => { const a = menu.windowsOn(root.activeId), b = menu.there.slice(), to = menu.ws, from = root.activeId; menu.send(a, to); menu.send(b, from); }) }
+            MenuRow { visible: menu.here; icon: "add"; label: "Open an app here"; onClicked: menu.act(() => Overview.show()) }
+            MenuRow { visible: menu.there.length > 1; icon: "close"; danger: true; label: "Close all " + menu.there.length + " windows"
+                      onClicked: menu.act(() => menu.there.slice().forEach(w => Hypr.closeWindow(w.address))) }
         }
     }
 

@@ -46,7 +46,7 @@ ClippingRectangle {
     ScreencopyView {
         id: preview
         anchors.fill: parent
-        captureSource: Overview.open ? root.toplevel.wayland : null
+        captureSource: Overview.open && !AppLock.shut(root.toplevel) ? root.toplevel.wayland : null
         live: true
         constraintSize: Qt.size(root.width * 2, root.height * 2)
     }

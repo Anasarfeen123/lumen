@@ -11,6 +11,7 @@ Flickable {
     contentHeight: col.implicitHeight + Theme.space.s3 + Theme.space.s8
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+    SmoothScroll { view: root }
 
     Column {
         id: col

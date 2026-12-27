@@ -17,13 +17,16 @@ pragma Singleton
 //
 // When the camera runs (so a manual lock doesn't instantly unlock itself while
 // you are still sitting there — Gaze's own troubleshooting note):
-//   On AC power (automatic)
+//   Automatically (on AC power; Settings → Face ID can say always, or only F2)
 //     • on intent: a key press or pointer movement on the lock screen
 //     • on wake from sleep (`lumen … ipc call lock wake`, from hypridle)
 //     • not during the first `faceGraceMs` after locking
 //   On battery (the camera costs power, and you may be on the move)
 //     • ONLY when you press F2 on the lock screen
-//   Always: at most once per `faceCooldownMs`; typing a password cancels a scan
+//   Always: at most once per `faceCooldownMs`; typing a password cancels a scan.
+//   After three misses, or when the camera can't look at all (the lid is shut), it
+//   stops trying by itself until you wake the laptop or press F2.
+//   Too dark: the screen turns white and bright for one more look (faceLight).
 //
 // Lock-in / unlock transitions (LockSurface) use a snapshot of each output
 // taken just before locking (scripts/lock-snapshot.sh → $XDG_RUNTIME_DIR,
@@ -51,6 +54,9 @@ Singleton {
     readonly property int faceGraceMs: 2500
     readonly property int faceCooldownMs: 2500
     property real lastFaceAttempt: 0
+    property int faceMisses: 0          // by itself, since locking or waking
+    property bool lit: false            // the screen is lighting your face
+    property real wasBright: -1
     property string faceHint: ""        // last message from Gaze during a scan
 
     // Transitions
@@ -96,7 +102,7 @@ Singleton {
         status = "idle";
         message = "";
         failures = 0;
-        faceStatus = "off";
+        faceStatus = "off"; faceMisses = 0; lit = false;
         lockedAt = new Date();
         locked = true;
         Quickshell.execDetached(["touch", marker]);
@@ -121,6 +127,7 @@ Singleton {
         if (!locked || status === "checking" || status === "success" || pw === "") return;
         if (face.active) face.abort();
         if (faceStatus === "scanning") faceStatus = faceReady ? "ready" : "off";
+        lampOn.stop(); light(false);
         text = pw;
         status = "checking";
         message = "";
@@ -174,14 +181,24 @@ Singleton {
     }
 
     // Automatic face scans only on AC power; on battery, F2 asks for one
-    readonly property bool autoFace: !UPower.onBattery
+    readonly property string faceStart: Persist.data.faceStart ?? "plugged"
+    readonly property bool autoFace: faceStart === "always" || (faceStart === "plugged" && !UPower.onBattery)
 
     // Called by the lock surface on key press / pointer movement
-    function intent() { if (autoFace) tryFace(false); }
+    function intent() { if (autoFace && faceMisses < 3) tryFace(false); }
     // Called after resume from sleep: you are opening the lid — look and go
-    function wake() { if (autoFace) tryFace(true); }
+    function wake() { faceMisses = 0; if (autoFace) tryFace(true); }
     // F2 on the lock screen: scan now, on any power source
-    function requestFace() { tryFace(true); }
+    function requestFace() { faceMisses = 0; lastFaceAttempt = 0; tryFace(true); }
+
+    // The lamp: white and bright, then back to how it was
+    function light(on) {
+        if (lit === on) return;
+        lit = on;
+        if (on && Brightness.available) { wasBright = Brightness.value; Brightness.set(1); }
+        else if (!on && wasBright >= 0) { Brightness.set(wasBright); wasBright = -1; }
+    }
+    Timer { id: lampOn; interval: 700; onTriggered: { root.lastFaceAttempt = 0; root.tryFace(true); if (root.faceStatus !== "scanning") root.light(false); } }
 
     function tryFace(ignoreGrace) {
         if (!locked || !faceReady || status === "checking" || status === "success") return;
@@ -226,6 +243,12 @@ Singleton {
     function faceMissed() {
         if (faceStatus !== "scanning") return;
         faceStatus = "failed";
+        const dark = faceHint.toLowerCase().includes("dark"), lamp = lit;
+        light(false);
+        // Over at once: the camera never looked (the lid is shut, or it's in use)
+        if (Date.now() - lastFaceAttempt < 400) { faceMisses = 99; faceStatus = "ready"; return; }
+        faceMisses++;
+        if (dark && !lamp && (Persist.data.faceLight ?? true) && status !== "checking") { light(true); lampOn.restart(); return; }
         if (status === "checking") return;
         // Say why, in plain words, using what Gaze reported
         const h = faceHint.toLowerCase();
@@ -240,6 +263,7 @@ Singleton {
         status = "success";
         message = "";
         if (face.active) face.abort();
+        lampOn.stop(); light(false);
         unlockDelay.restart();           // the surface plays the unlock film meanwhile
     }
 
