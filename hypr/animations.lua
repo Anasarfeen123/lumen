@@ -12,8 +12,9 @@ end
 local springs = {}
 local function spring(name, stiffness, bounce)
     local k = stiffness * (2.8 / math.max(LM.t.window, 0.5)) ^ 2
+    local damping = 2 * bounce * math.sqrt(k)      -- "dampening" up to Hyprland 0.56
     springs[name] = LM.t.window > 0.5 and pcall(hl.curve, "lm_s_" .. name,
-        { type = "spring", mass = 1, stiffness = k, dampening = 2 * bounce * math.sqrt(k) })
+        { type = "spring", mass = 1, stiffness = k, damping = damping, dampening = damping })
 end
 spring("open", 380, 0.76)      -- windows opening: a small, soft overshoot
 spring("move", 480, 0.88)      -- tiling, resizing, moving
