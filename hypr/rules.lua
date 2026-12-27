@@ -67,7 +67,6 @@ rule({ class = "^(brave|brave-origin|chrome|chromium|google-chrome)-music\\.yout
 rule({ class = "^(zapfast|me\\.paolino\\.zapfast|.*[Ww]hatsie.*|(brave|brave-origin|chrome|chromium|google-chrome)-web\\.whatsapp\\.com.*)$" }, { workspace = "special:whatsapp silent" })
 -- Aeri, the native YouTube Music app (github.com/grapedjuice/aeri; its window still says ytm-rs)
 rule({ class = "^(aeri|ytm-rs|ytm_rs)$" }, { workspace = "special:music silent" })
-rule({ class = "^(steam)$" }, { workspace = "9 silent" })
 
 -- ── Games: tearing allowed; fullscreen keeps the screen awake ──
 rule({ class = "^(steam_app_.*|gamescope)$" }, { immediate = true })
