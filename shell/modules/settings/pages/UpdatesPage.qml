@@ -183,7 +183,7 @@ Page {
         title: "Everything else"
         SetRow {
             icon: page.st.installing ? "downloading" : page.st.count > 0 ? "system_update" : "task_alt"
-            title: page.st.checking ? "Checking…"
+            title: page.st.checking && !page.st.installing ? "Checking…"
                 : page.st.installing ? (page.st.phase === "more" ? "Updating tools…" : page.st.phase === "apps" ? "Updating apps…"
                     : !page.counted ? "Updating the system…" : page.now.stage === "download" ? "Downloading updates" : "Installing updates")
                 : page.st.count > 0 ? page.st.count + (page.st.count === 1 ? " update" : " updates")
