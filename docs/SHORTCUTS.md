@@ -79,8 +79,10 @@
 | <kbd>Super</kbd> + <kbd>;</kbd> | Resize split |
 | <kbd>Super</kbd> + <kbd>Drag</kbd> | Move with the mouse |
 | <kbd>Super</kbd> + <kbd>Right-drag</kbd> | Resize with the mouse |
-| <kbd>Super</kbd> + <kbd>G</kbd> | Group windows (tabs) |
-| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Tab</kbd> | Next tab in group |
+| <kbd>Super</kbd> + <kbd>G</kbd> | Tab this window with the last one / take it out |
+| <kbd>Ctrl</kbd> + <kbd>Super</kbd> + <kbd>G</kbd> | Tab every window here / split them up |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Tab</kbd> | Next tab |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | Previous tab |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>← → ↑ ↓</kbd> | Swap windows |
 
 ## Workspaces

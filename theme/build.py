@@ -379,6 +379,9 @@ def emit_hypr_lua(t: dict) -> str:
         "accent_border": f"rgba({c['accent']}{alpha_hex(0.85)})",
         "border": f"rgba({e['base']}{alpha_hex(e['border'])})",
         "shadow": f"rgba(000000{alpha_hex(t['shadow']['alpha'])})",
+        "font": t["type"]["ui"],
+        # tabs of grouped windows: the one you see is raised, the rest sit back
+        "tab": {"on": f"rgb({mix(c['surface_elevated'], c['text'], 0.16)})", "off": f"rgba({c['surface_elevated']}{alpha_hex(0.82)})"},
         "radius_window": r["md"], "squircle": r["squircle"],
         "border_size": w["border"], "gaps_in": w["gaps_in"], "gaps_out": w["gaps_out"],
         "follow_mouse": w["follow_mouse"], "swallow": t["prefs"].get("swallow", "off") == "on",

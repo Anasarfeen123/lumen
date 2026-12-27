@@ -1,5 +1,6 @@
 -- ── Look: geometry, borders, glass, shadows ─────────────────────────────────
 -- Every value comes from a token (LM.*). DESIGN.md §5–§6.
+local tab = LM.tab or { on = LM.color.surface_hover, off = LM.color.surface }    -- tokens built before tabs had theirs
 hl.config({
     general = {
         layout = "dwindle",
@@ -54,6 +55,33 @@ hl.config({
             color = LM.shadow,
             color_inactive = "rgba(00000033)",
             offset = "0 4",
+        },
+    },
+    -- Tabs (Super+G, hypr/tabs.lua): a row of pills over the window
+    group = {
+        col = {
+            border_active = LM.accent_border, border_inactive = LM.border,
+            border_locked_active = LM.accent_border, border_locked_inactive = LM.border,
+        },
+        groupbar = {
+            height = 26,
+            font_family = LM.font or "",
+            font_size = 11,
+            font_weight_active = "semibold",
+            render_titles = true,
+            text_color = LM.color.text,
+            text_color_inactive = LM.color.text_secondary,
+            text_padding = 12,
+            gradients = true,
+            gradient_rounding = 9,
+            gradient_rounding_power = LM.squircle,
+            gradient_round_only_edges = false,
+            indicator_height = 0,
+            gaps_in = 4,
+            gaps_out = 4,
+            keep_upper_gap = false,
+            blur = true,
+            col = { active = tab.on, inactive = tab.off, locked_active = tab.on, locked_inactive = tab.off },
         },
     },
     dwindle = {

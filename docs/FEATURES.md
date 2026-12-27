@@ -53,6 +53,7 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 ## Finding and switching
 
 - **Overview** (tap <kbd>Super</kbd>): search apps, windows, settings and actions, ranked into groups as you type.
+- **Tabs** (<kbd>Super</kbd>+<kbd>G</kbd>): put a window in tabs with the one you used last, or with the tabs already on that workspace; press it again to take that window out. <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>G</kbd> does every tiled window on the workspace. Windows opened from a tab join it. Click or scroll the tabs to switch, middle-click one to close it.
   - Maths (`=`), commands (`>`), the web (`?`) and timers (`timer 25m`, `stopwatch`).
   - Commands that take values: `volume 40`, `brightness 70`, `open project lumen` (editor and terminal in that folder), `close slack`, `kill <process>`.
   - Actions with their state: "Night light · On", "Do Not Disturb · Off"; every Settings page is searchable.
