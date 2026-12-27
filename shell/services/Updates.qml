@@ -33,13 +33,16 @@ Singleton {
     property var lines: []
     property real checkedAt: 0
     property string error: ""
-    readonly property int count: dnf.length + flatpak.length + mine.length
+    // Hyprland and Quickshell wait unless you say so (Settings → Updates): a new one can break the desktop
+    readonly property bool holds: Persist.data.updatesHold ?? true
+    readonly property var held: holds ? dnf.filter(p => /^(hypr|aquamarine|quickshell|xdg-desktop-portal-hyprland)/.test(p.name)) : []
+    readonly property int count: dnf.length - held.length + flatpak.length + mine.length
     readonly property int security: dnf.filter(p => p.security).length
     property int announced: -1
 
     readonly property string stateFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/lumen-updates.json"
     function publish() {
-        state.setText(JSON.stringify({ dnf, flatpak, more, unread, reboot, checking, installing, phase, lines: lines.slice(-14), checkedAt, error, count, security }));
+        state.setText(JSON.stringify({ dnf, held: held.map(p => p.name), flatpak, more, unread, reboot, checking, installing, phase, lines: lines.slice(-14), checkedAt, error, count, security }));
     }
     FileView { id: state; path: root.stateFile; blockWrites: false; printErrors: false }
 
@@ -95,7 +98,7 @@ Singleton {
     function install() {
         if (installing || count === 0) return;
         installing = true; lines = []; error = "";
-        if (dnf.length > 0) { phase = "system"; publish(); sysProc.running = true; }
+        if (dnf.length > held.length) { phase = "system"; publish(); sysProc.running = true; }
         else startApps();
     }
     function startApps() {
@@ -123,14 +126,14 @@ Singleton {
         quiet = false;
         phase = ok ? "done" : "failed";
         publish();
-        if (auto) { if (ok) Island.system("task_alt", did + (did === 1 ? " app updated" : " apps updated"), dnf.length ? dnf.length + " system updates wait for you" : ""); }
+        if (auto) { if (ok) Island.system("task_alt", did + (did === 1 ? " app updated" : " apps updated"), dnf.length > held.length ? (dnf.length - held.length) + " system updates wait for you" : ""); }
         else Island.system(ok ? "task_alt" : "error", ok ? "Updates installed" : "Update stopped",
                       ok ? (reboot ? "Restart to finish" : "You're up to date") : "See Settings → Updates", ok ? "normal" : "error");
         check(!ok);
     }
     Process {
         id: sysProc
-        command: ["pkexec", Theme.lumenRoot + "/scripts/update-admin.sh", "upgrade"]
+        command: ["pkexec", Theme.lumenRoot + "/scripts/update-admin.sh", root.holds ? "hold" : "upgrade"]
         stdout: SplitParser { onRead: l => root.log(l) }
         stderr: SplitParser { onRead: l => root.log(l) }
         onExited: code => {
@@ -190,10 +193,12 @@ Singleton {
     Timer { interval: 24 * 3600 * 1000; running: Persist.automates && (root.lumenPrefs.daily ?? true); repeat: true; onTriggered: root.checkLumen() }
     Timer { interval: 4 * 60 * 1000; running: Persist.automates && (root.lumenPrefs.daily ?? true); onTriggered: root.checkLumen() }
 
+    onHoldsChanged: if (checkedAt > 0 && stateFile) publish()
     IpcHandler {
         target: "updates"
         function lumenCheck(): void { root.checkLumen(); }
         function check(): void { root.check(); }
+
         function install(): void { root.install(); }
         function count(): int { return root.count; }
     }

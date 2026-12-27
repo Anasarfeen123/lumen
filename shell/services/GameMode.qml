@@ -127,6 +127,16 @@ Singleton {
         Voice.warm = false;
         roomy.running = true;
     }
+    // the biggest one with a window, which can be asked to close like you would: it still asks about unsaved work
+    function windowsOf(pids) { return tops.filter(t => pids.includes(t.lastIpcObject?.pid) && !games.includes(t)); }
+    function offerRoom(r) {
+        const a = r.apps.find(a => a.mb > 700 && windowsOf(a.pids).length > 0);
+        if (!a) return;
+        const name = a.app.charAt(0).toUpperCase() + a.app.slice(1);
+        Halo.say({ key: "room", icon: "memory", title: (r.free / 1024).toFixed(1) + " GB of memory free", text: name + " holds " + (a.mb / 1024).toFixed(1) + " GB. The game runs better with it closed.",
+                   level: "asked", duration: 12000,
+                   actions: [{ label: "Close " + name, icon: "close", run: () => { for (const t of windowsOf(a.pids)) t.wayland?.close(); } }] });
+    }
     Process {
         id: roomy
         command: [Games.helper, "room"]
@@ -134,8 +144,7 @@ Singleton {
             onStreamFinished: {
                 let r; try { r = JSON.parse(text); } catch (e) { return; }
                 if (Battery.available && !Battery.pluggedIn) Island.notice("power", "Playing on battery", "Games run slower until you plug in", "warning");
-                if (r.free < 4000 && r.mb > 1200)
-                    Island.notice("memory", (r.free / 1024).toFixed(1) + " GB of memory free", r.app.charAt(0).toUpperCase() + r.app.slice(1) + " holds " + (r.mb / 1024).toFixed(1) + " GB. Closing it helps the game", "warning");
+                if (r.free < 4000) root.offerRoom(r);
             }
         }
     }

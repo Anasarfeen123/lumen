@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """games.py: the games installed here, for search and Halo (services/Games.qml).
 
-  games.py list                    JSON: [{id, store, name, icon, cmd, last}], most recent first
+  games.py list                    JSON: [{id, store, name, icon, cover, hero, minutes, cmd, last}], most
+                                   recent first (cover and hero: pictures the store already keeps here)
   games.py watch <store> <id> <name>
                                    prints "started" once the game runs and "ended" when it's over
                                    (gives up after five minutes: an update, a login…)
@@ -12,6 +13,7 @@ Reads what Steam, Heroic (Epic, GOG, Amazon, added by hand) and Lutris keep on t
 computer. Nothing is sent anywhere, and nothing is changed.
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -46,6 +48,36 @@ def steam_icon(root, appid):
     return str(small[0]) if small else ""
 
 
+def first(*paths):
+    return next((str(p) for p in paths if p and Path(p).is_file()), "")
+
+
+def steam_minutes(root):
+    """{appid: minutes played}, as Steam counts them on this computer"""
+    out = {}
+    for f in glob.glob(str(root / "userdata/*/config/localconfig.vdf")):
+        try:
+            t = Path(f).read_text(errors="replace")
+        except OSError:
+            continue
+        for appid, body in re.findall(r'"(\d+)"\s*\{([^{}]*)', t):
+            m = vdf(body, "Playtime")
+            if m and m[0].isdigit():
+                out[appid] = max(out.get(appid, 0), int(m[0]))
+    return out
+
+
+def heroic_art(root, app):
+    """Heroic keeps pictures under a hash of their address: (cover, hero)"""
+    for f in ("legendary_library", "gog_library", "nile_library", "sideload_library"):
+        data = read_json(root / f"store_cache/{f}.json", {})
+        for g in next((v for v in data.values() if isinstance(v, list)), []) if isinstance(data, dict) else []:
+            if g.get("app_name") == app:
+                at = lambda u: root / "images-cache" / hashlib.sha256(u.encode()).hexdigest() if u and not u.startswith("/") else u
+                return first(at(g.get("art_square"))), first(at(g.get("art_cover")), at(g.get("art_background")))
+    return "", ""
+
+
 def steam():
     seen, out = set(), []
     for root in (HOME / ".local/share/Steam", HOME / ".steam/steam", HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam"):
@@ -53,7 +85,7 @@ def steam():
             libs = vdf((root / "steamapps/libraryfolders.vdf").read_text(errors="replace"), "path")
         except OSError:
             continue
-        flatpak = ".var/app" in str(root)
+        flatpak, minutes = ".var/app" in str(root), steam_minutes(root)
         for lib in dict.fromkeys([str(root)] + libs):
             for manifest in sorted(Path(lib, "steamapps").glob("appmanifest_*.acf")):
                 try:
@@ -65,8 +97,10 @@ def steam():
                 if not appid or not name or appid in seen or not installed or NOT_GAMES.match(name):
                     continue
                 seen.add(appid)
-                url = "steam://rungameid/" + appid
-                out.append(dict(id=appid, store="Steam", name=name, icon=steam_icon(root, appid),
+                url, art = "steam://rungameid/" + appid, root / "appcache/librarycache" / appid
+                pick = lambda n: first(art / n, *sorted(art.glob("*/" + n)))         # newer Steams put each in its own folder
+                out.append(dict(id=appid, store="Steam", name=name, icon=steam_icon(root, appid), minutes=minutes.get(appid, 0),
+                                cover=pick("library_600x900.jpg") or pick("library_capsule.jpg"), hero=pick("library_hero.jpg") or pick("header.jpg"),
                                 last=int((vdf(t, "LastPlayed") or ["0"])[0]),
                                 cmd=["flatpak", "run", "com.valvesoftware.Steam", url] if flatpak else ["steam", url]))
     return out
@@ -88,7 +122,9 @@ def heroic():
             except ValueError:
                 last = 0
             icon = next((str(p) for e in ("png", "jpg") for p in [root / "icons" / f"{app}.{e}"] if p.is_file()), "")
-            out.append(dict(id=app, store="Heroic", name=title, icon=icon, last=last,
+            cover, hero = heroic_art(root, app)
+            minutes = (times.get(app) or {}).get("totalPlayed", 0) if isinstance(times, dict) else 0
+            out.append(dict(id=app, store="Heroic", name=title, icon=icon, last=last, cover=cover, hero=hero, minutes=int(minutes or 0),
                             cmd=["xdg-open", f"heroic://launch/{runner}/{app}"]))
 
         epic = read_json(root / "legendaryConfig/legendary/installed.json", {})
@@ -116,13 +152,14 @@ def lutris():
         return []
     try:
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-        rows = con.execute("select id, slug, name, lastplayed from games where installed = 1 and name is not null").fetchall()
+        rows = con.execute("select id, slug, name, lastplayed, coalesce(playtime, 0) * 60 from games where installed = 1 and name is not null").fetchall()
         con.close()
     except sqlite3.Error:
         return []
     icons = HOME / ".local/share/icons/hicolor/128x128/apps"
-    return [dict(id=str(i), store="Lutris", name=n, last=int(p or 0), cmd=["lutris", f"lutris:rungameid/{i}"],
-                 icon=str(icons / f"lutris_{s}.png") if (icons / f"lutris_{s}.png").is_file() else "") for i, s, n, p in rows]
+    art = [HOME / ".local/share/lutris", HOME / ".cache/lutris"]
+    return [dict(id=str(i), store="Lutris", name=n, minutes=int(m), cover=first(*(a / f"coverart/{s}.jpg" for a in art)), hero=first(*(a / f"banners/{s}.jpg" for a in art)), last=int(p or 0), cmd=["lutris", f"lutris:rungameid/{i}"],
+                 icon=str(icons / f"lutris_{s}.png") if (icons / f"lutris_{s}.png").is_file() else "") for i, s, n, p, m in rows]
 
 
 def library():
@@ -166,9 +203,9 @@ def watch(store, gid, name, wait=300, step=3):
     print("ended", flush=True)
 
 
-def biggest(proc=Path("/proc"), uid=None):
-    """The program holding most memory, all its processes together, what's swapped out included: (name, MB)"""
-    uid, held = os.getuid() if uid is None else uid, {}
+def holders(proc=Path("/proc"), uid=None):
+    """Programs by the memory they hold, most first, all processes of one together, what's swapped out included: [{app, mb, pids}]"""
+    uid, held, pids = os.getuid() if uid is None else uid, {}, {}
     for p in proc.iterdir():
         if not p.name.isdigit():
             continue
@@ -180,10 +217,10 @@ def biggest(proc=Path("/proc"), uid=None):
         except OSError:
             continue
         held[exe] = held.get(exe, 0) + kb
+        pids.setdefault(exe, []).append(int(p.name))
     # not the desktop itself, nor what runs the game
     held = {k: v for k, v in held.items() if not re.match(r"(qs|quickshell|hyprland|steam|wine|pressure-vessel|pv-|python|reaper)", k, re.I)}
-    name = max(held, key=held.get, default="")
-    return name, held.get(name, 0) // 1024
+    return [dict(app=k, mb=held[k] // 1024, pids=pids[k]) for k in sorted(held, key=held.get, reverse=True)]
 
 
 def room(ollama="http://127.0.0.1:11434"):
@@ -197,8 +234,7 @@ def room(ollama="http://127.0.0.1:11434"):
     except (OSError, ValueError, KeyError):
         pass
     free = int(re.search(r"^MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text(), re.M)[1]) // 1024
-    app, mb = biggest()
-    return dict(free=free, app=app, mb=mb)
+    return dict(free=free, apps=holders()[:8])
 
 
 if __name__ == "__main__":

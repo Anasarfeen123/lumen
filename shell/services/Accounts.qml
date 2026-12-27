@@ -134,6 +134,21 @@ Singleton {
     property bool aerionInstalled: false
     Process { running: true; command: ["sh", "-c", "flatpak info io.github.hkdb.Aerion >/dev/null 2>&1 && echo yes"]
               stdout: StdioCollector { onStreamFinished: root.aerionInstalled = text.trim() === "yes" } }
+    // New in Aerion since you last looked at it: only the number (scripts/aerion-unread.py).
+    // An inbox with years of unread mail stays quiet until something arrives.
+    property int aerionUnread: -1
+    readonly property bool aerionLooks: aerionInstalled && Persist.automates && (Persist.data.mailCount ?? true)
+    readonly property bool aerionInFront: Context.cls === "io.github.hkdb.Aerion"
+    readonly property int newMail: aerionLooks && aerionUnread >= 0 && Persist.data.mailSeen >= 0 ? Math.max(0, aerionUnread - Persist.data.mailSeen) : 0
+    function mailLooked() { if (aerionUnread >= 0) Persist.data.mailSeen = aerionUnread; }
+    onAerionInFrontChanged: mailLooked()
+    onAerionUnreadChanged: if (aerionInFront || Persist.data.mailSeen < 0 || aerionUnread < Persist.data.mailSeen) mailLooked()
+    readonly property string aerionDb: Quickshell.env("HOME") + "/.var/app/io.github.hkdb.Aerion/data/aerion/aerion.db"
+    FileView { path: root.aerionLooks ? root.aerionDb + "-wal" : ""; preload: false; printErrors: false; watchChanges: true; onFileChanged: if (!aerionSoon.running) aerionSoon.start() }
+    Timer { id: aerionSoon; interval: 8000; onTriggered: aerionCount.running = true }       // a sync writes many times over
+    Timer { interval: 5 * 60000; running: root.aerionLooks; repeat: true; triggeredOnStart: true; onTriggered: aerionCount.running = true }
+    Process { id: aerionCount; command: [root.scripts + "/aerion-unread.py"]
+              stdout: StdioCollector { onStreamFinished: { try { root.aerionUnread = JSON.parse(text).unread ?? -1; } catch (e) {} } } }
     readonly property string mailApp: { const p = Persist.data.mailApp ?? "auto"; return p === "auto" ? (aerionInstalled ? "aerion" : "web") : p; }
     readonly property string mailAppName: mailApp === "aerion" ? "Aerion" : /gmail/.test(mail.host) || !mail.configured ? "Gmail" : "your email"
     function aerion(arg) { Quickshell.execDetached(["flatpak", "run", "io.github.hkdb.Aerion"].concat(arg ? [arg] : [])); }

@@ -111,6 +111,8 @@ Singleton {
             property bool studyMusic: true        // a study session resumes your music; its end pauses it
             property bool musicPip: true          // hiding the music scratchpad while music plays opens the music PiP
             property string musicPipCorner: "br"
+            property bool mailCount: true         // new mail in the bar (from Aerion)
+            property int mailSeen: -1             // … how many were unread when you last looked
             property string mailApp: "auto"       // email: "auto" | "aerion" | "web" (services/Accounts.qml)
             property int inkColour: 0             // Ink: the last colour and size you drew with
             property real inkWidth: 5
@@ -128,6 +130,7 @@ Singleton {
             property int batteryDim: 15           // …dims the screen this many percent (0: no)
             property bool batteryCalm: true       // …calmer animations
             property bool batteryDefer: true      // …heavy background jobs wait for the charger
+            property bool updatesHold: true       // Hyprland and Quickshell wait when everything else updates
             property bool updatesAuto: false      // Flatpak apps and tools update by themselves (services/Updates.qml)
             // Game mode (services/GameMode.qml · Settings → Apps → Games)
             property bool gameAuto: true          // on when a game starts, off when it ends
@@ -149,6 +152,8 @@ Singleton {
             property real wallpaperBlur: 0        // 0–1
             property bool wallpaperDrift: false   // moves a little with the workspaces
             property bool wallpaperOnBattery: false   // moving wallpapers move on battery too
+            property bool wallpaperLive: false       // Lumen's own pictures that can, move
+            property string wallpaperPace: "slow"    // "calm" | "slow" | "lively"
             property var wallpaperSlots: ({ dawn: "", day: "", dusk: "", night: "" })
             // Shown while locked (Lumen Settings → Lock screen)
             property bool lockMedia: true

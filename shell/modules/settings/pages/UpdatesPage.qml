@@ -192,6 +192,13 @@ Page {
             description: "Its signing key is new to you, or it's gone. Run “dnf check-upgrade” in a terminal to see which"
         }
         SetRow {
+            icon: "pause_circle"
+            title: "Keep Hyprland as it is"
+            description: (page.st.held ?? []).length > 0 ? page.st.held.length + " packages wait. A new Hyprland can break the desktop; take it when you have time to look"
+                                                         : "It waits when everything else updates, since a new one can break the desktop"
+            LSwitch { checked: Persist.data.updatesHold; onToggled: Persist.data.updatesHold = !checked }
+        }
+        SetRow {
             icon: "autorenew"
             title: "Update apps by themselves"
             description: "Once a day while plugged in, never during a game or call. System packages still ask you"

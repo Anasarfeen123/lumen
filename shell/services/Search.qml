@@ -106,6 +106,7 @@ Singleton {
         { title: "Focus: Deep work", glyph: "psychology", keys: "focus deep work pomodoro concentrate", fn: () => Focus.set("deep") },
         { title: "Focus: Study", glyph: "school", keys: "focus study learn pomodoro", fn: () => Focus.set("study") },
         { title: "Focus: Work", glyph: "work", keys: "focus work mode", fn: () => Focus.set("work") },
+        { title: "Your games", glyph: "sports_esports", keys: "games library play steam heroic lutris covers", fn: () => { if (!Games.open) Games.toggle(); } },
         { title: "Game stats", glyph: "speed", keys: "game stats overlay hud fps gpu temperature corner", state: () => Persist.data.gameHud, fn: () => { Persist.data.gameHud = !Persist.data.gameHud; } },
         { title: "Focus: Game", glyph: "sports_esports", keys: "focus game gaming mode performance", fn: () => Focus.set("game") },
         { title: "Focus: Sleep", glyph: "bedtime", keys: "focus sleep night bedtime", fn: () => Focus.set("sleep") },

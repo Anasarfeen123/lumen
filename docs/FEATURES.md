@@ -63,7 +63,9 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
   - `ask …` sends a question straight to Lumen Halo.
   - Workspaces show live previews; drag a window onto one to move it.
 - **Window layouts:** `save study` in search remembers the open apps, their places and each terminal's folder. Later just type `study`: windows already open move back into place, missing ones start, nothing is closed.
-- **Games:** Steam, Heroic and Lutris games in search (`games` lists them). See Game mode below.
+- **Games:** Steam, Heroic and Lutris games in search, or all of them with their covers and the time you played (<kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd>). See Game mode below.
+- **New mail:** with Aerion as your email app, the bar says how many mails came since you last looked. Lumen reads only Aerion's own count, never the mail.
+- **Music between computer and phone:** the phone button in the player goes on with the song on the other one (*needs KDE Connect and yt-dlp*).
 - **Straight to a site:** `yt`, `gh`, `wiki`, `maps`, `img`, `reddit`, `so`, `amazon` and your words. **Translate:** `tr good morning to tamil`.
 - **Workspaces:** <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>←</kbd>/<kbd>→</kbd> moves between workspaces; add <kbd>Alt</kbd> to jump only between workspaces that have windows, wrapping from the last to the first.
 - **Alt+Tab:** live previews in the order you last used windows. Release Alt to switch (a quick tap goes straight to the last window), press <kbd>Q</kbd> to close the selected window, or use <kbd>Alt</kbd>+<kbd>`</kbd> to cycle one app's windows. Minimised windows come last; picking one brings it back.
@@ -202,7 +204,7 @@ The assistant built into the desktop. It's off until you choose where answers co
 - **Soften bright windows** (Settings → Display, off by default): after sunset the screen turns down while it's mostly white.
 - **Night light** by hand, from sunset to sunrise (calculated on your machine), or at custom hours.
 - **Wallpapers:** pick, favourite, shuffle, or add your own pictures and videos; dim or blur them, let them drift with the workspaces, or change by themselves. Videos stop for games, a full screen and (unless you say otherwise) the battery.
-- **Lumen's own wallpapers:** 40 pictures and 3 that move, drawn once at your screen's size and kept (Settings → Wallpaper → Draw them; *needs numpy and Pillow, and ffmpeg for the moving ones*).
+- **Lumen's own wallpapers:** 40 pictures, drawn once at your screen's size and kept (Settings → Wallpaper → Draw them; *needs numpy and Pillow*). The silks, glows and night skies can move (Let it move): the graphics chip draws them live, sharp on any screen, at a calm, slow or lively pace. They rest under tiled windows, a full screen, games, the lock screen and, unless you say otherwise, on battery.
 - **Theme from the wallpaper:** a light picture gets your light theme, a dark one your dark theme (Appearance → Change theme by itself).
 - **Wallpaper by time of day:** dawn, day, dusk and night slots.
 - **Idle:** dim, lock, screen off and sleep, all adjustable. Sleep can be limited to battery only. A Lumen session running on another TTY never suspends the laptop.

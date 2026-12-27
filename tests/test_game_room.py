@@ -14,7 +14,8 @@ class Room(unittest.TestCase):
                 os.symlink(f"/usr/lib/{exe}", d / "exe")
                 (d / "status").write_text(f"VmRSS:\t9999999 kB\nRssAnon:\t{anon * 1024} kB\nVmSwap:\t{swap * 1024} kB\n")
             Path(t, "self").mkdir()
-            self.assertEqual(games.biggest(Path(t)), ("browser", 800))
+            got = games.holders(Path(t))
+            self.assertEqual([(g["app"], g["mb"], sorted(g["pids"])) for g in got], [("browser", 800, [1, 2]), ("editor", 600, [3])])
 
     def test_models_are_let_go(self):
         asked = []

@@ -180,6 +180,9 @@ Item {
             Tool { visible: Media.shuffleOk; icon: "shuffle"; on: Media.active?.shuffle ?? false; says: on ? "Shuffle is on" : "Shuffle"; onActivated: Media.toggleShuffle() }
             Tool { visible: Media.loopOk; readonly property int ls: Media.active?.loopState ?? 0; icon: ls === 1 ? "repeat_one" : "repeat"; on: ls !== 0
                    says: ls === 1 ? "Repeating this song" : ls ? "Repeating all" : "Repeat"; onActivated: Media.cycleLoop() }
+            Tool { readonly property bool there: Media.active !== null && Media.onPhone(Media.active)
+                   visible: Link.connected; enabled: !Handoff.busy; icon: there ? "computer" : "phone_android"; says: there ? "Continue here" : "Continue on your phone"
+                   onActivated: { Island.unpin(); if (there) Handoff.toPc(); else Handoff.toPhone(); } }
             Tool { icon: "bedtime"; on: Media.sleepLeft > 0; says: on ? "Stops in " + Media.sleepLeft + " min" : "Sleep timer"; onActivated: Media.sleepCycle() }
             Tool {
                 visible: Audio.sinks.length > 1

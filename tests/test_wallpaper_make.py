@@ -27,5 +27,15 @@ class WallpaperMake(unittest.TestCase):
         self.assertIn(f"ownTotal: {len(names)}\n", (ROOT / "shell/services/Wallpapers.qml").read_text())
 
 
+class Moving(unittest.TestCase):
+    def test_every_picture_that_moves_has_its_shader(self):
+        import re
+        live = {p.stem for p in (ROOT / "shell/modules/background/live").glob("*.qsb")} - {"night"}
+        names = set(re.findall(r'"((?:\w+ )(?:silk|glow))"', MAKE.read_text()))
+        self.assertTrue(live)
+        self.assertLessEqual(live, names)
+        self.assertTrue((ROOT / "shell/modules/background/live/night.qsb").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

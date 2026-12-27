@@ -209,6 +209,14 @@ Item {
             LIcon { anchors.verticalCenter: parent.verticalCenter; icon: Battery.icon; size: 15; color: Battery.forecastMin < 20 ? Theme.warning : Theme.textSecondary }
             LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: Battery.forecastText + " left"; color: Battery.forecastMin < 20 ? Theme.warning : Theme.text }
         }
+        // New mail since you last looked. Click: read it · middle-click: write one · right-click: seen
+        Chip {
+            want: Accounts.newMail > 0
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: m => { if (m.button === Qt.MiddleButton) Accounts.compose("", "", ""); else { if (m.button === Qt.LeftButton) Accounts.openInbox(); Accounts.mailLooked(); } }
+            LIcon { anchors.verticalCenter: parent.verticalCenter; icon: "mail"; size: 15; fill: 1; color: Theme.accent }
+            LText { anchors.verticalCenter: parent.verticalCenter; role: "barCaption"; text: Accounts.newMail + " new" }
+        }
         Chip {
             want: root.nextEvent !== null
             onClicked: Planner.toggle()

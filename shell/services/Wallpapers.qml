@@ -26,6 +26,23 @@ Singleton {
     property string current: ""             // the picture (a video's: its first frame)
     property string video: ""               // the video behind it, "" for a picture
     readonly property string chosen: video || current       // the file you picked
+    // Lumen's own silks, glows and nights can move (modules/background/LiveLayer.qml): which shader, "" for none
+    function liveOf(path) {
+        const name = /\/lumen\/wallpapers\/([^/]+)\.jpg$/.exec(path)?.[1] ?? "";
+        return /( night|^Night sky)$/.test(name) ? "night" : /^[A-Z][a-z]+ (silk|glow)$/.test(name) ? name : "";
+    }
+    readonly property bool canMove: video === "" && liveOf(current) !== ""
+    readonly property string live: canMove && (Persist.data.wallpaperLive ?? false) ? liveOf(current) : ""
+    // The first ones that moved were videos ("Ion silk, moving.mp4"): the same picture, drawn live, takes their place
+    readonly property var wasFilm: /^(.*\/lumen\/wallpapers\/[^/]+), moving\.mp4$/
+    Timer {
+        interval: 4000; running: Persist.automates
+        onTriggered: {
+            const still = p => p.replace(root.wasFilm, "$1.jpg"), now = root.video;
+            if (root.favs.some(p => root.wasFilm.test(p))) Persist.data.wallpaperFavs = [...new Set(root.favs.map(still))];
+            if (root.wasFilm.test(now) && root.liveOf(still(now))) { Persist.data.wallpaperLive = true; root.apply(still(now)); }
+        }
+    }
     function isVideo(p) { return /\.(mp4|webm|mkv|mov)$/i.test(p ?? ""); }
     readonly property var favs: Persist.data.wallpaperFavs ?? []
     function isFav(p) { return favs.includes(p); }
@@ -134,7 +151,7 @@ Singleton {
     }
 
     // ── Lumen's own collection, drawn on this computer (scripts/wallpaper-make.py) ──
-    readonly property int ownTotal: 43
+    readonly property int ownTotal: 40
     readonly property int own: items.filter(i => i.category === "Lumen").length
     property int drawn: -1              // while it draws: how many are done
     property string drawError: ""

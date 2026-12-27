@@ -320,13 +320,14 @@ PanelWindow {
                     Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                     LIcon { anchors.centerIn: parent; icon: "check"; size: 18; fill: 1; color: Theme.accentInk }
                 }
-                // it moves
+                // it moves, or can (Settings → Wallpaper → Let it move)
                 Rectangle {
-                    visible: Wallpapers.isVideo(cell.modelData.path)
+                    readonly property bool film: Wallpapers.isVideo(cell.modelData.path)
+                    visible: film || Wallpapers.liveOf(cell.modelData.path) !== ""
                     anchors { left: tile.left; bottom: tile.bottom; margins: 12 }
                     width: 28; height: 28; radius: 14
                     color: Theme.withAlpha(Theme.scrim, 0.55)
-                    LIcon { anchors.centerIn: parent; icon: "play_arrow"; size: 18; fill: 1; color: Theme.onMedia }
+                    LIcon { anchors.centerIn: parent; icon: parent.film ? "play_arrow" : "airwave"; size: 18; fill: 1; color: Theme.onMedia }
                 }
                 // the middle one, hovered: say what a click does
                 Rectangle {

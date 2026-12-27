@@ -118,7 +118,22 @@ PanelWindow {
             Binding { target: film.item; property: "path"; value: Wallpapers.video; when: film.item !== null }
             Binding { target: film.item; property: "moving"; value: win.watched; when: film.item !== null }
         }
+        // one of Lumen's own that can move, over the picture it starts from
+        Loader {
+            id: alive
+            anchors.fill: parent
+            z: 2
+            active: Wallpapers.live !== ""
+            source: active ? "LiveLayer.qml" : ""
+            opacity: item?.seen ? 1 : 0
+            Behavior on opacity { enabled: alive.item?.seen ?? false; NumberAnimation { duration: Theme.motion.large } }
+            Binding { target: alive.item; property: "name"; value: Wallpapers.live; when: alive.item !== null }
+            Binding { target: alive.item; property: "source"; value: win.frontIsA ? a : b; when: alive.item !== null }
+            Binding { target: alive.item; property: "moving"; value: win.watched && !win.covered; when: alive.item !== null }
+        }
     }
+    // tiled windows leave only the gaps between them to see it through
+    readonly property bool covered: (monitor?.activeWorkspace?.toplevels?.values ?? []).some(t => t.lastIpcObject?.floating === false)
     // is anyone looking? Not under a fullscreen window, a game, the lock screen, or on battery unless you say so
     readonly property bool watched: !Lock.locked && !GameMode.on && !(monitor?.activeWorkspace?.hasFullscreen ?? false) && !Theme.reducedMotion
                                     && (Battery.pluggedIn || !Battery.available || (Persist.data.wallpaperOnBattery ?? false))

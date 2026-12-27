@@ -41,3 +41,20 @@ Settings → Face ID → Details shows Gaze's per-step scores. On ordinary RGB w
 
 ### Qt apps don't match the colours
 Install `qt6ct`, then log in again. Lumen styles Qt only inside its own session.
+
+### An update broke the system
+On Btrfs, Settings → Updates keeps a read-only copy of the system from just before each update, in `/.lumen-restore` (the last two). Your files in `/home` aren't part of it and don't change.
+
+1. **Try the older kernel first.** Hold <kbd>Shift</kbd> or press <kbd>Esc</kbd> while starting, and pick the second entry. Many graphics problems end there.
+2. **One package:** `sudo dnf history` lists the updates; `sudo dnf history undo last` takes the last one back.
+3. **The whole system** (Fedora's layout: the system is the subvolume `root`). From a terminal, a text console (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>) or a live USB:
+
+```sh
+sudo ls /.lumen-restore                                    # pick a date
+sudo mount -o subvolid=5 "$(findmnt -nvo SOURCE /)" /mnt
+sudo btrfs subvolume snapshot /mnt/root/.lumen-restore/DATE /mnt/root-new
+sudo mv /mnt/root /mnt/root-broken && sudo mv /mnt/root-new /mnt/root
+sudo reboot                                                # and start the kernel you had then
+```
+
+From a live USB, mount the disk's partition instead of asking `findmnt`. Once all is well, `root-broken` can go (`btrfs subvolume delete`, its nested copies first).

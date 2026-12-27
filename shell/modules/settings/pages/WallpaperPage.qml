@@ -50,7 +50,7 @@ Page {
             property bool asked: false
             icon: "brush"
             title: "Lumen's own wallpapers"
-            description: asked ? "Being drawn; the island shows how far it is" : "40 pictures and 3 that move, drawn once on this computer and kept"
+            description: asked ? "Being drawn; the island shows how far it is" : "40 pictures, drawn once on this computer and kept. 23 of them can move"
             Button { text: "Draw them"; enabled: !ownRow.asked; onActivated: { SettingsState.shellCall("wallpapers", "draw"); ownRow.asked = true; } }
         }
     }
@@ -60,6 +60,24 @@ Page {
             title: "Match accent to wallpaper"
             description: "The wallpaper's most vivid hue"
             LSwitch { checked: Wallpapers.matchAccent; onToggled: Wallpapers.setMatchAccent(!checked) }
+        }
+        SetRow {
+            visible: Wallpapers.canMove
+            icon: "airwave"
+            title: "Let it move"
+            description: "Drawn live, so it's sharp. Still during games, under fullscreen windows and on the lock screen"
+            LSwitch { checked: Persist.data.wallpaperLive; onToggled: Persist.data.wallpaperLive = !checked }
+        }
+        SetRow {
+            visible: Wallpapers.live !== ""
+            icon: "speed"
+            title: "Pace"
+            Segmented {
+                width: 280
+                options: [{ id: "calm", label: "Calm" }, { id: "slow", label: "Slow" }, { id: "lively", label: "Lively" }]
+                current: Persist.data.wallpaperPace
+                onPicked: id => Persist.data.wallpaperPace = id
+            }
         }
         SetRow {
             icon: "brightness_6"
@@ -78,10 +96,9 @@ Page {
             LSwitch { checked: Persist.data.wallpaperDrift; onToggled: Persist.data.wallpaperDrift = !checked }
         }
         SetRow {
-            visible: Wallpapers.video !== "" && Battery.available
+            visible: (Wallpapers.video !== "" || Wallpapers.live !== "") && Battery.available
             icon: "motion_play"
-            title: "Play videos on battery"
-            description: "They always stop under fullscreen windows, games and the lock screen"
+            title: "Move on battery too"
             LSwitch { checked: Persist.data.wallpaperOnBattery; onToggled: Persist.data.wallpaperOnBattery = !checked }
         }
     }

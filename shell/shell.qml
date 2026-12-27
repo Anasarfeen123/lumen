@@ -166,6 +166,7 @@ ShellRoot {
     OnDemand { wanted: MusicApp.pipVisible; file: "modules/pip/MusicPip.qml" }
     OnDemand { wanted: FindMy.ringing; file: "modules/findmy/RingOverlay.qml" }
     OnDemand { wanted: SnapLayouts.open; file: "modules/snap/SnapWindow.qml" }
+    OnDemand { ready: true; wanted: Games.open; file: "modules/gaming/GameLibrary.qml" }
     OnDemand { wanted: GameMode.on && Persist.data.gameHud; file: "modules/gaming/GameHud.qml" }
     OnDemand { wanted: Captions.on; file: "modules/captions/CaptionsOverlay.qml" }
     OnDemand { wanted: Expose.open; file: "modules/expose/ExposeWindow.qml" }

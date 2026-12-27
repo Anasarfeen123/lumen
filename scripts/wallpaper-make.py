@@ -5,13 +5,14 @@
                                             (only what's missing; prints each file as it's done)
   wallpaper-make.py one <name> <file> [--size WxH]
   wallpaper-make.py names
-The same name always gives the same picture. The moving ones are loops without a seam (needs
-ffmpeg). Needs python3-numpy and python3-pillow. Nothing is downloaded.
+  wallpaper-make.py live                    (for Lumen's developers) the shaders of the moving ones, needs qsb
+The same name always gives the same picture. Needs python3-numpy and python3-pillow. Nothing is downloaded.
 """
-import multiprocessing
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 TAU = 6.283185307179586
@@ -45,7 +46,9 @@ STILLS = {
     "Ocean night": ("night", "ocean", 35), "Rose night": ("night", "rose", 41), "Jade night": ("night", "jade", 47), "Dusk night": ("night", "dusk", 58),
     "Ion contours": ("contours", "ion", 36), "Ember contours": ("contours", "ember", 40), "Iris contours": ("contours", "iris", 45), "Sand contours": ("contours", "sand", 51), "Ocean contours": ("contours", "ocean", 59),
 }
-MOVING = {"Ion silk, moving": ("silk", "ion", 11), "Dusk glow, moving": ("glow", "dusk", 17), "Night sky, moving": ("night", "ion", 6)}
+# the same pictures, moving: drawn live by the graphics chip (shell/modules/background/live)
+LIVE = ["Ember silk", "Ion silk", "Iris silk", "Slate silk", "Rose silk", "Jade silk", "Ocean silk", "Orchid silk", "Sand silk",
+        "Rose glow", "Ion glow", "Dusk glow", "Ember glow", "Iris glow", "Jade glow", "Dawn glow", "Ocean glow"]
 
 
 def drawing(w, h):
@@ -54,18 +57,25 @@ def drawing(w, h):
     x, y = x / h, y / h                                     # the height is 1, whatever the shape
     wide = w / h
 
+    fine = 8192
+    ramp = {}
+    for ink, colours in INK.items():
+        stops = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in colours]) / 255
+        ramp[ink] = np.stack([np.interp(np.linspace(0, 1, fine), np.linspace(0, 1, len(stops)), stops[:, c]) for c in range(3)], -1).astype(np.float32)
+
     def paint(ink, v):
-        stops = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in INK[ink]], np.float32) / 255
-        at = np.linspace(0, 1, len(stops))
-        v = np.clip(v, 0, 1)
-        return np.stack([np.interp(v, at, stops[:, c]) for c in range(3)], -1).astype(np.float32)
+        return ramp[ink][(np.clip(v, 0, 1) * (fine - 1) + 0.5).astype(np.int32)]
+
+    def sway(t, own):
+        """A little to and fro around the still picture, each part in its own time; t = 0 is the still itself."""
+        return 0.07 * float(np.sin(TAU * (t + own)) - np.sin(TAU * own))
 
     def waves(rng, px, py, n, low, high, t=0.0):
         """A smooth field out of a few long waves, about −1 … 1. t goes round once, 0 … 1."""
         out = 0
         for _ in range(n):
-            a, f, p, k = rng.uniform(0, TAU), rng.uniform(low, high), rng.uniform(0, TAU), rng.choice([-1, 1])
-            out = out + np.sin((px * np.cos(a) + py * np.sin(a)) * f * TAU + p + k * TAU * t)
+            a, f, p, k = float(rng.uniform(0, TAU)), float(rng.uniform(low, high)), float(rng.uniform(0, TAU)), int(rng.choice([-1, 1]))
+            out = out + np.sin(px * float(np.cos(a) * f * TAU) + py * float(np.sin(a) * f * TAU) + (p + k * TAU * sway(t, p / TAU)))
         return out / n ** 0.5
 
     def smooth(a, b, v):
@@ -75,7 +85,7 @@ def drawing(w, h):
     def silk(ink, seed, t):
         """Sheets of cloth lying over each other: each lit along its edge, falling into shade behind the next."""
         rng = np.random.default_rng(seed)
-        lean = rng.uniform(0.35, 0.6) * rng.choice([-1, 1])
+        lean = float(rng.uniform(0.35, 0.6) * rng.choice([-1, 1]))
         along, across = x + y * lean, y - (x - wide / 2) * lean
         out = paint(ink, 0.10 + 0.22 * (1 - y))
         sheets = 9
@@ -83,14 +93,15 @@ def drawing(w, h):
             near = i / (sheets - 1)
             top = -0.42 + 1.55 * near ** 0.92
             for k, amp in ((0.35, 0.17), (0.75, 0.075), (1.3, 0.026)):
-                top = top + amp * np.sin(TAU * (along * k * rng.uniform(0.8, 1.2) + rng.uniform(0, 1) + rng.choice([-1, 1]) * t))
+                long, at, way = float(rng.uniform(0.8, 1.2)), float(rng.uniform(0, 1)), int(rng.choice([-1, 1]))
+                top = top + amp * np.sin(TAU * (along * (k * long) + (at + way * sway(t, near + k))))
             depth = across - top
             inside = smooth(-0.0011, 0.0011, depth)[..., None]
             shadow = np.exp(-np.clip(-depth, 0, None) * 11) * 0.5                   # what this sheet throws on the ones behind
             out = out * (1 - shadow[..., None] * (1 - inside))
-            tone = 0.16 + 0.5 * (0.5 + 0.5 * np.sin(near * 5.3 + seed))
-            fall = np.exp(-np.clip(depth, 0, None) * rng.uniform(3.2, 5.5))
-            swell = 0.09 * np.sin(TAU * (along * 0.5 + across * 0.35 + i * 0.37 + t))
+            tone = 0.16 + 0.5 * (0.5 + 0.5 * float(np.sin(near * 5.3 + seed)))
+            fall = np.exp(-np.clip(depth, 0, None) * float(rng.uniform(3.2, 5.5)))
+            swell = 0.09 * np.sin(TAU * (along * 0.5 + across * 0.35 + i * 0.37 + sway(t, near)))
             sheet = paint(ink, tone * (0.3 + 0.75 * fall) + swell * fall)
             sheet = sheet + (np.exp(-np.clip(depth, 0, None) * 160) * 0.10 * (0.6 + swell * 4))[..., None]      # the hem catches the light
             out = out * (1 - inside) + sheet * inside
@@ -105,8 +116,8 @@ def drawing(w, h):
         tones = [0.02, 0.98, 0.3, 0.62, 0.12, 0.8, 0.45]
         for i, tone in enumerate(tones):
             a, r = rng.uniform(0, 1), 0.07
-            cx = (i + 0.5) / len(tones) * wide * 1.1 - 0.05 * wide + r * np.cos(TAU * (a + t))
-            cy = rng.uniform(0.0, 0.42) + (0.55 if i % 2 else 0) + r * np.sin(TAU * (a + t))
+            cx = float((i + 0.5) / len(tones) * wide * 1.1 - 0.05 * wide + r * np.cos(TAU * (a + sway(t, a) * 2)))
+            cy = float(rng.uniform(0.0, 0.42) + (0.55 if i % 2 else 0) + r * np.sin(TAU * (a + sway(t, a) * 2)))
             weight = np.exp(-(((px - cx) / 0.36) ** 2 + ((py - cy) / 0.36) ** 2)) + 1e-4
             out = out + paint(ink, np.float32(tone)) * weight[..., None]
             total = total + weight
@@ -179,13 +190,12 @@ def drawing(w, h):
         return paint(ink, 0.1 + 0.1 * (0.5 + 0.35 * v)) + paint(ink, 0.55 + 0.2 * v) * (lines * 0.42)[..., None]
 
     kinds = dict(silk=silk, glow=glow, ridges=ridges, night=night, contours=contours)
-    grain = np.random.default_rng(1)
+    noise = np.random.default_rng(1).normal(0, 0.006, (h, w, 1)).astype(np.float32)         # keeps soft gradients from banding; it must not move
 
     def draw(spec, t=0.0):
         how, ink, seed = spec
         out = kinds[how](ink, seed, t)
         out = out * (1 - 0.16 * smooth(0.55, 1.3, np.hypot((x - wide / 2) / wide * 1.7, (y - 0.5) * 1.3)))[..., None]
-        noise = grain.normal(0, 0.006, (h, w, 1)).astype(np.float32)                           # keeps soft gradients from banding
         return (np.clip(out + noise, 0, 1) * 255 + 0.5).astype(np.uint8)
     return draw
 
@@ -198,51 +208,74 @@ def still(spec, path, w, h):
     part.replace(path)
 
 
-def encoder():
-    """What this ffmpeg can write: distributions leave some of them out."""
-    have = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout.split()
-    for name, how in (("libx264", ["-preset", "medium", "-crf", "21"]), ("libopenh264", ["-b:v", "8M", "-maxrate", "12M"]), ("libvpx-vp9", ["-crf", "30", "-b:v", "0", "-cpu-used", "5", "-row-mt", "1"])):
-        if name in have:
-            return ["-c:v", name, *how]
-    raise SystemExit("The moving ones need an ffmpeg that can write H.264 or VP9")
-
-
-def start(w, h, spec):
-    global frame_of
-    draw = drawing(w, h)
-    frame_of = lambda t: draw(spec, t).tobytes()
-
-
-def one_frame(t):
-    return frame_of(t)
-
-
-def moving(spec, path, seconds=16, fps=24):
-    """A seamless loop at 1920 wide; soft pictures are drawn smaller, since they lose nothing."""
-    w, h = (1920, 1080) if spec[0] == "night" else (960, 540)
-    n = seconds * fps
-    part = path.with_name("." + path.stem + ".part.mp4")
-    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
-                           "-vf", "scale=1920:1080:flags=bicubic", *encoder(), "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(part)],
-                          stdin=subprocess.PIPE)
-    try:
-        with multiprocessing.get_context("fork").Pool(max(1, (os.cpu_count() or 4) // 4), start, (w, h, spec)) as pool:
-            for frame in pool.imap(one_frame, [i / n for i in range(n)]):
-                ff.stdin.write(frame)
-    except BrokenPipeError:
-        pass
-    ff.stdin.close()
-    if ff.wait():
-        part.unlink(missing_ok=True)
-        raise SystemExit("ffmpeg couldn't make the loop")
-    part.replace(path)
+def live(spec):
+    """The shader (GLSL for Qt) that moves a silk or a glow. Its numbers come from the same seed, so it starts as the still picture."""
+    import numpy as np
+    how, ink, seed = spec
+    rng = np.random.default_rng(seed)
+    n = lambda v: f"{float(v):.6f}"
+    stops = [", ".join(n(int(c[i:i + 2], 16) / 255) for i in (1, 3, 5)) for c in INK[ink]]
+    body = []
+    if how == "silk":
+        lean = rng.uniform(0.35, 0.6) * rng.choice([-1, 1])
+        body += [f"float along = x + y * {n(lean)}, across = y - (x - wide / 2.0) * {n(lean)};", "vec3 c = paint(0.10 + 0.22 * (1.0 - y));"]
+        for i in range(9):
+            near = i / 8
+            top = n(-0.42 + 1.55 * near ** 0.92)
+            for k, amp in ((0.35, 0.17), (0.75, 0.075), (1.3, 0.026)):
+                long, at, way = rng.uniform(0.8, 1.2), rng.uniform(0, 1), rng.choice([-1, 1])
+                top += f" + {n(amp)} * sin(TAU * (along * {n(k * long)} + {n(at)} + {n(way)} * sway({n(near + k)})))"
+            tone, fall = 0.16 + 0.5 * (0.5 + 0.5 * np.sin(near * 5.3 + seed)), rng.uniform(3.2, 5.5)
+            body.append(f"c = sheet(c, across - ({top}), {n(tone)}, {n(fall)}, 0.09 * sin(TAU * (along * 0.5 + across * 0.35 + {n(i * 0.37)} + sway({n(near)}))));")
+    else:
+        def waves():
+            parts = []
+            for _ in range(3):
+                a, f, p, k = rng.uniform(0, TAU), rng.uniform(0.35, 0.8), rng.uniform(0, TAU), rng.choice([-1, 1])
+                parts.append(f"sin(x * {n(np.cos(a) * f * TAU)} + y * {n(np.sin(a) * f * TAU)} + {n(p)} + {n(k)} * TAU * sway({n(p / TAU)}))")
+            return f"({' + '.join(parts)}) * {n(0.13 / 3 ** 0.5)}"
+        body += [f"float px = x + {waves()};", f"float py = y + {waves()};", "vec3 c = vec3(0.0); float total = 0.0;"]
+        tones = [0.02, 0.98, 0.3, 0.62, 0.12, 0.8, 0.45]
+        for i, tone in enumerate(tones):
+            a = rng.uniform(0, 1)
+            cy = rng.uniform(0.0, 0.42) + (0.55 if i % 2 else 0)
+            body.append(f"light(c, total, px - ({n((i + 0.5) / len(tones) * 1.1 - 0.05)} * wide + 0.07 * cos(TAU * ({n(a)} + sway({n(a)}) * 2.0))), "
+                        f"py - ({n(cy)} + 0.07 * sin(TAU * ({n(a)} + sway({n(a)}) * 2.0))), {n(tone)});")
+        body.append("c /= total;")
+    lines = "\n    ".join(body)
+    return f"""#version 440
+// Written by scripts/wallpaper-make.py live. Don't edit.
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {{ mat4 qt_Matrix; float qt_Opacity; float turn; float wide; float high; }};
+const float TAU = 6.283185;
+const vec3 INK[5] = vec3[5]({", ".join(f"vec3({s})" for s in stops)});
+vec3 paint(float v) {{ v = clamp(v, 0.0, 1.0) * 4.0; int i = int(min(v, 3.0)); return mix(INK[i], INK[i + 1], v - float(i)); }}
+float sway(float own) {{ return 0.07 * (sin(TAU * (turn + own)) - sin(TAU * own)); }}
+vec3 sheet(vec3 c, float depth, float tone, float fall, float swell) {{
+    float soft = 1.2 / high, inside = smoothstep(-soft, soft, depth), d = max(depth, 0.0);
+    c *= 1.0 - exp(min(depth, 0.0) * 11.0) * 0.5 * (1.0 - inside);
+    float f = exp(-d * fall);
+    return mix(c, paint(tone * (0.3 + 0.75 * f) + swell * f) + exp(-d * 160.0) * 0.10 * (0.6 + swell * 4.0), inside);
+}}
+void light(inout vec3 c, inout float total, float dx, float dy, float tone) {{
+    float w = exp(-(dx * dx + dy * dy) / 0.1296) + 1e-4;
+    c += paint(tone) * w; total += w;
+}}
+float grain(vec2 p) {{ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }}
+void main() {{
+    float x = qt_TexCoord0.x * wide, y = qt_TexCoord0.y;
+    {lines}
+    c *= 1.0 - 0.16 * smoothstep(0.55, 1.3, length(vec2((x - wide / 2.0) / wide * 1.7, (y - 0.5) * 1.3)));
+    vec2 p = floor(vec2(x, y) * high);
+    c += (grain(p) + grain(p + 71.0) - 1.0) * 0.014;
+    fragColor = vec4(clamp(c, 0.0, 1.0), 1.0) * qt_Opacity;
+}}
+"""
 
 
 def make(name, path, size):
-    if name in MOVING:
-        moving(MOVING[name], path)
-    else:
-        still(STILLS[name], path, *size)
+    still(STILLS[name], path, *size)
 
 
 def main(args):
@@ -250,17 +283,27 @@ def main(args):
     if "--size" in args:
         i = args.index("--size"); size = tuple(max(320, min(7680, int(n))) for n in args[i + 1].split("x")); del args[i:i + 2]
     if args == ["names"]:
-        print("\n".join([*STILLS, *MOVING]))
-    elif len(args) == 3 and args[0] == "one" and (args[1] in STILLS or args[1] in MOVING):
+        print("\n".join(STILLS))
+    elif len(args) == 3 and args[0] == "one" and args[1] in STILLS:
         make(args[1], Path(args[2]), size)
     elif args == ["all"]:
         out = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "lumen/wallpapers"
         out.mkdir(parents=True, exist_ok=True)
-        for name in [*STILLS, *MOVING]:
-            path = out / (name + (".mp4" if name in MOVING else ".jpg"))
+        for name in STILLS:
+            path = out / (name + ".jpg")
             if not path.exists():
                 make(name, path, size)
             print(path, flush=True)
+    elif args == ["live"]:
+        out = Path(__file__).resolve().parents[1] / "shell/modules/background/live"
+        out.mkdir(exist_ok=True)
+        for name in LIVE:
+            with tempfile.NamedTemporaryFile("w", suffix=".frag") as f:
+                f.write(live(STILLS[name]))
+                f.flush()
+                subprocess.run([shutil.which("qsb-qt6") or shutil.which("qsb") or "qsb", "--glsl", "300 es,150", "-o", str(out / f"{name}.qsb"), f.name], check=True)
+            print(out / f"{name}.qsb", flush=True)
+        subprocess.run([shutil.which("qsb-qt6") or shutil.which("qsb") or "qsb", "--glsl", "300 es,150", "-o", str(out / "night.qsb"), str(out / "night.frag")], check=True)
     else:
         sys.exit(__doc__)
 

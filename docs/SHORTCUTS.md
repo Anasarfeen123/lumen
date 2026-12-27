@@ -161,6 +161,7 @@
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>PrtSc</kbd> | Captures |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Keep awake |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> | Game mode |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> | Your games |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> | Game stats in the corner |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>W</kbd> | Send the clipboard to WhatsApp |
 

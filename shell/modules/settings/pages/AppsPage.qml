@@ -67,6 +67,13 @@ Page {
         }
         SetRow {
             visible: Accounts.aerionInstalled
+            icon: "mark_email_unread"
+            title: "New mail in the bar"
+            description: "How many came since you last looked at Aerion"
+            LSwitch { checked: Persist.data.mailCount; onToggled: Persist.data.mailCount = !Persist.data.mailCount }
+        }
+        SetRow {
+            visible: Accounts.aerionInstalled
             icon: "alternate_email"
             title: "Email links"
             description: page.mailto === "io.github.hkdb.Aerion.desktop" ? "Aerion, everywhere (KDE too)" : page.mailto ? "Open in " + (DesktopEntries.byId(page.mailto.replace(/\.desktop$/, ""))?.name ?? page.nice(page.mailto.replace(/\.desktop$/, "").split(".").pop())) : "No app yet"
