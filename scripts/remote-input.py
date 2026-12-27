@@ -7,7 +7,7 @@ allow it once, and it plays the movements and keys through /dev/uinput. It stops
 a minute after the last session closes.
 
   remote-input.py setup     lets the portal find it (three small files in your home), and
-                            restarts the portal so it looks again
+                            restarts the portal and KDE Connect so they look again
   remote-input.py remove    takes that away
   remote-input.py status    ready | off | nouinput
   remote-input.py serve     what D-Bus starts
@@ -336,6 +336,11 @@ def setup(on):
             CHOICE.write_text(choose(CHOICE.read_text(), False))
     subprocess.run(["busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ReloadConfig"], capture_output=True)
     subprocess.run(["systemctl", "--user", "try-restart", "xdg-desktop-portal.service"], capture_output=True)
+    # KDE Connect doesn't notice the portal restarting and would keep talking to a session
+    # that's gone: close it, and D-Bus starts it afresh for the next question
+    if subprocess.run(["busctl", "--user", "call", "--auto-start=no", "org.kde.kdeconnect", "/MainApplication", "org.qtproject.Qt.QCoreApplication", "quit"], capture_output=True).returncode == 0:
+        time.sleep(1)
+        subprocess.run(["timeout", "15", "kdeconnect-cli", "--refresh"], capture_output=True)
 
 
 def status():
@@ -345,6 +350,8 @@ def status():
 
 
 if __name__ == "__main__":
+    import warnings
+    warnings.simplefilter("ignore", DeprecationWarning)
     what = sys.argv[1:]
     if what == ["serve"]:
         serve()
