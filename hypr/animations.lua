@@ -15,9 +15,9 @@ local function spring(name, stiffness, bounce)
     springs[name] = LM.t.window > 0.5 and pcall(hl.curve, "lm_s_" .. name,
         { type = "spring", mass = 1, stiffness = k, dampening = 2 * bounce * math.sqrt(k) })
 end
-spring("open", 300, 0.74)      -- windows opening: a small, soft overshoot
-spring("move", 260, 0.86)      -- tiling, resizing, moving
-spring("glide", 210, 0.95)     -- workspaces: no bounce, just momentum
+spring("open", 380, 0.76)      -- windows opening: a small, soft overshoot
+spring("move", 480, 0.88)      -- tiling, resizing, moving
+spring("glide", 620, 0.95)     -- workspaces: no bounce, there in about a quarter of a second
 
 local function anim(leaf, speed, curve, style, sp)
     local a = { leaf = leaf, enabled = true, speed = speed }
@@ -53,7 +53,7 @@ anim("fadeLayersIn", LM.t.normal, "standard")
 anim("fadeLayersOut", LM.t.normal_exit, "accelerate")
 
 -- Workspaces: an 18 % slide with a fade; scratchpads drop vertically
-anim("workspaces", LM.t.large, "emphasized", "slidefade 18%", "glide")
+anim("workspaces", LM.t.normal, "emphasized", "slidefade 18%", "glide")
 anim("specialWorkspace", LM.t.window, "emphasized", "slidevert", "glide")
 
 anim("zoomFactor", LM.t.normal, "standard")

@@ -63,7 +63,7 @@ Everything below is in the shipped desktop. Keys are the defaults; [SHORTCUTS.md
 - **Games:** Steam, Heroic and Lutris games in search (`games` lists them). Game mode turns on once the game runs and off when you quit.
 - **Straight to a site:** `yt`, `gh`, `wiki`, `maps`, `img`, `reddit`, `so`, `amazon` and your words. **Translate:** `tr good morning to tamil`.
 - **Workspaces:** <kbd>Ctrl</kbd>+<kbd>Super</kbd>+<kbd>←</kbd>/<kbd>→</kbd> moves between workspaces; add <kbd>Alt</kbd> to jump only between workspaces that have windows, wrapping from the last to the first.
-- **Alt+Tab:** live previews in the order you last used windows. Release Alt to switch, press <kbd>Q</kbd> to close the selected window, or use <kbd>Alt</kbd>+<kbd>`</kbd> to cycle one app's windows.
+- **Alt+Tab:** live previews in the order you last used windows. Release Alt to switch (a quick tap goes straight to the last window), press <kbd>Q</kbd> to close the selected window, or use <kbd>Alt</kbd>+<kbd>`</kbd> to cycle one app's windows.
 - **Clipboard** (<kbd>Super</kbd>+<kbd>V</kbd>): text and image history with thumbnails.
   - Items are recognised: links, emails, colours (with a swatch), paths, numbers, commands, code. Filter chips (<kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd>) narrow the list.
   - Anything that looks like a password or token is masked, and password-manager copies are never stored.

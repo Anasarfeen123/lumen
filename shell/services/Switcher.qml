@@ -2,7 +2,8 @@ pragma Singleton
 // Alt+Tab window switcher state.
 //   Alt+Tab / Alt+Shift+Tab   open, step forward / back (most recent first)
 //   Alt+`                     only windows of the focused app
-//   release Alt               switch to the selected window
+//   release Alt               switch to the selected window; a quick tap goes straight
+//                             there and the strip is never drawn
 //   Esc cancels · Q closes the selected window · Enter / click switches
 // The Alt release comes from a transparent release bind in keybinds.lua
 // (switcherCommit); the switcher window's own key-release is a backup.
@@ -14,6 +15,9 @@ import Quickshell.Hyprland
 Singleton {
     id: root
     property bool open: false
+    property bool shown: false             // the strip is on screen: only once Alt has been held a moment
+    onOpenChanged: if (open) hold.restart(); else { hold.stop(); shown = false; }
+    Timer { id: hold; interval: 110; onTriggered: root.shown = root.open }
     property int index: 0
     property var items: []                 // { address, cls, title, workspace, toplevel }
     property bool appMode: false
@@ -21,20 +25,28 @@ Singleton {
 
     function start(dir, sameApp) {
         if (open) { if (!!sameApp === appMode) step(dir); return; }
-        pending = { dir, sameApp: !!sameApp };
+        if (clients.running) return;
+        pending = { dir, sameApp: !!sameApp, commit: false };
         clients.running = true;
     }
     function step(d) { if (items.length) index = (index + d + items.length) % items.length; }
-    // Close first, focus a beat later: while the switcher holds the keyboard,
-    // Hyprland would hand focus back to the previous window as it closes.
+    // Close first, focus a beat later: while the strip holds the keyboard, Hyprland
+    // would hand focus back to the previous window as it closes. Not drawn: at once.
     property string target: ""
     function commit() {
-        if (!open) return;
+        if (!open) { if (clients.running && pending) pending.commit = true; return; }   // Alt was quicker than the list
+        const drawn = shown;
         target = items[index]?.address ?? "";
         open = false;
-        focusLater.restart();
+        if (drawn) focusLater.restart(); else if (target) Hypr.focusWindow(target);
     }
-    Timer { id: focusLater; interval: 60; onTriggered: if (root.target) Hypr.focusWindow(root.target) }
+    Timer { id: focusLater; interval: 30; onTriggered: if (root.target) { Hypr.focusWindow(root.target); makeSure.restart(); } }
+    // Now and then the hand-back still comes last: look once more, and ask again if so
+    Timer {
+        id: makeSure
+        interval: 60
+        onTriggered: if (!root.open && root.target && "0x" + (Hyprland.activeToplevel?.address ?? "") !== root.target) Hypr.focusWindow(root.target)
+    }
     function cancel() { open = false; }
     function closeSelected() {
         const it = items[index];
@@ -66,6 +78,7 @@ Singleton {
                 root.appMode = p.sameApp;
                 root.index = root.items.length > 1 ? (p.dir > 0 ? 1 : root.items.length - 1) : 0;
                 root.open = true;
+                if (p.commit) root.commit();
             }
         }
     }

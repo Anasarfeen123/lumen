@@ -18,7 +18,7 @@ PanelWindow {
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property bool isFocused: Quickshell.screens.length <= 1
                                       || (Hyprland.focusedMonitor?.name ?? "") === (monitor?.name ?? "")
-    readonly property bool showing: Switcher.open && isFocused
+    readonly property bool showing: Switcher.shown && isFocused
     readonly property int cardW: 232
     readonly property int cardH: 196
 
@@ -60,8 +60,8 @@ PanelWindow {
         height: win.cardH + Theme.space.s4 * 2
         opacity: win.showing ? 1 : 0
         scale: win.showing ? 1 : 0.96
-        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : (win.showing ? Theme.motion.normal : Theme.motion.micro) } }
-        Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.micro } }
+        Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
         Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.withAlpha(Theme.bg, 0.35) }
 
         ListView {
@@ -75,7 +75,7 @@ PanelWindow {
             model: Switcher.items
             currentIndex: Switcher.index
             highlightFollowsCurrentItem: true
-            highlightMoveDuration: Theme.reducedMotion ? 0 : Theme.motion.normal
+            highlightMoveDuration: Theme.reducedMotion ? 0 : Theme.motion.micro
             preferredHighlightBegin: width / 2 - win.cardW / 2
             preferredHighlightEnd: width / 2 + win.cardW / 2
             highlightRangeMode: contentWidth > width ? ListView.ApplyRange : ListView.NoHighlightRange
@@ -99,7 +99,7 @@ PanelWindow {
                     border.width: card.selected ? 2 : 1
                     border.color: card.selected ? Theme.accent : "transparent"
                     scale: card.selected ? 1 : 0.95
-                    Behavior on scale { NumberAnimation { duration: Theme.motion.normal; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
+                    Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : Theme.motion.micro; easing.type: Easing.Bezier; easing.bezierCurve: Theme.curveEmphasized } }
                     Behavior on color { ColorAnimation { duration: Theme.motion.micro } }
 
                     ClippingRectangle {
