@@ -12,7 +12,7 @@ Extremely capable underneath. Extremely simple on the surface.
 [![Fedora · Arch · Debian/Ubuntu · openSUSE](https://img.shields.io/badge/distros-Fedora%20·%20Arch%20·%20Debian%2FUbuntu%20·%20openSUSE-9aa1a9?style=flat-square)](docs/INSTALL.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-eef1f4?style=flat-square)](LICENSE)
 
-[Install](#install) · [Tour](#a-quick-tour) · [Shortcuts](docs/SHORTCUTS.md) · [Documentation](#documentation) · [Showcase page](https://anasarfeen123.github.io/lumen/showcase/)
+[Install](#install) · [Tour](#a-quick-tour) · [Shortcuts](docs/SHORTCUTS.md) · [Documentation](#documentation) · [Showcase page](https://lumen.anasarfeen.dev/showcase/)
 
 <br>
 
@@ -106,7 +106,7 @@ Focus modes (Work, Game, Sleep) on a schedule. Night light that follows the suns
 | <img src="docs/showcase/img/16-calendar.jpg" alt="The planner's calendar with linked calendars"><br>Your calendars | <img src="docs/showcase/img/17-phone.jpg" alt="The phone in the control centre"><br>Your phone | <img src="docs/showcase/img/21-ink.jpg" alt="Drawing on the screen"><br>Draw on the screen |
 | <img src="docs/showcase/img/20-device-card.jpg" alt="A display announced by the island"><br>Device alerts | <img src="docs/showcase/img/32-whatsapp-island.jpg" alt="A WhatsApp message in the island"><br>WhatsApp | <img src="docs/showcase/img/26-drop-zone.jpg" alt="Drop Zone at the right edge"><br>Drop Zone |
 
-More in the [feature guide](docs/FEATURES.md) and the [showcase page](https://anasarfeen123.github.io/lumen/showcase/).
+More in the [feature guide](docs/FEATURES.md) and the [showcase page](https://lumen.anasarfeen.dev/showcase/).
 
 ## Install
 
